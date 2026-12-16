@@ -97,3 +97,7 @@ backend/data/
 *.duckdb
 *.duckdb.wal
 trade_history_export*.csv
+
+# Exported trade data
+trades.csv
+trades.json
