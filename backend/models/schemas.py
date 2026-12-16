@@ -2,7 +2,7 @@ from pydantic import BaseModel, Field, field_serializer, field_validator
 from typing import Optional, List
 from datetime import datetime
 
-_ALLOWED_STRATEGIES = frozenset({"trend", "btc_trend"})
+_ALLOWED_STRATEGIES = frozenset({"btc_trend"})
 _ALLOWED_SYMBOLS = frozenset({
     "BTC/USDT", "ETH/USDT", "BNB/USDT", "SOL/USDT",
     "DOGE/USDT", "XRP/USDT", "AVAX/USDT", "MATIC/USDT",

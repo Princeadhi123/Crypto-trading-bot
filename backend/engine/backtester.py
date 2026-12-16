@@ -1,5 +1,5 @@
 """
-Backtesting framework for the bot's strategies (BTC Trend, Trend Following).
+Backtesting framework for the bot's strategy (BTC+ETH Trend).
 
 Simulates the full portfolio lifecycle over real Binance history with the
 SAME strategy objects and RiskManager the live engine uses:
@@ -29,7 +29,6 @@ import pandas as pd
 from engine.regime_detector import MarketRegimeDetector
 from engine.risk_manager import RiskManager
 from engine.strategy_performance_tracker import StrategyPerformanceTracker
-from engine.strategies.trend_strategy import TREND_STRATEGY_NAME
 
 logger = logging.getLogger(__name__)
 
@@ -296,7 +295,6 @@ class _BacktestRuntime:
             signal_confidence=confidence, open_positions_count=len(self.open_positions),
             open_symbols=list(self.open_positions.keys()), symbol=sym, side="BUY",
             kelly_fraction=self.performance_tracker.get_kelly_fraction(label), take_profit_price=tp,
-            trend_sizing=label == TREND_STRATEGY_NAME,
             allocation_fraction=(self.strategies[label].allocation_per_symbol(self.data.keys())
                                  if hasattr(self.strategies.get(label), "allocation_per_symbol") else None),
         )

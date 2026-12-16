@@ -20,13 +20,6 @@ const strategyDescriptions = {
     timeframe: '1d',
     type: 'Trend / Allocation',
   },
-  trend: {
-    icon: TrendingUp,
-    color: 'emerald',
-    description: 'Trend Following — Long-only. Buys when EMA 20 crosses above EMA 50 while price is above EMA 200, on closed 4h candles. Exits on a 4×ATR chandelier trailing stop or when EMA 20 falls back below EMA 50. No fixed target, so big trends can run.',
-    timeframe: '4h',
-    type: 'Trend Following',
-  },
 }
 
 const colorStyles = {

@@ -15,7 +15,6 @@ from engine.entry_signal import EntrySignal
 from engine.strategy_performance_tracker import StrategyPerformanceTracker
 from engine.var_calculator import VaRCalculator
 from engine.twap_executor import TwapExecutor
-from engine.strategies.trend_strategy import TrendFollowingStrategy, TREND_STRATEGY_NAME
 from engine.strategies.btc_trend_strategy import BtcTrendStrategy
 
 logger = logging.getLogger(__name__)
@@ -28,7 +27,6 @@ BTC_USDT = "BTC/USDT"
 # Each runs on its own closed-candle feed with its own entry/exit rules.
 STRATEGY_REGISTRY = {
     "btc_trend": BtcTrendStrategy(),     # daily BTC+ETH trend filter — whole-portfolio allocation
-    "trend": TrendFollowingStrategy(),   # 4h EMA trend with ATR chandelier trail
 }
 STRATEGY_LABELS = {key: strategy.name for key, strategy in STRATEGY_REGISTRY.items()}
 STRATEGY_NAMES = set(STRATEGY_LABELS.values())
@@ -278,7 +276,6 @@ class TradingEngine:
             open_positions_count=len(self.active_positions), open_symbols=self.active_positions.keys(),
             symbol=es.symbol, side=es.direction, kelly_fraction=best_kelly,
             take_profit_price=es.suggested_take_profit,
-            trend_sizing=strategy_label == TREND_STRATEGY_NAME,
             allocation_fraction=allocation,
         )
         if not sizing.allowed:
@@ -666,7 +663,7 @@ class TradingEngine:
         })
 
     async def _run_trend_cycle(self):
-        """Runs the strategies (daily BTC Trend, 4h Trend Following): manages
+        """Runs the strategy (daily BTC+ETH Trend): manages
         their open positions (trail / trend exit) and
         opens new ones. Closed candles only, so decisions change at most once per
         candle of the strategy's timeframe."""

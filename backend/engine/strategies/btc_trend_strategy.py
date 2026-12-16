@@ -93,7 +93,7 @@ class BtcTrendStrategy(BaseStrategy):
         return max(self.sma_periods) + 1
 
     def reset_state(self):
-        """Stateless — present for interface parity with TrendFollowingStrategy."""
+        """Stateless — part of the strategy interface the engine and backtester call."""
 
     def _in_market(self, ohlcv_dataframe: pd.DataFrame) -> bool:
         closes = ohlcv_dataframe["close"]

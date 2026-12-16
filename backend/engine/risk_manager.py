@@ -268,26 +268,16 @@ class RiskManager:
         side: str = "BUY",
         kelly_fraction: float = 0.02,
         take_profit_price: Optional[float] = None,
-        trend_sizing: bool = False,
         allocation_fraction: Optional[float] = None,
     ) -> PositionSizeResult:
-        """trend_sizing=True (4h Trend Following) skips two layers that were
-        measured to hurt it on 2022–2026 history:
-        - volatility scaling: risk/stop-distance sizing already normalises for
-          volatility; scaling again shrank 6–12% ATR stops to ~5% positions
-          (+13% vs +35% over 5 years at equal drawdown);
-        - correlation guard: trend following relies on holding several coins
-          that trend together; the per-trade risk cap still bounds each loss.
-
-        allocation_fraction (BTC+ETH Trend) sizes the position as a fixed fraction of
+        """allocation_fraction (BTC+ETH Trend) sizes the position as a fixed fraction of
         portfolio value instead of a per-trade risk bet, and skips the correlation
         guard (BTC and ETH are held together by design). The other gate checks
         (circuit breaker, max positions, duplicate symbol) still apply."""
 
         basic_rejection = self._check_basic_rejections(
             portfolio_value, signal_confidence, open_positions_count, open_symbols, symbol, side,
-            # Both strategies deliberately hold coins that trend together
-            use_correlation_guard=not (trend_sizing or allocation_fraction is not None),
+            use_correlation_guard=allocation_fraction is None,
         )
         if basic_rejection:
             return basic_rejection
@@ -316,7 +306,7 @@ class RiskManager:
         anti_martingale_scale = self._compute_anti_martingale_scale(portfolio_value)
 
         # 8. Volatility targeting: adjust for current ATR vs target
-        vol_scale = 1.0 if trend_sizing else self._compute_volatility_scale(entry_price, stop_loss_price)
+        vol_scale = self._compute_volatility_scale(entry_price, stop_loss_price)
 
         # 9. Signal confidence scaling: stronger consensus = use more of allowed risk
         confidence_scale = 0.5 + (signal_confidence * 0.5)

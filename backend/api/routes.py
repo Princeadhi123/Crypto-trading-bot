@@ -426,7 +426,7 @@ async def run_backtest(request: Request, payload: dict):
           'compare' (each strategy alone, plus combined, ranked by return).
     """
     rate_limit(request, max_calls=5, window_secs=60)
-    symbols = [validate_symbol(s) for s in payload.get("symbols", ["BTC/USDT"])]
+    symbols = [validate_symbol(s) for s in payload.get("symbols", ["BTC/USDT", "ETH/USDT"])]
     strategies = payload.get("strategies") or list(STRATEGY_REGISTRY.keys())
     strategies = [s for s in strategies if s in STRATEGY_REGISTRY]
     if not strategies:
@@ -435,11 +435,11 @@ async def run_backtest(request: Request, payload: dict):
     if mode not in ("solo", "compare"):
         raise HTTPException(status_code=400, detail="Invalid mode")
     timeframe = payload.get("timeframe", "1d")
-    if timeframe not in ("1m", "5m", "15m", "1h", "4h", "1d"):
-        raise HTTPException(status_code=400, detail="Invalid timeframe")
-    # Long timeframes have few candles per day — allow multi-year history so
-    # trend backtests span full market cycles
-    max_days = {"4h": 1825, "1d": 2920}.get(timeframe, 365)
+    # The strategy's 50/100/200-day averages are defined on daily candles
+    if timeframe != "1d":
+        raise HTTPException(status_code=400, detail="Invalid timeframe: only 1d is supported")
+    # Up to 8 years so backtests span full market cycles
+    max_days = 2920
     config = BacktestConfig(
         symbols=symbols,
         days=max(1, min(int(payload.get("days", 30)), max_days)),

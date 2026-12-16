@@ -8,7 +8,7 @@ A full end-to-end automated cryptocurrency trading bot with a modern React dashb
 
 ## Features
 
-- **2 Trend Strategies**: BTC+ETH Trend (daily, default) and Trend Following (4h). The earlier RSI, MACD, Bollinger, EMA Scalping and Pairs strategies, HFT mode and the ML filter lost money in testing and were removed (see "Dec 17, 2026 — Cleanup" below)
+- **One strategy: BTC+ETH Trend** (daily). The earlier RSI, MACD, Bollinger, EMA Scalping, Pairs and 4h Trend Following strategies, HFT mode and the ML filter were removed because they lost money or made far less (see the Dec 17, 2026 sessions below)
 - **Market Regime Detection**: ADX + ATR-based classifier shown on the Strategies page (Trending / Ranging / High-Vol / Low-Vol)
 - **TWAP Execution**: Splits large orders into time-sliced tranches to minimize market impact
 - **VaR / CVaR Risk Reporting**: Historical simulation Value at Risk (95% & 99%), Expected Shortfall, Sharpe & Sortino ratios
@@ -43,8 +43,7 @@ A full end-to-end automated cryptocurrency trading bot with a modern React dashb
 │   │   ├── strategy_performance_tracker.py  # Rolling Sharpe + Kelly per strategy
 │   │   └── strategies/
 │   │       ├── base_strategy.py
-│   │       ├── btc_trend_strategy.py # Daily BTC+ETH trend filter (default strategy)
-│   │       └── trend_strategy.py   # 4h Trend Following
+│   │       └── btc_trend_strategy.py # Daily BTC+ETH trend filter
 │   ├── api/routes.py               # REST API endpoints
 │   ├── api/auth.py                 # JWT auth, validation, rate limiting
 │   ├── api/auth_routes.py          # Login + auth status endpoints
@@ -266,15 +265,11 @@ If the deployed frontend gets repeated `403 Forbidden` responses from `/api/*` r
 
 | Strategy | Type | Best Market | Stop Loss | Take Profit |
 |---|---|---|---|---|
-| **BTC+ETH Trend (default)** | Trend / Allocation, 1d, BTC and ETH 50/50 | Trending | 25% emergency stop | None (exits when trend breaks) |
-| Trend Following | Trend / Long-only, 4h | Trending | 4×ATR chandelier trail | None (trend exit) |
+| **BTC+ETH Trend** | Trend / Allocation, 1d, BTC and ETH 50/50 | Trending | 25% emergency stop | None (exits when trend breaks) |
 
-Both strategies are long-only and trade on **closed** candles only.
+The strategy is long-only and trades on **closed** daily candles only.
 
 - **BTC+ETH Trend** holds each coin while its daily close is above its 50, 100 and 200-day SMAs, and USDT otherwise. Each coin gets half of `BTC_TREND_ALLOCATION` (47.5% of the portfolio), capped at the free cash; the per-trade risk setting is not used. Remove ETH/USDT from the symbol list (or set `BTC_TREND_SYMBOLS=BTC/USDT`) and BTC gets the full 95%.
-- **Trend Following** buys when EMA20 crosses above EMA50 while price is above EMA200 (4h). It exits on a 4×ATR chandelier trail or when EMA20 drops below EMA50. Size follows the per-trade risk setting.
-
-If both are enabled they share the same cash. Running BTC+ETH Trend alone is the recommended setup.
 
 ### Market Regime Detection
 The `MarketRegimeDetector` classifies conditions using ADX and ATR volatility percentile. It is shown on the Strategies page for context and does not change what the strategies trade.
@@ -291,18 +286,26 @@ The `MarketRegimeDetector` classifies conditions using ADX and ATR volatility pe
 ## Risk Management
 
 The bot enforces multiple layers of protection:
-1. **Risk-Based Position Sizing** — Trend Following sizes each trade so the stop-loss costs at most X% of the portfolio
-2. **Allocation Sizing** — BTC+ETH Trend holds a fixed share of the portfolio per coin
-3. **Max Concurrent Positions** — Never opens more than N trades simultaneously
-4. **Duplicate Symbol Prevention** — Never opens two positions on the same asset
-5. **Max Drawdown Circuit Breaker** — Stops all trading if portfolio drops by X%
-6. **Trailing / Emergency Stop** — Every trade has a stop (4×ATR trail, or 25% for BTC+ETH Trend)
-7. **Trend Exit** — Positions close when the trend that opened them ends
-8. **TWAP Execution** — Large orders split into 5 slices over ~1 minute to minimize market impact
+1. **Allocation Sizing** — 47.5% of the portfolio per coin, capped at the free cash; no leverage
+2. **Max Concurrent Positions** — Never opens more than N trades simultaneously
+3. **Duplicate Symbol Prevention** — Never opens two positions on the same asset
+4. **Max Drawdown Circuit Breaker** — Stops all trading if portfolio drops by X% (set 50% for this strategy)
+5. **Emergency Stop** — 25% below entry, against crashes between daily closes
+6. **Trend Exit** — A coin is sold when it loses any of its 50/100/200-day averages
+7. **TWAP Execution** — Large orders split into 5 slices over ~1 minute to minimize market impact
 
 ---
 
 ## Recent Bug Fixes & Improvements
+
+### Session: Dec 17, 2026 — Trend Following (4h) removed
+
+The 4h Trend Following strategy was removed (`trend_strategy.py`, its risk-sizing flag and
+its UI). It was profitable on 2022–2026 (+34.6%, max DD -9.1%) but far behind BTC+ETH Trend
+(+187%), most of its profit came from 2024 and two coins (SOL, XRP), and running both
+together cut the 5-year result from about +192% to about +115% because they share cash.
+Backtests now run on daily candles only, on BTC and ETH. It can be restored from git
+history (commit `5018ea0` or earlier).
 
 ### Session: Dec 17, 2026 — BTC+ETH 50/50
 

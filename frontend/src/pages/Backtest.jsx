@@ -10,23 +10,15 @@ import {
 import { botApi } from '../api'
 import { PageHeader } from '../components/ui'
 
-const ALL_SYMBOLS = ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'SOL/USDT', 'DOGE/USDT', 'XRP/USDT']
+// The strategy only trades these two coins
+const ALL_SYMBOLS = ['BTC/USDT', 'ETH/USDT']
 const ALL_STRATEGIES = [
   { id: 'btc_trend', label: 'BTC+ETH Trend (1d)' },
-  { id: 'trend', label: 'Trend Following (4h)' },
 ]
-// Both strategies lost money on shorter candles in testing
-const TIMEFRAMES = ['4h', '1d']
-// Long timeframes allow longer history (matches the API limit)
-const MAX_DAYS = { '4h': 1825, '1d': 2920 }
-const maxDaysFor = tf => MAX_DAYS[tf] || 365
-// Timeframe each position strategy was designed and validated on
-const NATIVE_TIMEFRAME = { trend: '4h', btc_trend: '1d' }
-
-const MODES = [
-  { id: 'solo', label: 'Run', desc: 'Selected strategies trade together, like the live engine' },
-  { id: 'compare', label: 'Compare', desc: 'Each strategy alone, plus combined, ranked by return' },
-]
+// The strategy's 50/100/200-day averages are defined on daily candles
+const TIMEFRAMES = ['1d']
+// Up to 8 years of history (matches the API limit)
+const maxDaysFor = () => 2920
 
 const card = { backgroundColor: 'var(--bg-surface)', border: '1px solid var(--border)' }
 
@@ -43,7 +35,7 @@ function MetricTile({ label, value, positive }) {
 export default function Backtest() {
   const [symbols, setSymbols] = useState(ALL_SYMBOLS)
   const [strategies, setStrategies] = useState(['btc_trend'])
-  const [mode, setMode] = useState('solo')
+  const mode = 'solo'
   const [timeframe, setTimeframe] = useState('1d')
   const [days, setDays] = useState(1825)
   const [balance, setBalance] = useState(10000)
@@ -160,22 +152,6 @@ export default function Backtest() {
           </div>
         </div>
 
-        <div>
-          <div className="text-[11px] uppercase tracking-wide text-slate-500 mb-2">Mode</div>
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
-            {MODES.map(m => (
-              <button key={m.id} onClick={() => setMode(m.id)}
-                className="p-2.5 rounded-lg text-left transition-all"
-                style={mode === m.id
-                  ? { backgroundColor: 'rgba(168,85,247,0.12)', border: '1px solid rgba(168,85,247,0.4)' }
-                  : { backgroundColor: 'transparent', border: '1px solid var(--border)' }}>
-                <div className="text-[12px] font-semibold" style={{ color: mode === m.id ? '#c084fc' : 'var(--text-primary)' }}>{m.label}</div>
-                <div className="text-[10px] mt-0.5 text-slate-500">{m.desc}</div>
-              </button>
-            ))}
-          </div>
-        </div>
-
         <div className="flex flex-wrap items-end gap-4">
           <div>
             <div className="text-[11px] uppercase tracking-wide text-slate-500 mb-1">Timeframe</div>
@@ -204,12 +180,6 @@ export default function Backtest() {
             {running ? 'Running…' : 'Run Backtest'}
           </button>
         </div>
-
-        {strategies.filter(s => NATIVE_TIMEFRAME[s] && NATIVE_TIMEFRAME[s] !== timeframe).map(s => (
-          <div key={s} className="text-[11px] text-yellow-400">
-            {ALL_STRATEGIES.find(x => x.id === s)?.label} was designed and validated on {NATIVE_TIMEFRAME[s]} candles — results on {timeframe} are not representative.
-          </div>
-        ))}
 
         <div className="text-[11px] text-slate-500">
           Position sizing, correlation limits, and max drawdown are pulled live from your{' '}

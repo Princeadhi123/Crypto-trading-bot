@@ -67,7 +67,7 @@ export default function Analytics({ wsEvents }) {
     <div className="p-6 space-y-5 animate-fade-in">
       <PageHeader
         title="Institutional Analytics"
-        subtitle="Portfolio risk metrics for the trend-following strategies"
+        subtitle="Portfolio risk metrics for the BTC+ETH trend strategy"
         onRefresh={handleRefresh}
         loading={loading}
       />
@@ -110,9 +110,8 @@ export default function Analytics({ wsEvents }) {
         </h2>
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-2 text-xs">
           {[
-            ['✅', 'BTC Trend: hold BTC above its 50/100/200-day averages', 'Tested on 2019–2026 Binance history'],
-            ['✅', '4h Trend Following: EMA cross above EMA200', 'Positive in- and out-of-sample'],
-            ['✅', 'ATR chandelier trailing stop', 'Lets winners run, cuts losers'],
+            ['✅', 'BTC+ETH Trend: hold each coin above its 50/100/200-day averages', 'Tested on 2019–2026 Binance history'],
+            ['✅', 'Fixed 47.5% allocation per coin', 'No leverage, rest in USDT'],
             ['✅', 'Closed-candle signals only', 'No look-ahead from the forming candle'],
             ['✅', 'Market regime detection (ADX + volatility)', 'Context for the dashboard'],
             ['✅', 'Drawdown circuit breaker', 'Hard risk-off switch'],
