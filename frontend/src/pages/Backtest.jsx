@@ -14,13 +14,9 @@ const ALL_SYMBOLS = ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'SOL/USDT', 'DOGE/USDT'
 const ALL_STRATEGIES = [
   { id: 'btc_trend', label: 'BTC Trend (1d)' },
   { id: 'trend', label: 'Trend Following (4h)' },
-  { id: 'rsi', label: 'RSI Mean Reversion' },
-  { id: 'macd', label: 'MACD Momentum' },
-  { id: 'bollinger', label: 'Bollinger Bands' },
-  { id: 'scalping', label: 'EMA Scalping' },
-  { id: 'pairs', label: 'Statistical Arbitrage' },
 ]
-const TIMEFRAMES = ['5m', '15m', '1h', '4h', '1d']
+// Both strategies lost money on shorter candles in testing
+const TIMEFRAMES = ['4h', '1d']
 // Long timeframes allow longer history (matches the API limit)
 const MAX_DAYS = { '4h': 1825, '1d': 2920 }
 const maxDaysFor = tf => MAX_DAYS[tf] || 365
@@ -28,10 +24,8 @@ const maxDaysFor = tf => MAX_DAYS[tf] || 365
 const NATIVE_TIMEFRAME = { trend: '4h', btc_trend: '1d' }
 
 const MODES = [
-  { id: 'compare', label: 'Compare All', desc: 'Runs each strategy solo + ensemble + adaptive, ranks by return' },
-  { id: 'adaptive', label: 'Adaptive', desc: 'Regime-routed weights — mirrors the live engine' },
-  { id: 'ensemble', label: 'Ensemble', desc: 'Flat-weight multi-strategy voting' },
-  { id: 'solo', label: 'Solo', desc: 'Each signal trades independently' },
+  { id: 'solo', label: 'Run', desc: 'Selected strategies trade together, like the live engine' },
+  { id: 'compare', label: 'Compare', desc: 'Each strategy alone, plus combined, ranked by return' },
 ]
 
 const card = { backgroundColor: 'var(--bg-surface)', border: '1px solid var(--border)' }

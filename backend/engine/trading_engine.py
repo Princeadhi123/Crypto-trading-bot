@@ -2,7 +2,6 @@ import asyncio
 import json
 import logging
 import time
-from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from typing import Optional
 import ccxt.async_support as ccxt
@@ -11,18 +10,11 @@ from sqlalchemy import update, select
 
 from models.database import TradeRecord, AsyncSessionLocal, BotSettings
 from engine.risk_manager import RiskManager
-from engine.regime_detector import MarketRegimeDetector, MarketRegime
-from engine.signal_ensemble import SignalEnsemble, EnsembleSignal
+from engine.regime_detector import MarketRegimeDetector
+from engine.entry_signal import EntrySignal
 from engine.strategy_performance_tracker import StrategyPerformanceTracker
 from engine.var_calculator import VaRCalculator
-from engine.sentiment_filter import SentimentFilter
-from engine.funding_rate_signal import FundingRateSignal, close_public_futures_exchange
 from engine.twap_executor import TwapExecutor
-from engine.strategies.rsi_strategy import RsiStrategy
-from engine.strategies.macd_strategy import MacdStrategy
-from engine.strategies.bollinger_strategy import BollingerBandsStrategy
-from engine.strategies.scalping_strategy import ScalpingStrategy
-from engine.strategies.pairs_strategy import StatisticalArbitrageStrategy
 from engine.strategies.trend_strategy import TrendFollowingStrategy, TREND_STRATEGY_NAME
 from engine.strategies.btc_trend_strategy import BtcTrendStrategy, BTC_TREND_STRATEGY_NAME
 
@@ -31,83 +23,19 @@ logger = logging.getLogger(__name__)
 TRADE_FEE_RATE = 0.001
 TWAP_THRESHOLD_PCT = 0.02
 BTC_USDT = "BTC/USDT"
-ETH_USDT = "ETH/USDT"
 
+# Only strategies that were profitable on real Binance history (see README).
+# Each runs on its own closed-candle feed with its own entry/exit rules.
 STRATEGY_REGISTRY = {
-    "rsi": RsiStrategy(),
-    "macd": MacdStrategy(),
-    "bollinger": BollingerBandsStrategy(),
-    "scalping": ScalpingStrategy(),
-    "pairs": StatisticalArbitrageStrategy(),
-    # Runs on its own 4h closed-candle feed outside the ensemble — see _run_trend_cycle
-    "trend": TrendFollowingStrategy(),
-    # Daily BTC trend filter — whole-portfolio allocation, see _run_trend_cycle
-    "btc_trend": BtcTrendStrategy(),
+    "btc_trend": BtcTrendStrategy(),     # daily BTC trend filter — whole-portfolio allocation
+    "trend": TrendFollowingStrategy(),   # 4h EMA trend with ATR chandelier trail
 }
+STRATEGY_LABELS = {key: strategy.name for key, strategy in STRATEGY_REGISTRY.items()}
+STRATEGY_NAMES = set(STRATEGY_LABELS.values())
 
-# HFT-tuned registry: EMA 3/8, ATR stop 0.8x, target 1.5x — ultra-fast crossovers on 1m bars
-HFT_STRATEGY_REGISTRY = {
-    # HFT mode: 1-minute candles — strict 70% WR filters, numerically tuned for 1m behaviour.
-    # Thresholds differ from standard (5m) only where 1m data requires calibration:
-    # RSI moves faster, EMA gaps are smaller, volume spikes are less pronounced on 1m.
-    # Quality bar is identical — only the numbers are adjusted for 1m scale.
-    "rsi": RsiStrategy(
-        rsi_period=9, oversold_threshold=25.0, overbought_threshold=75.0,
-        stop_loss_percent=0.5, take_profit_percent=1.0,
-        volume_multiplier=1.3,        # strict but slightly below 1.5 — 1m volume is noisier
-        rsi_acceleration_min=1.5,     # strict but below 2.0 — RSI accelerates faster on 1m
-        trend_filter_pct=1.5,         # wider trend band — 1m price swings more vs EMA
-    ),
-    "macd": MacdStrategy(
-        fast_period=6, slow_period=13, signal_period=5,
-        stop_loss_percent=0.6, take_profit_percent=1.2,
-        trend_ema_period=10,          # shorter trend EMA — 1m trends are shorter-lived
-    ),
-    "bollinger": BollingerBandsStrategy(
-        period=14, std_deviation=1.8,
-        stop_loss_percent=0.5, take_profit_percent=1.0,
-        min_rr_ratio=1.3,             # strict but below 1.5 — tighter 1m bands make 1.5 hard
-        rsi_oversold=35.0,            # same as standard — extreme oversold required
-        rsi_overbought=65.0,          # same as standard — extreme overbought required
-    ),
-    "scalping": ScalpingStrategy(
-        fast_ema_period=3, slow_ema_period=8, momentum_period=5,
-        atr_period=7, atr_stop_multiplier=0.8, atr_target_multiplier=1.5,
-        volume_multiplier=1.3,        # strict but below 1.5 — 1m volume spikes are smaller
-        min_momentum=0.0007,          # strict but below 0.001 — 1m momentum magnitude smaller
-        min_ema_gap_pct=0.0004,       # strict but below 0.0005 — shorter EMA periods = smaller gap
-        ema_trend_lookback=2,         # 2 candles on 1m ≈ 3 candles on 5m in trend confirmation
-    ),
-    "pairs": StatisticalArbitrageStrategy(
-        spread_lookback=30, zscore_entry_threshold=1.8,
-        stop_loss_percent=1.0, take_profit_percent=2.0,
-        min_correlation=0.65,         # same strict correlation gate as standard mode
-    ),
-    # Same instance as standard mode: trend runs on 4h candles regardless of HFT mode
-    "trend": STRATEGY_REGISTRY["trend"],
-    "btc_trend": STRATEGY_REGISTRY["btc_trend"],
-}
-
-# Standard mode: 5m candles, 30s loop  |  HFT mode: 1m candles, 5s loop
-TIMEFRAME_STANDARD = "5m"
-TIMEFRAME_HFT = "1m"
-OHLCV_LIMIT = 300
-# Secondary (4h trend) feed: 1000 candles so EMA-200 is fully warmed up
-SECONDARY_OHLCV_LIMIT = 1000
-LOOP_INTERVAL_STANDARD = 1  # 1 second for real-time dashboard updates
-LOOP_INTERVAL_HFT = 1        # 1 second for maximum responsiveness
-TRAILING_STOP_ACTIVATION_PERCENT = 1.5
-TRAILING_STOP_ACTIVATION_PERCENT_HFT = 0.5   # Activate trailing much sooner on 1m
-TRAILING_STOP_TRAIL_PERCENT = 1.0
-TRAILING_STOP_TRAIL_PERCENT_HFT = 0.3        # Tighter trail on HFT
-EXIT_CHECK_INTERVAL_HFT = 2                   # Check exits every 2s in HFT mode
-# Strategies that do not go through the multi-strategy ensemble
-NON_ENSEMBLE_STRATEGIES = {"pairs", "trend", "btc_trend"}
-# Strategies with their own timeframe, entry and exit rules (managed in _run_trend_cycle)
-POSITION_STRATEGIES = {"trend": TREND_STRATEGY_NAME, "btc_trend": BTC_TREND_STRATEGY_NAME}
-POSITION_STRATEGY_NAMES = set(POSITION_STRATEGIES.values())
-# Higher-timeframe candles change slowly — refetch at most this often
-SECONDARY_TIMEFRAME_CACHE_SECONDS = 60
+OHLCV_LIMIT = 1000                 # candles per fetch — EMA/SMA-200 fully warmed up
+LOOP_INTERVAL_SECONDS = 1          # exit checks + dashboard updates
+CANDLE_CACHE_SECONDS = 60          # 4h / 1d candles change slowly — refetch at most this often
 
 
 class ActivePosition:
@@ -150,18 +78,13 @@ class TradingEngine:
         self.active_positions: dict[str, ActivePosition] = {}
         self.risk_manager = RiskManager()
         self.regime_detector = MarketRegimeDetector()
-        self.signal_ensemble = SignalEnsemble(minimum_agreement_count=2, minimum_composite_confidence=0.45)
         self.performance_tracker = StrategyPerformanceTracker(rolling_window=30)
         self.var_calculator = VaRCalculator(rolling_window_days=252)
-        self.sentiment_filter = SentimentFilter(cache_ttl_minutes=30)
-        self.funding_rate_signal = FundingRateSignal(exchange=None)
         self.twap_executor = TwapExecutor(default_slices=5, default_interval_seconds=10.0)
         self.exchange: Optional[ccxt.Exchange] = None
-        self.current_sentiment: Optional[dict] = None
         self.last_var_report: Optional[dict] = None
-        self.hft_mode: bool = False
-        self.active_symbols: list[str] = [BTC_USDT, ETH_USDT, "BNB/USDT", "SOL/USDT"]
-        self.active_strategy_names: list[str] = ["rsi", "macd", "bollinger"]
+        self.active_symbols: list[str] = [BTC_USDT]
+        self.active_strategy_names: list[str] = ["btc_trend"]
         self.total_realized_pnl = 0.0
         self.total_trades_today = 0
         self.total_signals_today = 0
@@ -169,45 +92,15 @@ class TradingEngine:
         self.last_tick: Optional[datetime] = None
         self.ohlcv_cache: dict[str, pd.DataFrame] = {}
         self._ohlcv_cache_time: dict[str, float] = {}
-        self._sim_last_candle_time: dict[str, float] = {}
         self._cached_live_balance: float = 0.0
         self.recent_signals: list[dict] = []
         self.market_prices: dict[str, float] = {}
         self.current_regimes: dict[str, str] = {}
         self._main_loop_task: Optional[asyncio.Task] = None
-        self._price_stream_task: Optional[asyncio.Task] = None
         self._broadcast_callback = None
-        # Thread pool for CPU-bound work (strategy computations, regime analysis, ML inference)
-        # to prevent blocking the main event loop during trading iterations
-        self._cpu_executor: Optional[ThreadPoolExecutor] = None
         # Public (keyless) exchange client for market data — lets paper trading run
-        # on REAL candles instead of simulated random walks (which produced
-        # meaningless training data and unrealistic signals)
+        # on REAL candles without API keys
         self._public_data_exchange: Optional[ccxt.Exchange] = None
-        # ML adaptive signal filter — scores every entry with a win-probability
-        # model trained on this bot's own closed-trade history
-        from engine.ml_filter import MLSignalFilter
-        self.ml_filter = MLSignalFilter()
-
-    @property
-    def _active_timeframe(self) -> str:
-        return TIMEFRAME_HFT if self.hft_mode else TIMEFRAME_STANDARD
-
-    @property
-    def _loop_interval(self) -> int:
-        return LOOP_INTERVAL_HFT if self.hft_mode else LOOP_INTERVAL_STANDARD
-
-    @property
-    def _strategy_registry(self) -> dict:
-        return HFT_STRATEGY_REGISTRY if self.hft_mode else STRATEGY_REGISTRY
-
-    @property
-    def _trailing_activation(self) -> float:
-        return TRAILING_STOP_ACTIVATION_PERCENT_HFT if self.hft_mode else TRAILING_STOP_ACTIVATION_PERCENT
-
-    @property
-    def _trailing_percent(self) -> float:
-        return TRAILING_STOP_TRAIL_PERCENT_HFT if self.hft_mode else TRAILING_STOP_TRAIL_PERCENT
 
     def set_broadcast_callback(self, callback):
         self._broadcast_callback = callback
@@ -256,7 +149,6 @@ class TradingEngine:
                 "enableRateLimit": True,
                 "options": {"defaultType": "spot"},
             })
-            self.funding_rate_signal.set_exchange(self.exchange)
             logger.info("Exchange %s initialized", exchange_name)
             return True
         except Exception:
@@ -281,19 +173,6 @@ class TradingEngine:
             "observations": report.observations,
         }
 
-    def get_sentiment(self) -> dict:
-        if self.current_sentiment:
-            return self.current_sentiment
-        return {
-            "value": 50,
-            "classification": "Neutral (not fetched yet)",
-            "trading_bias": "BOTH",
-            "reason": "Start bot to fetch live sentiment",
-        }
-
-    def get_funding_rates(self) -> list[dict]:
-        return self.funding_rate_signal.get_all_cached()
-
     def _get_data_exchange(self) -> Optional[ccxt.Exchange]:
         """Returns an exchange usable for market data. Prefers the authenticated
         exchange; falls back to a public keyless Binance client so paper trading
@@ -312,111 +191,34 @@ class TradingEngine:
                 return None
         return self._public_data_exchange
 
-    async def _fetch_ohlcv(self, symbol: str, timeframe: Optional[str] = None) -> Optional[pd.DataFrame]:
-        secondary = timeframe is not None and timeframe != self._active_timeframe
-        timeframe = timeframe or self._active_timeframe
+    async def _fetch_ohlcv(self, symbol: str, timeframe: str) -> Optional[pd.DataFrame]:
+        """Real candles only — strategies never trade on simulated data. On a fetch
+        error the last cached candles are returned (or None)."""
         cache_key = f"{symbol}_{timeframe}"
+        cached = self.ohlcv_cache.get(cache_key)
+        if cached is not None and (time.time() - self._ohlcv_cache_time.get(cache_key, 0)) < CANDLE_CACHE_SECONDS:
+            return cached
+        data_exchange = self._get_data_exchange()
+        if data_exchange is None:
+            return cached
         try:
-            data_exchange = self._get_data_exchange()
-            if data_exchange is None:
-                # Never trade a secondary-timeframe strategy on random-walk data
-                return None if secondary else self._generate_simulated_ohlcv(symbol)
-            cached = self.ohlcv_cache.get(cache_key)
-            last_fetch = self._ohlcv_cache_time.get(cache_key, 0)
-            ttl = SECONDARY_TIMEFRAME_CACHE_SECONDS if secondary else self._loop_interval
-            if cached is not None and (time.time() - last_fetch) < ttl:
-                return cached
-            raw_data = await data_exchange.fetch_ohlcv(
-                symbol, timeframe=timeframe, limit=SECONDARY_OHLCV_LIMIT if secondary else OHLCV_LIMIT)
-            if not raw_data:
-                return None
-            dataframe = pd.DataFrame(raw_data, columns=["timestamp", "open", "high", "low", "close", "volume"])
-            dataframe["timestamp"] = pd.to_datetime(dataframe["timestamp"], unit="ms")
-            self.ohlcv_cache[cache_key] = dataframe
-            self._ohlcv_cache_time[cache_key] = time.time()
-            return dataframe
+            raw_data = await data_exchange.fetch_ohlcv(symbol, timeframe=timeframe, limit=OHLCV_LIMIT)
         except Exception as exc:
             logger.warning("OHLCV fetch failed for %s %s: %s", symbol, timeframe, exc)
-            if secondary:
-                return self.ohlcv_cache.get(cache_key)
-            return self._generate_simulated_ohlcv(symbol)
-
-    def _generate_simulated_ohlcv(self, symbol: str) -> pd.DataFrame:
-        import numpy as np
-        fallback_prices = {
-            BTC_USDT: 65000.0, ETH_USDT: 3500.0, "BNB/USDT": 600.0,
-            "SOL/USDT": 180.0, "DOGE/USDT": 0.15, "XRP/USDT": 0.60,
-            "MATIC/USDT": 0.85, "AVAX/USDT": 38.0,
-        }
-        # HFT mode: higher volatility on 1m bars to generate realistic signal frequency
-        volatility = 0.003 if self.hft_mode else 0.008
-        candle_freq = "1min" if self.hft_mode else "5min"
-        # Prefer live price from background refresh; fall back to hardcoded defaults
-        base = self.market_prices.get(symbol, fallback_prices.get(symbol, 100.0))
-        cache_key = f"{symbol}_{self._active_timeframe}"
-        cached = self.ohlcv_cache.get(cache_key)
-
-        candle_seconds = 60 if self.hft_mode else 300
-        if cached is not None and len(cached) >= OHLCV_LIMIT:
-            now = time.time()
-            if now - self._sim_last_candle_time.get(cache_key, 0) < candle_seconds:
-                return cached
-            last_close = cached["close"].iloc[-1]
-            new_row = self._simulate_next_candle(last_close)
-            updated = pd.concat([cached.iloc[1:], pd.DataFrame([new_row])], ignore_index=True)
-            self.ohlcv_cache[cache_key] = updated
-            self._sim_last_candle_time[cache_key] = now
-            return updated
-
-        rng = np.random.default_rng(hash(symbol) % (2**31))
-        closes = [base]
-        for _ in range(OHLCV_LIMIT - 1):
-            change = rng.normal(0, volatility)
-            closes.append(closes[-1] * (1 + change))
-
-        timestamps = pd.date_range(end=datetime.now(timezone.utc), periods=OHLCV_LIMIT, freq=candle_freq)
-        rows = []
-        for i, close_price in enumerate(closes):
-            spread = close_price * (0.001 if self.hft_mode else 0.002)
-            rows.append({
-                "timestamp": timestamps[i],
-                "open": close_price * (1 + rng.uniform(-0.0005, 0.0005)),
-                "high": close_price + abs(rng.normal(0, spread)),
-                "low": close_price - abs(rng.normal(0, spread)),
-                "close": close_price,
-                "volume": abs(rng.normal(800 if self.hft_mode else 1000, 200)),
-            })
-        dataframe = pd.DataFrame(rows)
+            return cached
+        if not raw_data:
+            return cached
+        dataframe = pd.DataFrame(raw_data, columns=["timestamp", "open", "high", "low", "close", "volume"])
+        dataframe["timestamp"] = pd.to_datetime(dataframe["timestamp"], unit="ms")
         self.ohlcv_cache[cache_key] = dataframe
+        self._ohlcv_cache_time[cache_key] = time.time()
         return dataframe
 
-    def _simulate_next_candle(self, last_close: float) -> dict:
-        import numpy as np
-        rng = np.random.default_rng(42)
-        volatility = 0.002 if self.hft_mode else 0.006
-        change = rng.normal(0, volatility)
-        new_close = last_close * (1 + change)
-        spread = new_close * (0.0005 if self.hft_mode else 0.002)
-        return {
-            "timestamp": datetime.now(timezone.utc),
-            "open": last_close,
-            "high": new_close + abs(rng.normal(0, spread)),
-            "low": new_close - abs(rng.normal(0, spread)),
-            "close": new_close,
-            "volume": abs(rng.normal(800 if self.hft_mode else 1000, 200)),
-        }
-
     async def _fetch_current_price(self, symbol: str) -> Optional[float]:
-        # Prefer live market price from the background refresh loop — the OHLCV
-        # cache close can be stale or (offline fallback) simulated, which caused
-        # paper TWAP fills to execute at prices desynced from the real market
+        # Prefer the live price kept fresh by main.py's background refresh loop
         live_price = self.market_prices.get(symbol)
         if live_price and live_price > 0:
             return float(live_price)
-        cache_key = f"{symbol}_{self._active_timeframe}"
-        cached_df = self.ohlcv_cache.get(cache_key)
-        if cached_df is not None:
-            return float(cached_df["close"].iloc[-1])
         try:
             data_exchange = self._get_data_exchange()
             if data_exchange:
@@ -426,94 +228,7 @@ class TradingEngine:
             pass
         return None
 
-    def _compute_signals_cpu_bound(self, symbol: str, ohlcv_data: pd.DataFrame) -> tuple:
-        """CPU-bound signal computation: regime analysis, strategy signals, ensemble aggregation.
-        Runs in thread pool to avoid blocking the main event loop."""
-        regime_analysis = self.regime_detector.analyze(ohlcv_data)
-        regime_weights = self.regime_detector.get_strategy_weights(regime_analysis)
-        combined_weights = self.performance_tracker.get_combined_weights(regime_weights)
-        raw_signals = []
-        for strategy_name in self.active_strategy_names:
-            if strategy_name in NON_ENSEMBLE_STRATEGIES:
-                continue  # pairs: _run_pairs_signal | trend: _run_trend_cycle
-            strategy = self._strategy_registry.get(strategy_name)
-            if strategy and strategy.enabled:
-                try:
-                    sig = strategy.compute_signal(symbol, ohlcv_data)
-                    if sig:
-                        raw_signals.append(sig)
-                except Exception:
-                    logger.exception("Strategy %s error on %s", strategy_name, symbol)
-        if not raw_signals:
-            return None, None, None
-        ensemble_signal = self.signal_ensemble.aggregate(
-            symbol=symbol, raw_signals=raw_signals,
-            strategy_weights=combined_weights, regime_analysis=regime_analysis,
-        )
-        return ensemble_signal, regime_analysis, len(raw_signals)
-
-    async def _run_ensemble_for_symbol(self, symbol: str):
-        ohlcv_data = await self._fetch_ohlcv(symbol)
-        if ohlcv_data is None:
-            return None
-        # The background _live_price_refresh_loop (main.py) already keeps
-        # market_prices fresh every 3s from live tickers, regardless of
-        # paper/live mode — only fall back to the (up to _loop_interval-old)
-        # OHLCV candle close if no live ticker price has arrived yet, so we
-        # never regress a fresh price back to a stale one.
-        existing_price = self.market_prices.get(symbol)
-        if not existing_price or existing_price <= 0:
-            self.market_prices[symbol] = float(ohlcv_data["close"].iloc[-1])
-        # Offload CPU-bound work (regime analysis, strategy computations, ensemble aggregation)
-        # to thread pool to prevent blocking the main event loop
-        loop = asyncio.get_running_loop()
-        ensemble_signal, regime_analysis, signal_count = await loop.run_in_executor(
-            self._cpu_executor, self._compute_signals_cpu_bound, symbol, ohlcv_data
-        )
-        if ensemble_signal is None:
-            return None
-        self.current_regimes[symbol] = regime_analysis.regime.value
-        self.total_signals_today += signal_count
-        if ensemble_signal:
-            logger.info("%s Ensemble %s %s conf=%.3f regime=%s agreed=%s",
-                "[HFT]" if self.hft_mode else "",
-                ensemble_signal.direction, symbol, ensemble_signal.final_confidence,
-                regime_analysis.regime.value, ensemble_signal.agreeing_strategies)
-        return ensemble_signal
-
-    async def _fetch_and_apply_sentiment(self, es: EnsembleSignal) -> float | None:
-        """Fetch sentiment and return confidence adjustment, or None if blocked."""
-        try:
-            sentiment = await self.sentiment_filter.fetch_current_sentiment()
-            self.current_sentiment = {
-                "value": sentiment.value,
-                "classification": sentiment.classification,
-                "trading_bias": sentiment.trading_bias,
-                "reason": sentiment.reason,
-            }
-            if not self.sentiment_filter.is_signal_allowed(es.direction, sentiment):
-                logger.info("Sentiment filter blocked %s %s: %s", es.direction, es.symbol, sentiment.reason)
-                return None
-            return self.sentiment_filter.get_confidence_adjustment(sentiment, es.direction)
-        except Exception:
-            return 1.0
-
-    async def _fetch_and_apply_funding(
-        self, es: EnsembleSignal
-    ) -> tuple[float | None, Optional[object]]:
-        """Fetch funding rate and return (confidence adjustment, reading), or (None, None) if blocked."""
-        try:
-            funding_reading = await self.funding_rate_signal.get_funding_rate(es.symbol)
-            if not self.funding_rate_signal.is_signal_aligned_with_funding(es.direction, funding_reading):
-                logger.info("Funding rate blocked %s %s: rate=%.4f%% bias=%s",
-                            es.direction, es.symbol, funding_reading.funding_rate * 100, funding_reading.signal_bias)
-                return None, None
-            adj = self.funding_rate_signal.get_confidence_adjustment(es.direction, funding_reading)
-            return adj, funding_reading
-        except Exception:
-            return 1.0, None
-
-    async def _prepare_entry_signal(self, es: EnsembleSignal) -> Optional[EnsembleSignal]:
+    async def _prepare_entry_signal(self, es: EntrySignal) -> Optional[EntrySignal]:
         """Handle reversals, side checks and paper price snapping. Returns None if entry should abort."""
         existing_pos = self.active_positions.get(es.symbol)
         if existing_pos is not None:
@@ -533,7 +248,7 @@ class TradingEngine:
             live_px = self.market_prices.get(es.symbol)
             if live_px and live_px > 0 and es.weighted_entry_price > 0:
                 scale = live_px / es.weighted_entry_price
-                return EnsembleSignal(
+                return EntrySignal(
                     symbol=es.symbol, direction=es.direction,
                     composite_confidence=es.composite_confidence,
                     agreeing_strategies=es.agreeing_strategies,
@@ -546,86 +261,21 @@ class TradingEngine:
                 )
         return es
 
-    def _build_entry_features(
-        self,
-        es: EnsembleSignal,
-        adjusted_confidence: float,
-        funding_reading: Optional[object],
-        portfolio_value: float,
-        best_kelly: float,
-        open_count: int,
-    ) -> dict:
-        return {
-            "symbol": es.symbol,
-            "direction": es.direction,
-            "regime": es.regime.value,
-            "ensemble_confidence": round(adjusted_confidence, 4),
-            "regime_boost": es.regime_boost,
-            "agreeing_strategies_count": len(es.agreeing_strategies),
-            "disagreeing_strategies_count": len(es.disagreeing_strategies),
-            "sentiment_value": self.current_sentiment.get("value", 50) if self.current_sentiment else 50,
-            "sentiment_bias": self.current_sentiment.get("trading_bias", "BOTH") if self.current_sentiment else "BOTH",
-            "funding_rate": round(funding_reading.funding_rate, 8) if funding_reading else 0.0,
-            "funding_bias": funding_reading.signal_bias if funding_reading else "NEUTRAL",
-            "kelly_fraction": round(best_kelly, 4),
-            "stop_distance_pct": round(abs(es.weighted_entry_price - es.suggested_stop_loss) / es.weighted_entry_price * 100, 4),
-            "risk_reward_ratio": round(abs(es.suggested_take_profit - es.weighted_entry_price) / max(abs(es.weighted_entry_price - es.suggested_stop_loss), 1e-10), 3),
-            "portfolio_drawdown_at_entry": round(self.risk_manager.compute_current_drawdown_percent(portfolio_value), 2),
-            "open_positions_at_entry": open_count,
-            "hft_mode": self.hft_mode,
-        }
-
-    def _apply_ml_entry_filter(
-        self,
-        ml_features: dict,
-        es: EnsembleSignal,
-        adjusted_confidence: float,
-        forced_quantity: float | None,
-    ) -> float | None:
-        """Apply ML win-probability gate. Returns new confidence or None if blocked."""
-        if forced_quantity is not None:
-            return adjusted_confidence
-        ml_probability = self.ml_filter.score(ml_features)
-        if ml_probability is None:
-            return adjusted_confidence
-        ml_features["ml_win_probability"] = round(ml_probability, 4)
-        if ml_probability < self.ml_filter.min_win_probability:
-            logger.info("ML filter blocked %s %s: win probability %.3f < %.3f",
-                        es.direction, es.symbol, ml_probability, self.ml_filter.min_win_probability)
-            return None
-        return min(adjusted_confidence * (0.75 + ml_probability * 0.5), 1.0)
-
-    def _size_entry(
-        self,
-        es: EnsembleSignal,
-        adjusted_confidence: float,
-        forced_quantity: float | None,
-        best_kelly: float,
-        portfolio_value: float,
-    ) -> Optional[object]:
+    def _size_entry(self, es: EntrySignal, portfolio_value: float) -> Optional[object]:
         """Run risk sizing and exchange precision checks. Returns sizing result or None if rejected."""
-        open_symbols = self.active_positions.keys()
-        if forced_quantity is not None:
-            sizing = self.risk_manager.calculate_position_size(
-                portfolio_value=portfolio_value, entry_price=es.weighted_entry_price,
-                stop_loss_price=es.suggested_stop_loss, signal_confidence=adjusted_confidence,
-                open_positions_count=len(self.active_positions), open_symbols=open_symbols,
-                symbol=es.symbol, side=es.direction, kelly_fraction=best_kelly,
-            )
-            sizing.quantity = forced_quantity
-            sizing.position_value = forced_quantity * es.weighted_entry_price
-            sizing.allowed = True
-        else:
-            sizing = self.risk_manager.calculate_position_size(
-                portfolio_value=portfolio_value, entry_price=es.weighted_entry_price,
-                stop_loss_price=es.suggested_stop_loss, signal_confidence=adjusted_confidence,
-                open_positions_count=len(self.active_positions), open_symbols=open_symbols,
-                symbol=es.symbol, side=es.direction, kelly_fraction=best_kelly,
-                take_profit_price=es.suggested_take_profit,
-                trend_sizing=es.agreeing_strategies == [TREND_STRATEGY_NAME],
-                allocation_fraction=(self._strategy_registry["btc_trend"].allocation
-                                     if es.agreeing_strategies == [BTC_TREND_STRATEGY_NAME] else None),
-            )
+        best_kelly = max((self.performance_tracker.get_kelly_fraction(s.strategy_name)
+                          for s in es.raw_signals), default=0.02)
+        strategy_label = es.agreeing_strategies[0] if es.agreeing_strategies else ""
+        sizing = self.risk_manager.calculate_position_size(
+            portfolio_value=portfolio_value, entry_price=es.weighted_entry_price,
+            stop_loss_price=es.suggested_stop_loss, signal_confidence=es.final_confidence,
+            open_positions_count=len(self.active_positions), open_symbols=self.active_positions.keys(),
+            symbol=es.symbol, side=es.direction, kelly_fraction=best_kelly,
+            take_profit_price=es.suggested_take_profit,
+            trend_sizing=strategy_label == TREND_STRATEGY_NAME,
+            allocation_fraction=(STRATEGY_REGISTRY["btc_trend"].allocation
+                                 if strategy_label == BTC_TREND_STRATEGY_NAME else None),
+        )
         if not sizing.allowed:
             logger.info("Rejected %s: %s", es.symbol, sizing.rejection_reason)
             return None
@@ -645,7 +295,7 @@ class TradingEngine:
         return sizing
 
     async def _execute_twap_entry(
-        self, es: EnsembleSignal, sizing: object, order_side: str
+        self, es: EntrySignal, sizing: object, order_side: str
     ) -> Optional[tuple[float, float]]:
         twap_order = self.twap_executor.create_order(
             es.symbol, order_side, sizing.quantity,
@@ -662,7 +312,7 @@ class TradingEngine:
         return fill_quantity, actual_price
 
     async def _execute_market_entry(
-        self, es: EnsembleSignal, sizing: object, order_side: str
+        self, es: EntrySignal, sizing: object, order_side: str
     ) -> Optional[tuple[float, float]]:
         order = await self.exchange.create_market_order(es.symbol, order_side, sizing.quantity)
         actual_price = float(order.get("average") or order.get("price") or es.weighted_entry_price)
@@ -675,7 +325,7 @@ class TradingEngine:
         return fill_quantity, actual_price
 
     async def _execute_live_entry_order(
-        self, es: EnsembleSignal, sizing: object
+        self, es: EntrySignal, sizing: object
     ) -> Optional[tuple[float, float]]:
         order_side = "buy" if es.direction == "BUY" else "sell"
         portfolio_value_now = self._compute_portfolio_value()
@@ -684,8 +334,8 @@ class TradingEngine:
         return await self._execute_market_entry(es, sizing, order_side)
 
     async def _execute_entry_order(
-        self, es: EnsembleSignal, sizing: object
-    ) -> Optional[tuple[float, float, EnsembleSignal]]:
+        self, es: EntrySignal, sizing: object
+    ) -> Optional[tuple[float, float, EntrySignal]]:
         """Execute paper or live entry order. Returns (fill_quantity, actual_price, updated_es)."""
         fill_quantity = sizing.quantity
         if self.paper_trading:
@@ -701,7 +351,7 @@ class TradingEngine:
             logger.exception("Live order submission failed for %s", es.symbol)
             return None
         logger.info("Live order filled: %s %s qty=%.6f @ %.4f", es.direction, es.symbol, fill_quantity, actual_price)
-        updated_es = EnsembleSignal(
+        updated_es = EntrySignal(
             symbol=es.symbol, direction=es.direction,
             composite_confidence=es.composite_confidence,
             agreeing_strategies=es.agreeing_strategies,
@@ -714,39 +364,13 @@ class TradingEngine:
         )
         return fill_quantity, actual_price, updated_es
 
-    async def _execute_ensemble_signal(self, es, forced_quantity: float | None = None,
-                                       skip_overlays: bool = False):
-        """skip_overlays bypasses the sentiment, funding-rate and ML gates. Used by
-        the 4h trend strategy: those gates were tuned on 1m/5m trades and were not
-        part of the trend strategy's validation."""
-        if skip_overlays:
-            sentiment_adj, funding_adj, funding_reading = 1.0, 1.0, None
-        else:
-            sentiment_adj = await self._fetch_and_apply_sentiment(es)
-            if sentiment_adj is None:
-                return
-            funding_adj, funding_reading = await self._fetch_and_apply_funding(es)
-            if funding_adj is None:
-                return
-        adjusted_confidence = min(es.final_confidence * sentiment_adj * funding_adj, 1.0)
-
+    async def _execute_entry_signal(self, es: EntrySignal):
         es = await self._prepare_entry_signal(es)
         if es is None:
             return
-
         portfolio_value = self._compute_portfolio_value()
         self.risk_manager.update_peak_portfolio_value(portfolio_value)
-        best_kelly = max((self.performance_tracker.get_kelly_fraction(s.strategy_name)
-                         for s in es.raw_signals), default=0.02)
-        ml_features = self._build_entry_features(
-            es, adjusted_confidence, funding_reading, portfolio_value, best_kelly, len(self.active_positions)
-        )
-        if not skip_overlays:
-            adjusted_confidence = self._apply_ml_entry_filter(ml_features, es, adjusted_confidence, forced_quantity)
-            if adjusted_confidence is None:
-                return
-
-        sizing = self._size_entry(es, adjusted_confidence, forced_quantity, best_kelly, portfolio_value)
+        sizing = self._size_entry(es, portfolio_value)
         if sizing is None:
             return
 
@@ -755,7 +379,6 @@ class TradingEngine:
             return
         fill_quantity, _, es = result
 
-        ml_features["raw_signal_details"] = [s.details for s in es.raw_signals]
         label = " + ".join(es.agreeing_strategies)
         position = ActivePosition(
             trade_id=0, symbol=es.symbol, side=es.direction, strategy=label,
@@ -771,8 +394,8 @@ class TradingEngine:
                     entry_price=es.weighted_entry_price, quantity=fill_quantity,
                     stop_loss_price=es.suggested_stop_loss, take_profit_price=es.suggested_take_profit,
                     status="open", is_paper_trade=self.paper_trading,
-                    notes=f"conf={es.final_confidence:.3f} regime={es.regime.value} boost={es.regime_boost}",
-                    signal_features=json.dumps(ml_features),
+                    notes=f"conf={es.final_confidence:.3f} regime={es.regime.value}",
+                    signal_features=json.dumps({"signal_details": [s.details for s in es.raw_signals]}),
                 )
                 session.add(trade)
                 await session.commit()
@@ -783,34 +406,12 @@ class TradingEngine:
         self.recent_signals.insert(0, {"symbol": es.symbol, "strategy": label,
             "signal_type": es.direction, "strength": es.final_confidence,
             "price": es.weighted_entry_price, "timestamp": es.timestamp.isoformat(),
-            "details": {"regime": es.regime.value, "agreed": es.agreeing_strategies}})
+            "details": {"regime": es.regime.value, "strategy": label}})
         self.recent_signals = self.recent_signals[:50]
         await self._broadcast("new_trade", {"symbol": es.symbol, "side": es.direction,
             "strategy": label, "entry_price": es.weighted_entry_price,
             "quantity": sizing.quantity, "confidence": es.final_confidence,
             "regime": es.regime.value})
-
-    def _update_trailing_stop(self, position: ActivePosition, current_price: float):
-        if position.strategy in POSITION_STRATEGY_NAMES:
-            return  # managed by their own strategy in _run_trend_cycle
-        activation = self._trailing_activation
-        trail_pct = self._trailing_percent
-        if position.side == "BUY":
-            position.highest_price = max(position.highest_price, current_price)
-            profit_pct = (position.highest_price - position.entry_price) / position.entry_price * 100
-            if profit_pct >= activation:
-                position.trailing_stop_activated = True
-                new_trail = position.highest_price * (1 - trail_pct / 100)
-                if new_trail > position.stop_loss:
-                    position.stop_loss = round(new_trail, 8)
-        else:
-            position.lowest_price = min(position.lowest_price, current_price)
-            profit_pct = (position.entry_price - position.lowest_price) / position.entry_price * 100
-            if profit_pct >= activation:
-                position.trailing_stop_activated = True
-                new_trail = position.lowest_price * (1 + trail_pct / 100)
-                if new_trail < position.stop_loss:
-                    position.stop_loss = round(new_trail, 8)
 
     def _get_long_exit_decision(self, position: ActivePosition, current_price: float) -> tuple[bool, str]:
         if current_price <= position.stop_loss:
@@ -847,9 +448,10 @@ class TradingEngine:
             logger.warning("Failed to persist trailing stop updates: %s", _exc)
 
     async def _check_exit_conditions(self):
+        """Stop-loss / take-profit checks against the live price. Trailing stops are
+        ratcheted by each strategy in _run_trend_cycle."""
         symbols_to_close = []
-        stop_updates: list[tuple[int, float]] = []  # (trade_id, new_stop_loss)
-        # Bug #1: snapshot keys to prevent RuntimeError if main loop mutates dict while awaiting
+        # Snapshot to avoid RuntimeError if the dict is mutated while awaiting
         for symbol, position in tuple(self.active_positions.items()):
             if symbol not in self.active_symbols:
                 fetched = await self._fetch_current_price(symbol)
@@ -857,15 +459,9 @@ class TradingEngine:
                     self.market_prices[symbol] = fetched
             current_price = self.market_prices.get(symbol, position.current_price)
             position.current_price = current_price
-            _old_stop = position.stop_loss
-            self._update_trailing_stop(position, current_price)
-            # Bug #4: capture changed stops for batch DB persist
-            if position.stop_loss != _old_stop and position.trade_id:
-                stop_updates.append((position.trade_id, position.stop_loss))
             should_close, close_reason = self._get_exit_decision(position, current_price)
             if should_close:
                 symbols_to_close.append((symbol, current_price, close_reason))
-        await self._persist_stop_updates(stop_updates)
         for symbol, exit_price, reason in symbols_to_close:
             await self._close_position(symbol, exit_price, reason)
 
@@ -1038,114 +634,20 @@ class TradingEngine:
         self._update_close_metrics(position, pnl, pnl_percent)
         await self._persist_closed_trade(position, symbol, exit_price, pnl, pnl_percent, reason)
 
-        self.ml_filter.record_trade_closed()
-        if self.ml_filter.retrain_due():
-            self.ml_filter._retrain_task = asyncio.create_task(self.ml_filter.retrain_async())
-
         await self._broadcast("trade_closed", {
             "symbol": symbol, "exit_price": exit_price,
             "pnl": round(pnl, 4), "pnl_percent": round(pnl_percent, 4),
             "reason": reason,
         })
 
-    def _compute_pairs_signal_cpu_bound(self, btc_df: pd.DataFrame, eth_df: pd.DataFrame, pairs_strategy) -> tuple:
-        """CPU-bound pairs signal computation: strategy signal, regime analysis, hedge leg construction.
-        Runs in thread pool to avoid blocking the main event loop."""
-        try:
-            signal = pairs_strategy.compute_signal_from_pair(BTC_USDT, btc_df, eth_df)
-        except Exception:
-            logger.exception("Pairs strategy error")
-            return None, None, None
-        if signal is None:
-            return None, None, None
-        regime_analysis = self.regime_detector.analyze(btc_df)
-        btc_signal = EnsembleSignal(
-            symbol=BTC_USDT,
-            direction=signal.signal_type,
-            composite_confidence=signal.strength,
-            agreeing_strategies=["Statistical Arbitrage"],
-            disagreeing_strategies=[],
-            weighted_entry_price=signal.price,
-            suggested_stop_loss=signal.suggested_stop_loss,
-            suggested_take_profit=signal.suggested_take_profit,
-            regime=regime_analysis.regime,
-            regime_boost=1.0,
-            raw_signals=[signal],
-        )
-        # Build the ETH hedge leg (opposite direction = delta-neutral)
-        hedge_dir = "SELL" if signal.signal_type == "BUY" else "BUY"
-        eth_price = float(eth_df["close"].iloc[-1])
-        sl_pct = abs(signal.price - signal.suggested_stop_loss) / signal.price if signal.price > 0 else 0.02
-        tp_pct = abs(signal.suggested_take_profit - signal.price) / signal.price if signal.price > 0 else 0.04
-        if hedge_dir == "BUY":
-            eth_sl = eth_price * (1 - sl_pct)
-            eth_tp = eth_price * (1 + tp_pct)
-        else:
-            eth_sl = eth_price * (1 + sl_pct)
-            eth_tp = eth_price * (1 - tp_pct)
-        eth_signal = EnsembleSignal(
-            symbol=ETH_USDT,
-            direction=hedge_dir,
-            composite_confidence=signal.strength,
-            agreeing_strategies=["Statistical Arbitrage"],
-            disagreeing_strategies=[],
-            weighted_entry_price=round(eth_price, 8),
-            suggested_stop_loss=round(eth_sl, 8),
-            suggested_take_profit=round(eth_tp, 8),
-            regime=regime_analysis.regime,
-            regime_boost=1.0,
-            raw_signals=[signal],
-        )
-        return btc_signal, eth_signal, regime_analysis
-
-    async def _run_pairs_signal(self) -> list["EnsembleSignal"]:
-        """Runs Statistical Arbitrage on the BTC/ETH spread.
-        Returns [btc_signal, eth_hedge_signal] for a delta-neutral pairs trade.
-        The hedge leg direction is opposite to the primary leg."""
-        if "pairs" not in self.active_strategy_names:
-            return []
-        # Bug #3: delta-neutral pairs trading requires short-selling the hedge leg.
-        # Spot exchanges cannot short — disable pairs entirely in live spot mode.
-        if not self.paper_trading and self.exchange is not None:
-            logger.warning("Pairs trading skipped: short selling not supported on live spot exchange")
-            return []
-        pairs_strategy = self._strategy_registry.get("pairs")
-        if not pairs_strategy or not pairs_strategy.enabled:
-            return []
-        btc_sym, eth_sym = BTC_USDT, ETH_USDT
-        if btc_sym not in self.active_symbols or eth_sym not in self.active_symbols:
-            return []
-        _btc_cached = self.ohlcv_cache.get(f"{btc_sym}_{self._active_timeframe}")
-        btc_df = _btc_cached if _btc_cached is not None else await self._fetch_ohlcv(btc_sym)
-        _eth_cached = self.ohlcv_cache.get(f"{eth_sym}_{self._active_timeframe}")
-        eth_df = _eth_cached if _eth_cached is not None else await self._fetch_ohlcv(eth_sym)
-        if btc_df is None or eth_df is None:
-            return []
-        # Only update market_prices from OHLCV in live mode
-        # In paper mode, preserve live prices from background refresh loop
-        if not self.paper_trading:
-            self.market_prices[btc_sym] = float(btc_df["close"].iloc[-1])
-            self.market_prices[eth_sym] = float(eth_df["close"].iloc[-1])
-        # Offload CPU-bound work (strategy signal, regime analysis, hedge leg construction)
-        # to thread pool to prevent blocking the main event loop
-        loop = asyncio.get_running_loop()
-        btc_signal, eth_signal, regime_analysis = await loop.run_in_executor(
-            self._cpu_executor, self._compute_pairs_signal_cpu_bound, btc_df, eth_df, pairs_strategy
-        )
-        if btc_signal is None:
-            return []
-        self.total_signals_today += 1
-        self.current_regimes[btc_sym] = regime_analysis.regime.value
-        return [btc_signal, eth_signal]
-
     async def _run_trend_cycle(self):
-        """Runs the higher-timeframe position strategies (4h Trend Following,
-        daily BTC Trend): manages their open positions (trail / trend exit) and
+        """Runs the strategies (daily BTC Trend, 4h Trend Following): manages
+        their open positions (trail / trend exit) and
         opens new ones. Closed candles only, so decisions change at most once per
         candle of the strategy's timeframe."""
         stop_updates: list[tuple[int, float]] = []
-        for key, label in POSITION_STRATEGIES.items():
-            strategy = self._strategy_registry.get(key)
+        for key, label in STRATEGY_LABELS.items():
+            strategy = STRATEGY_REGISTRY.get(key)
             if key not in self.active_strategy_names or strategy is None or not strategy.enabled:
                 continue
             await self._run_position_strategy(strategy, label, stop_updates)
@@ -1191,14 +693,14 @@ class TradingEngine:
         self.total_signals_today += 1
         logger.info("%s signal BUY %s @ %.6f stop=%.6f (%s)",
                     strategy.name, symbol, signal.price, signal.suggested_stop_loss, strategy.timeframe)
-        await self._execute_ensemble_signal(EnsembleSignal(
+        await self._execute_entry_signal(EntrySignal(
             symbol=symbol, direction="BUY", composite_confidence=signal.strength,
             agreeing_strategies=[strategy.name], disagreeing_strategies=[],
             weighted_entry_price=signal.price,
             suggested_stop_loss=signal.suggested_stop_loss,
             suggested_take_profit=signal.suggested_take_profit,
             regime=regime_analysis.regime, regime_boost=1.0, raw_signals=[signal],
-        ), skip_overlays=True)
+        ))
 
     def _compute_portfolio_value(self) -> float:
         position_value = 0.0
@@ -1212,33 +714,6 @@ class TradingEngine:
         balance = self.paper_balance if self.paper_trading else self._cached_live_balance
         return balance + position_value
 
-    async def _price_stream_loop(self):
-        """Lightweight fast loop: updates prices and checks exits every 2s in HFT mode.
-        Decoupled from the heavier signal-generation loop so exit checks aren't throttled."""
-        logger.info("Price stream loop started (HFT)")
-        while self.is_running and self.hft_mode:
-            try:
-                if self.exchange is not None:
-                    tasks = [self._fetch_price_from_exchange(sym) for sym in self.active_symbols]
-                    await asyncio.gather(*tasks, return_exceptions=True)
-                await self._check_exit_conditions()
-                await asyncio.sleep(EXIT_CHECK_INTERVAL_HFT)
-            except asyncio.CancelledError:
-                raise
-            except Exception:
-                logger.exception("Price stream error")
-                await asyncio.sleep(1)
-        logger.info("Price stream loop stopped")
-
-    async def _fetch_price_from_exchange(self, symbol: str):
-        try:
-            if self.exchange:
-                ticker = await self.exchange.fetch_ticker(symbol)
-                if ticker.get("last"):
-                    self.market_prices[symbol] = float(ticker["last"])
-        except Exception:
-            pass
-
     async def _refresh_live_balance(self):
         """Fetch real USDT free balance from exchange for accurate live portfolio valuation."""
         try:
@@ -1250,57 +725,6 @@ class TradingEngine:
         except Exception as exc:
             logger.warning("Failed to refresh live balance: %s", exc)
 
-    async def _process_ensemble_results(self, results: list):
-        for result in results:
-            if result and not isinstance(result, Exception):
-                await self._execute_ensemble_signal(result)
-
-    def _pairs_hedges_sizable(self, sizing, hedges: list) -> bool:
-        return all(
-            h.weighted_entry_price > 0
-            and (sizing.position_value / h.weighted_entry_price) * h.weighted_entry_price >= 5.0
-            for h in hedges
-        )
-
-    async def _execute_pairs_hedges(self, primary_pos: ActivePosition, hedges: list):
-        for hedge in hedges:
-            forced_qty = None
-            if hedge.weighted_entry_price > 0:
-                forced_qty = round(
-                    primary_pos.quantity * primary_pos.entry_price
-                    / hedge.weighted_entry_price, 8
-                )
-            await self._execute_ensemble_signal(hedge, forced_quantity=forced_qty)
-
-    async def _execute_pairs_trade(self, pairs_legs: list):
-        available = self.risk_manager.max_concurrent_positions - len(self.active_positions)
-        if available < len(pairs_legs):
-            logger.info("Pairs trade skipped: need %d free slots, only %d available",
-                        len(pairs_legs), available)
-            return
-        primary, *hedges = pairs_legs
-        portfolio_value = self._compute_portfolio_value()
-        self.risk_manager.update_peak_portfolio_value(portfolio_value)
-        best_kelly = max((self.performance_tracker.get_kelly_fraction(s.strategy_name)
-                          for s in primary.raw_signals), default=0.02)
-        pre_sizing = self.risk_manager.calculate_position_size(
-            portfolio_value=portfolio_value, entry_price=primary.weighted_entry_price,
-            stop_loss_price=primary.suggested_stop_loss,
-            signal_confidence=primary.final_confidence,
-            open_positions_count=len(self.active_positions),
-            open_symbols=self.active_positions.keys(),
-            symbol=primary.symbol, side=primary.direction, kelly_fraction=best_kelly,
-        )
-        if not pre_sizing.allowed or not self._pairs_hedges_sizable(pre_sizing, hedges):
-            logger.debug("Pairs aborted: pre-validation failed — no legs executed")
-            return
-        await self._execute_ensemble_signal(primary)
-        primary_pos = self.active_positions.get(primary.symbol)
-        if primary_pos is None:
-            logger.info("Pairs: primary leg %s not opened — all hedge legs skipped", primary.symbol)
-            return
-        await self._execute_pairs_hedges(primary_pos, hedges)
-
     async def _broadcast_portfolio_update(self):
         portfolio_value = self._compute_portfolio_value()
         await self._broadcast("price_update", {
@@ -1310,7 +734,6 @@ class TradingEngine:
             "unrealized_pnl": sum(p.unrealized_pnl for p in self.active_positions.values()),
             "active_positions_count": len(self.active_positions),
             "regimes": self.current_regimes,
-            "hft_mode": self.hft_mode,
         })
 
     async def _maybe_refresh_live_balance(self):
@@ -1318,38 +741,20 @@ class TradingEngine:
             await self._refresh_live_balance()
 
     async def _trading_loop(self):
-        mode_label = "HFT 1m" if self.hft_mode else "Standard 5m"
-        logger.info("Trading loop started [%s | %ds interval]", mode_label, self._loop_interval)
+        logger.info("Trading loop started [%ds interval]", LOOP_INTERVAL_SECONDS)
         while self.is_running:
             try:
                 self.last_tick = datetime.now(timezone.utc)
                 await self._maybe_refresh_live_balance()
-
-                # PARALLEL: process all symbols simultaneously — not sequentially
-                results = await asyncio.gather(
-                    *[self._run_ensemble_for_symbol(sym) for sym in self.active_symbols],
-                    return_exceptions=True
-                )
-                await self._process_ensemble_results(results)
-
-                pairs_legs = await self._run_pairs_signal()
-                if pairs_legs:
-                    await self._execute_pairs_trade(pairs_legs)
-
                 await self._run_trend_cycle()
-
-                # In standard mode, also check exits in this loop (HFT has dedicated loop)
-                if not self.hft_mode:
-                    await self._check_exit_conditions()
-
+                await self._check_exit_conditions()
                 await self._broadcast_portfolio_update()
-                await asyncio.sleep(self._loop_interval)
+                await asyncio.sleep(LOOP_INTERVAL_SECONDS)
             except asyncio.CancelledError:
                 raise
             except Exception:
                 logger.exception("Trading loop error")
-                await asyncio.sleep(2 if self.hft_mode else 5)
-
+                await asyncio.sleep(5)
         logger.info("Trading loop stopped")
 
     async def start(self, settings: dict):
@@ -1406,41 +811,29 @@ class TradingEngine:
                 logger.info("Reloaded %d open position(s) from previous session", len(self.active_positions))
         except Exception as _exc:
             logger.warning("Could not reload open positions on start: %s", _exc)
-        self.active_symbols = settings.get("active_symbols", [BTC_USDT, ETH_USDT])
-        self.active_strategy_names = settings.get("active_strategies", ["rsi", "macd"])
-        self.hft_mode = settings.get("hft_mode", False)
-        # Clear OHLCV cache when mode changes, but preserve live market prices
-        # so simulated OHLCV uses current prices as base instead of outdated fallbacks
-        # Note: market_prices is kept current by the background _live_price_refresh_loop in main.py
+        self.active_symbols = settings.get("active_symbols", [BTC_USDT])
+        self.active_strategy_names = [s for s in settings.get("active_strategies", ["btc_trend"])
+                                      if s in STRATEGY_REGISTRY]
+        # market_prices is kept current by the background _live_price_refresh_loop in main.py
         self.ohlcv_cache.clear()
         self.risk_manager = RiskManager(
             max_portfolio_risk_percent=settings.get("max_portfolio_risk_percent", 2.0),
             max_drawdown_percent=settings.get("max_drawdown_percent", 10.0),
             max_concurrent_positions=settings.get("max_concurrent_positions", 5),
         )
-        self.signal_ensemble = SignalEnsemble(
-            minimum_agreement_count=1 if self.hft_mode else 2,
-            minimum_composite_confidence=0.45 if self.hft_mode else 0.55,
-        )
-        # Initialize thread pool for CPU-bound work (strategy computations, regime analysis, ML inference)
-        # This prevents blocking the main event loop during trading iterations
-        self._cpu_executor = ThreadPoolExecutor(max_workers=4)
         self.is_running = True
         self.start_time = time.time()
         self._main_loop_task = asyncio.create_task(self._trading_loop())
-        if self.hft_mode:
-            self._price_stream_task = asyncio.create_task(self._price_stream_loop())
-        logger.info("Engine started [%s | paper=%s | symbols=%s | strategies=%s]",
-                    "HFT" if self.hft_mode else "Standard",
+        logger.info("Engine started [paper=%s | symbols=%s | strategies=%s]",
                     self.paper_trading, self.active_symbols, self.active_strategy_names)
 
     async def _cancel_engine_tasks(self):
-        if self._price_stream_task:
-            self._price_stream_task.cancel()
-            await self._price_stream_task
         if self._main_loop_task:
             self._main_loop_task.cancel()
-            await self._main_loop_task
+            try:
+                await self._main_loop_task
+            except asyncio.CancelledError:
+                pass
 
     async def _close_live_position_on_stop(self, pos: ActivePosition, exchange_closed: set[str]):
         try:
@@ -1532,10 +925,6 @@ class TradingEngine:
             except Exception:
                 pass
             self._public_data_exchange = None
-        if self._cpu_executor is not None:
-            self._cpu_executor.shutdown(wait=True)
-            self._cpu_executor = None
-        await close_public_futures_exchange()
 
     async def stop(self):
         self.is_running = False
@@ -1567,7 +956,8 @@ class TradingEngine:
             applied.append("risk_parameters")
 
         # --- Safe to hot-reload: active strategies ---
-        new_strategies = settings.get("active_strategies", self.active_strategy_names)
+        new_strategies = [s for s in settings.get("active_strategies", self.active_strategy_names)
+                          if s in STRATEGY_REGISTRY]
         if set(new_strategies) != set(self.active_strategy_names):
             self.active_strategy_names = new_strategies
             applied.append("active_strategies")
@@ -1588,8 +978,6 @@ class TradingEngine:
         # --- NOT safe while running: mode changes ---
         if settings.get("paper_trading_enabled", self.paper_trading) != self.paper_trading:
             needs_restart.append("paper_trading_enabled")
-        if settings.get("hft_mode", self.hft_mode) != self.hft_mode:
-            needs_restart.append("hft_mode")
         if settings.get("paper_balance", self.paper_balance) != self.paper_balance and self.paper_trading:
             needs_restart.append("paper_balance")
 

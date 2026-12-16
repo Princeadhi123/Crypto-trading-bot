@@ -12,11 +12,6 @@ const AVAILABLE_SYMBOLS = [
 const AVAILABLE_STRATEGIES = [
   { id: 'btc_trend', label: 'BTC Trend (1d, recommended)' },
   { id: 'trend', label: 'Trend Following (4h)' },
-  { id: 'rsi', label: 'RSI Mean Reversion' },
-  { id: 'macd', label: 'MACD Momentum' },
-  { id: 'bollinger', label: 'Bollinger Bands' },
-  { id: 'scalping', label: 'EMA Scalping' },
-  { id: 'pairs', label: 'Statistical Arbitrage' },
 ]
 
 function SliderField({ label, value, min, max, step = 0.1, unit = '%', onChange, description }) {
@@ -181,58 +176,6 @@ export default function SettingsPage() {
                 style={{ backgroundColor: '#1a2540', border: '1px solid rgba(100,116,139,0.35)' }}
               />
             </div>
-          </div>
-        )}
-      </div>
-
-      <div className="card space-y-4">
-        <h2 className="text-[13px] font-semibold flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
-          <Zap size={14} style={{ color: '#f59e0b' }} /> Execution Speed Mode
-        </h2>
-        <div className="flex items-start gap-4">
-          <button
-            onClick={() => setSettings(p => ({ ...p, hft_mode: false }))}
-            className={`flex-1 rounded-lg p-4 border transition-all text-left ${
-              !settings.hft_mode
-                ? 'border-blue-500/40 bg-blue-500/10'
-                : 'border-slate-600/30 hover:border-slate-500/50'
-            }`}
-          >
-            <div className="text-sm font-semibold text-slate-200 mb-1">Standard Mode</div>
-            <div className="text-xs text-slate-400 space-y-1">
-              <div>• 5-minute candles</div>
-              <div>• 30-second scan loop</div>
-              <div>• 2 strategies must agree</div>
-              <div>• 1.5% trailing stop activation</div>
-            </div>
-            {!settings.hft_mode && <div className="mt-2 text-xs text-blue-400 font-medium">✓ Active</div>}
-          </button>
-          <button
-            onClick={() => setSettings(p => ({ ...p, hft_mode: true }))}
-            className={`flex-1 rounded-lg p-4 border transition-all text-left ${
-              settings.hft_mode
-                ? 'border-yellow-500/40 bg-yellow-500/10'
-                : 'border-slate-600/30 hover:border-slate-500/50'
-            }`}
-          >
-            <div className="flex items-center gap-2 mb-1">
-              <div className="text-sm font-semibold text-slate-200">HFT / Scalping Mode</div>
-              <Zap size={12} className="text-yellow-400" />
-            </div>
-            <div className="text-xs text-slate-400 space-y-1">
-              <div>• 1-minute candles (5× more signals)</div>
-              <div>• 5-second scan loop (6× faster)</div>
-              <div>• 1 strategy sufficient to trade</div>
-              <div>• EMA 3/8, 0.5% stop, 1% target</div>
-              <div>• Exit check every 2 seconds</div>
-            </div>
-            {settings.hft_mode && <div className="mt-2 text-xs text-yellow-400 font-medium">⚡ Active — High Frequency</div>}
-          </button>
-        </div>
-        {settings.hft_mode && (
-          <div className="flex items-start gap-2 p-3 rounded-lg text-xs" style={{ backgroundColor: 'rgba(234,179,8,0.06)', border: '1px solid rgba(234,179,8,0.2)' }}>
-            <AlertTriangle size={13} className="text-yellow-400 flex-shrink-0 mt-0.5" />
-            <span className="text-yellow-300">Not recommended: 888 paper trades in HFT mode lost money in every strategy, symbol and regime (−0.19% per trade). The 0.2% round-trip fee is about a third of each 0.6% stop, and the trailing stop locked in ~0% after fees. Replaying those entries under 600 alternative exit rules found no reliable fix. Use Standard mode with the BTC Trend strategy instead.</span>
           </div>
         )}
       </div>

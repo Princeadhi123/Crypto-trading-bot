@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react'
-import { TrendingUp, BarChart2, Activity, Zap, ToggleLeft, ToggleRight, Cpu, Radio } from 'lucide-react'
+import { TrendingUp, BarChart2, Activity, ToggleLeft, ToggleRight, Cpu, Radio } from 'lucide-react'
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts'
 import { botApi } from '../api'
 import { PageHeader, EmptyState, SkeletonCard } from '../components/ui'
@@ -23,44 +23,9 @@ const strategyDescriptions = {
   trend: {
     icon: TrendingUp,
     color: 'emerald',
-    description: 'Trend Following — Long-only. Buys when EMA 20 crosses above EMA 50 while price is above EMA 200, on closed 4h candles. Exits on a 4×ATR chandelier trailing stop or when EMA 20 falls back below EMA 50. No fixed target, so big trends can run. Bypasses the sentiment/funding/ML gates (not validated for this timeframe).',
+    description: 'Trend Following — Long-only. Buys when EMA 20 crosses above EMA 50 while price is above EMA 200, on closed 4h candles. Exits on a 4×ATR chandelier trailing stop or when EMA 20 falls back below EMA 50. No fixed target, so big trends can run.',
     timeframe: '4h',
     type: 'Trend Following',
-  },
-  rsi: {
-    icon: Activity,
-    color: 'blue',
-    description: 'RSI Mean Reversion — Buys on oversold bounces (RSI < 30), sells on overbought reversals (RSI > 70). Works best in ranging markets.',
-    timeframe: '5m',
-    type: 'Mean Reversion',
-  },
-  macd: {
-    icon: TrendingUp,
-    color: 'emerald',
-    description: 'MACD Momentum — Detects trend direction changes via MACD/Signal crossovers. Histogram confirmation required. Best in trending markets.',
-    timeframe: '5m',
-    type: 'Momentum',
-  },
-  bollinger: {
-    icon: BarChart2,
-    color: 'purple',
-    description: 'Bollinger Bands — Trades price bounces off the lower/upper bands with volume confirmation. Dynamic ATR-based exits.',
-    timeframe: '5m',
-    type: 'Volatility',
-  },
-  scalping: {
-    icon: Zap,
-    color: 'yellow',
-    description: 'EMA Scalping — Fast 5/13 EMA crossovers with momentum and volume filter for quick in-and-out trades with ATR stops.',
-    timeframe: '5m',
-    type: 'Scalping',
-  },
-  pairs: {
-    icon: TrendingUp,
-    color: 'teal',
-    description: 'Statistical Arbitrage — Pairs trading on the BTC/ETH log-price spread using rolling z-score (OLS hedge ratio). Market-neutral: generates alpha in both bull and bear markets by trading relative price divergence.',
-    timeframe: '5m',
-    type: 'Pairs / Market-Neutral',
   },
 }
 

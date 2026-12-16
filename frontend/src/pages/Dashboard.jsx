@@ -258,7 +258,6 @@ export default function Dashboard({ wsEvents }) {
             <span className={`badge ${status?.paper_trading ? 'badge-paper' : 'badge-live'}`}>
               {status?.paper_trading ? 'Paper Trading' : '⚡ Live Trading'}
             </span>
-            {status?.hft_mode && <span className="badge badge-hft">⚡ HFT · 1m</span>}
             {isRunning && (
               <div className="flex items-center gap-1.5">
                 <div className="pulse-dot" />

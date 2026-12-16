@@ -139,20 +139,6 @@ class StrategyPerformanceTracker:
     def get_kelly_fraction(self, strategy_name: str) -> float:
         return self._metrics.get(strategy_name, StrategyMetrics(strategy_name=strategy_name)).kelly_fraction
 
-    def get_combined_weights(self, regime_weights: dict[str, float]) -> dict[str, float]:
-        """
-        Combines regime-based weights with performance-based dynamic weights.
-        Final weight = regime_weight * dynamic_weight.
-        Used to get the true allocation multiplier for each strategy.
-        """
-        combined = {}
-        all_keys = set(regime_weights.keys()) | set(self._metrics.keys())
-        for key in all_keys:
-            regime_w = regime_weights.get(key, 1.0)
-            dynamic_w = self._metrics[key].dynamic_weight if key in self._metrics else 1.0
-            combined[key] = round(regime_w * dynamic_w, 4)
-        return combined
-
     def get_summary(self) -> list[dict]:
         summary = []
         for name, metrics in self._metrics.items():

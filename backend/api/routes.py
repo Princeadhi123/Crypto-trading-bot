@@ -7,7 +7,7 @@ from sqlalchemy import select, func, desc, and_, Integer, case
 
 from models.database import get_db_session, TradeRecord, BotSettings
 from models.schemas import BotSettingsSchema, TradeRecordSchema
-from engine.trading_engine import trading_engine, STRATEGY_REGISTRY, HFT_STRATEGY_REGISTRY
+from engine.trading_engine import trading_engine, STRATEGY_REGISTRY
 from engine.backtester import BacktestConfig, BacktestJobManager
 from api.auth import require_auth, rate_limit, validate_symbol, validate_status, validate_strategy_id
 
@@ -28,9 +28,9 @@ def _settings_row_to_dict(row: BotSettings) -> dict:
         "default_stop_loss_percent": row.default_stop_loss_percent,
         "default_take_profit_percent": row.default_take_profit_percent,
         "max_concurrent_positions": row.max_concurrent_positions,
-        "active_strategies": [s for s in row.active_strategies.split(",") if s] if row.active_strategies else [],
+        # Old strategy ids (rsi, macd, ...) may linger in saved settings — drop them
+        "active_strategies": [s for s in (row.active_strategies or "").split(",") if s in STRATEGY_REGISTRY],
         "active_symbols": [s for s in row.active_symbols.split(",") if s] if row.active_symbols else [],
-        "hft_mode": getattr(row, "hft_mode", False),
     }
 
 
@@ -52,7 +52,6 @@ async def get_bot_status(session: SessionDep):
     return {
         **engine_status,
         "paper_trading": settings.paper_trading_enabled,
-        "hft_mode": trading_engine.hft_mode,
     }
 
 
@@ -82,7 +81,6 @@ async def update_settings(request: Request, payload: BotSettingsSchema, session:
     settings.max_concurrent_positions = payload.max_concurrent_positions
     settings.active_strategies = ",".join(payload.active_strategies)
     settings.active_symbols = ",".join(payload.active_symbols)
-    settings.hft_mode = payload.hft_mode
     from datetime import timezone
     settings.updated_at = datetime.now(timezone.utc)
     await session.commit()
@@ -302,9 +300,8 @@ async def get_recent_signals():
 
 @router.get("/strategies")
 async def get_strategies():
-    registry = trading_engine._strategy_registry
     strategy_info = []
-    for key, strategy in registry.items():
+    for key, strategy in STRATEGY_REGISTRY.items():
         strategy_info.append({
             "id": key,
             "name": strategy.name,
@@ -322,10 +319,6 @@ async def toggle_strategy(request: Request, strategy_id: str):
         raise HTTPException(status_code=404, detail=f"Strategy '{strategy_id}' not found")
     new_state = not strategy.enabled
     strategy.enabled = new_state
-    # Sync to HFT registry so toggling works in both Standard and HFT mode
-    hft_strategy = HFT_STRATEGY_REGISTRY.get(strategy_id)
-    if hft_strategy:
-        hft_strategy.enabled = new_state
     return {"strategy_id": strategy_id, "enabled": new_state}
 
 
@@ -371,96 +364,6 @@ async def get_pnl_chart_data(
 async def get_var_report():
     """Value at Risk (VaR 95%/99%), CVaR, Sharpe, and Sortino ratio — institutional portfolio risk metrics."""
     return trading_engine.get_var_report()
-
-
-@router.get("/analytics/sentiment")
-async def get_sentiment():
-    """Current Fear & Greed Index sentiment reading and trading bias."""
-    return trading_engine.get_sentiment()
-
-
-@router.get("/analytics/funding-rates")
-async def get_funding_rates():
-    """Perpetual futures funding rates per symbol — crypto-specific alpha signal."""
-    return trading_engine.get_funding_rates()
-
-
-@router.get("/analytics/ml-training-data")
-async def get_ml_training_data(session: SessionDep):
-    """
-    Export all closed trades with their signal_features as a flat dataset
-    ready for XGBoost/LightGBM training (Phase 3 of the AI roadmap).
-
-    Each row = one closed trade.
-    Target variable: profitable (1) or not (0).
-    Features: all indicator values captured at entry time.
-    """
-    import json as _json
-    result = await session.execute(
-        select(TradeRecord)
-        .where(TradeRecord.status == "closed")
-        .where(TradeRecord.signal_features.is_not(None))
-        # Never mix paper and live trades in one training dataset — their
-        # fill quality and slippage characteristics are different populations
-        .where(TradeRecord.is_paper_trade == trading_engine.paper_trading)
-        .order_by(TradeRecord.closed_at)
-    )
-    trades = result.scalars().all()
-
-    rows = []
-    for trade in trades:
-        try:
-            features = _json.loads(trade.signal_features)
-        except (TypeError, ValueError):
-            features = {}
-
-        flat_row = {
-            "trade_id": trade.id,
-            "symbol": trade.symbol,
-            "side": trade.side,
-            "entry_price": trade.entry_price,
-            "exit_price": trade.exit_price,
-            "profit_loss": trade.profit_loss,
-            "profit_loss_percent": trade.profit_loss_percent,
-            "exit_reason": trade.exit_reason,
-            "hold_duration_minutes": (
-                round((trade.closed_at - trade.opened_at).total_seconds() / 60, 1)
-                if trade.closed_at and trade.opened_at else None
-            ),
-            "profitable": 1 if (trade.profit_loss or 0) > 0 else 0,
-            **{k: v for k, v in features.items() if k not in ("raw_signal_details", "symbol")},
-        }
-        rows.append(flat_row)
-
-    # Bug #7: derive the canonical feature header from the union of ALL row keys
-    # so a corrupted/empty first signal_features blob never strips ML columns.
-    all_keys: dict[str, None] = {}
-    for row in rows:
-        all_keys.update(dict.fromkeys(row.keys()))
-    return {
-        "total_samples": len(rows),
-        "positive_samples": sum(r["profitable"] for r in rows),
-        "negative_samples": sum(1 - r["profitable"] for r in rows),
-        "features": list(all_keys.keys()),
-        "data": rows,
-        "note": "Use this dataset to train XGBoost once you have 500+ samples. Target: 'profitable'. Drop: trade_id, entry_price, exit_price, profit_loss, profit_loss_percent.",
-    }
-
-
-@router.get("/ml/status")
-async def get_ml_status():
-    """Status of the adaptive ML signal filter: model metadata, threshold, retrain counters."""
-    return trading_engine.ml_filter.status()
-
-
-@router.post("/ml/retrain", responses={409: {"description": "Retrain already in progress"}})
-async def trigger_ml_retrain(request: Request):
-    """Manually trigger a background retrain of the ML win-probability model."""
-    rate_limit(request, max_calls=2, window_secs=300)
-    if trading_engine.ml_filter._retraining:
-        raise HTTPException(status_code=409, detail="Retrain already in progress")
-    await trading_engine.ml_filter.retrain_async()
-    return {"message": "Retrain finished", "status": trading_engine.ml_filter.status()}
 
 
 @router.get("/analytics/live-performance")
@@ -519,20 +422,19 @@ backtest_manager = BacktestJobManager(STRATEGY_REGISTRY)
 async def run_backtest(request: Request, payload: dict):
     """
     Launch a backtest job in the background.
-    mode: 'solo' (single strategy), 'ensemble' (flat-weight voting),
-          'adaptive' (regime-routed weights, same as live engine),
-          'compare' (runs every strategy solo + ensemble + adaptive and ranks them).
+    mode: 'solo' (selected strategies run together) or
+          'compare' (each strategy alone, plus combined, ranked by return).
     """
     rate_limit(request, max_calls=5, window_secs=60)
     symbols = [validate_symbol(s) for s in payload.get("symbols", ["BTC/USDT"])]
     strategies = payload.get("strategies") or list(STRATEGY_REGISTRY.keys())
-    strategies = [s for s in strategies if s in STRATEGY_REGISTRY and s != "pairs"]
+    strategies = [s for s in strategies if s in STRATEGY_REGISTRY]
     if not strategies:
         raise HTTPException(status_code=400, detail="No valid strategies selected")
-    mode = payload.get("mode", "adaptive")
-    if mode not in ("solo", "ensemble", "adaptive", "compare"):
+    mode = payload.get("mode", "solo")
+    if mode not in ("solo", "compare"):
         raise HTTPException(status_code=400, detail="Invalid mode")
-    timeframe = payload.get("timeframe", "5m")
+    timeframe = payload.get("timeframe", "1d")
     if timeframe not in ("1m", "5m", "15m", "1h", "4h", "1d"):
         raise HTTPException(status_code=400, detail="Invalid timeframe")
     # Long timeframes have few candles per day — allow multi-year history so
@@ -549,7 +451,6 @@ async def run_backtest(request: Request, payload: dict):
         fee_rate=float(payload.get("fee_rate", 0.001)),
         slippage_bps=float(payload.get("slippage_bps", 5.0)),
         max_positions=int(payload.get("max_positions", 5)),
-        min_confidence=float(payload.get("min_confidence", 0.45)),
     )
     job_id = await backtest_manager.start(config)
     return {"job_id": job_id, "message": "Backtest started"}
@@ -585,7 +486,7 @@ async def apply_backtest_winner(request: Request, job_id: str, session: SessionD
     result = job["result"]
     if result.get("mode") == "compare":
         best = result.get("best")
-        if best in ("ensemble", "adaptive"):
+        if best == "combined" or best not in STRATEGY_REGISTRY:
             winning_strategies = job["config"]["strategies"]
         else:
             winning_strategies = [best]

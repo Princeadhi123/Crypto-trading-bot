@@ -133,7 +133,7 @@ def ws_connection_release(ip: str) -> None:
 # ---------------------------------------------------------------------------
 _SYMBOL_RE = re.compile(r"^[A-Z0-9]{1,10}/[A-Z0-9]{1,10}$")
 _VALID_STATUSES = frozenset({"open", "closed", "cancelled"})
-_VALID_STRATEGY_IDS = frozenset({"rsi", "macd", "bollinger", "scalping", "pairs", "trend", "btc_trend"})
+_VALID_STRATEGY_IDS = frozenset({"trend", "btc_trend"})
 
 
 def validate_symbol(symbol: str) -> str:

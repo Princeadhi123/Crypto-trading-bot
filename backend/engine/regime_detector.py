@@ -19,20 +19,13 @@ class RegimeAnalysis:
     volatility_percentile: float
     trend_strength: float        # 0.0 to 1.0
     volatility_ratio: float      # current ATR / historical ATR mean
-    suitable_strategies: list[str]
 
 
 class MarketRegimeDetector:
     """
-    Classifies market conditions using ADX, ATR volatility percentile,
-    and price momentum — exactly how institutional quant desks route
-    capital to the correct strategy type for current conditions.
-
-    Regime routing:
-    - TRENDING: MACD + EMA Scalping get higher weight
-    - RANGING:  RSI + Bollinger Bands get higher weight
-    - HIGH_VOL: All position sizes reduced; wider stops
-    - LOW_VOL:  Tighter stops; scalping preferred
+    Classifies market conditions (trending up/down, ranging, high/low
+    volatility) using ADX and ATR volatility percentile. Informational:
+    recorded on each trade and shown on the dashboard.
     """
 
     def __init__(self, adx_period: int = 14, atr_period: int = 14,
@@ -81,7 +74,6 @@ class MarketRegimeDetector:
                 volatility_percentile=50.0,
                 trend_strength=0.5,
                 volatility_ratio=1.0,
-                suitable_strategies=["rsi", "macd", "bollinger", "scalping"],
             )
 
         highs = ohlcv_dataframe["high"]
@@ -111,20 +103,15 @@ class MarketRegimeDetector:
         # Determine regime
         if vol_percentile >= 80:
             regime = MarketRegime.HIGH_VOLATILITY
-            suitable = ["bollinger"]
         elif vol_percentile <= 20:
             regime = MarketRegime.LOW_VOLATILITY
-            suitable = ["scalping", "rsi"]
         elif current_adx >= self.trending_adx_threshold:
             if current_plus_di > current_minus_di:
                 regime = MarketRegime.TRENDING_UP
-                suitable = ["macd", "scalping"]
             else:
                 regime = MarketRegime.TRENDING_DOWN
-                suitable = ["macd", "scalping"]
         else:
             regime = MarketRegime.RANGING
-            suitable = ["rsi", "bollinger"]
 
         return RegimeAnalysis(
             regime=regime,
@@ -132,33 +119,4 @@ class MarketRegimeDetector:
             volatility_percentile=round(vol_percentile, 1),
             trend_strength=round(trend_strength, 3),
             volatility_ratio=round(volatility_ratio, 3),
-            suitable_strategies=suitable,
         )
-
-    def get_strategy_weights(self, regime_analysis: RegimeAnalysis) -> dict[str, float]:
-        """
-        Returns a weight multiplier for each strategy based on current regime.
-        Strategies not suited for the current regime get a very low weight.
-        """
-        all_strategies = ["rsi", "macd", "bollinger", "scalping", "pairs"]
-        suitable = set(regime_analysis.suitable_strategies)
-        weights = {}
-        for strategy in all_strategies:
-            if strategy in suitable:
-                weights[strategy] = 1.0
-            elif strategy == "pairs":
-                # Pairs trading is market-neutral; penalise in strong trends but never zero
-                if regime_analysis.regime in (MarketRegime.TRENDING_UP, MarketRegime.TRENDING_DOWN):
-                    weights[strategy] = 0.40
-                else:
-                    weights[strategy] = 0.80  # Ranging / low-vol: pairs works well
-            else:
-                weights[strategy] = 0.25
-
-        # Scale all weights down in high volatility (institutional risk-off)
-        if regime_analysis.regime == MarketRegime.HIGH_VOLATILITY:
-            for key in weights:
-                # Pairs gets a smaller volatility penalty — it profits from divergence
-                weights[key] *= 0.5 if key != "pairs" else 0.7
-
-        return weights

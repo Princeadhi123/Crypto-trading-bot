@@ -1,6 +1,6 @@
 # CryptoBot Pro — Automated Crypto Trading Bot
 
-A full end-to-end automated cryptocurrency trading bot with a modern React dashboard, institutional-grade signal logic, adaptive machine-learning filtering, and advanced risk management.
+A full end-to-end automated cryptocurrency trading bot with a modern React dashboard, two trend-following strategies validated on real Binance history, a backtester, and risk management.
 
 > ⚠️ **RISK DISCLAIMER**: Cryptocurrency trading involves significant financial risk. This bot operates in **Paper Trading mode by default** (no real money). Past performance does not guarantee future results. Never trade more than you can afford to lose.
 
@@ -8,17 +8,13 @@ A full end-to-end automated cryptocurrency trading bot with a modern React dashb
 
 ## Features
 
-- **5 Trading Strategies**: RSI Mean Reversion, MACD Momentum, Bollinger Bands, EMA Scalping, Statistical Arbitrage (Pairs Trading)
-- **Signal Ensemble**: Multi-strategy majority-vote aggregation — only fires when independent strategies agree
-- **Market Regime Detection**: ADX + ATR-based classifier routes capital to the correct strategy type for current conditions (Trending / Ranging / High-Vol / Low-Vol)
-- **Adaptive ML Signal Filter**: scikit-learn gradient-boosting model scores each candidate trade, blocks entries below the learned win-probability threshold, and adjusts confidence by model conviction
-- **ML Training Pipeline**: Walk-forward-validated training on closed-trade outcomes plus generated historical backtest labels, with automatic background retraining and hot-reload
-- **Sentiment Filter**: Crypto Fear & Greed Index overlay — blocks BUY signals during Extreme Greed and SELL signals during Extreme Fear
-- **Funding Rate Signal**: Perpetual futures crowding detector — blocks trades fighting extreme funding and boosts aligned ones
+- **2 Trend Strategies**: BTC Trend (daily, default) and Trend Following (4h). The earlier RSI, MACD, Bollinger, EMA Scalping and Pairs strategies, HFT mode and the ML filter lost money in testing and were removed (see "Dec 17, 2026 — Cleanup" below)
+- **Market Regime Detection**: ADX + ATR-based classifier shown on the Strategies page (Trending / Ranging / High-Vol / Low-Vol)
 - **TWAP Execution**: Splits large orders into time-sliced tranches to minimize market impact
 - **VaR / CVaR Risk Reporting**: Historical simulation Value at Risk (95% & 99%), Expected Shortfall, Sharpe & Sortino ratios
-- **Strategy Performance Tracker**: Rolling Sharpe, Kelly Criterion position sizing, and dynamic capital weight allocation per strategy
-- **Automatic Trade Execution**: Signals → Ensemble → Sentiment/Funding filters → ML Filter → Risk Check → TWAP Execute → Monitor → Close
+- **Strategy Performance Tracker**: Rolling Sharpe and Kelly fraction per strategy
+- **Automatic Trade Execution**: Closed-candle signal → Risk Check → TWAP Execute → Trailing/trend exit → Close
+- **Backtester**: Runs the same strategy code over up to 8 years of Binance candles, with fees and slippage
 - **Full Risk Management**: Per-trade risk sizing, max drawdown circuit breaker, stop-loss/take-profit
 - **Paper Trading Mode**: Test safely with virtual $10,000 before going live
 - **Real-time Dashboard**: Live prices, open positions, P&L charts via WebSocket
@@ -39,38 +35,26 @@ A full end-to-end automated cryptocurrency trading bot with a modern React dashb
 │   ├── engine/
 │   │   ├── trading_engine.py       # Core trading loop
 │   │   ├── risk_manager.py         # Position sizing & risk rules
-│   │   ├── signal_ensemble.py      # Multi-strategy consensus aggregator
+│   │   ├── entry_signal.py         # Entry signal passed from a strategy to execution
+│   │   ├── backtester.py           # Historical simulation using the live strategy code
 │   │   ├── regime_detector.py      # ADX/ATR market regime classifier
-│   │   ├── sentiment_filter.py     # Fear & Greed Index macro filter
-│   │   ├── funding_rate_signal.py  # Perpetual futures funding rate signal
 │   │   ├── twap_executor.py        # TWAP order execution algorithm
 │   │   ├── var_calculator.py       # VaR / CVaR / Sharpe / Sortino
-│   │   ├── strategy_performance_tracker.py  # Rolling Sharpe + Kelly + dynamic weights
-│   │   ├── ml_filter.py            # Adaptive ML win-probability gate
+│   │   ├── strategy_performance_tracker.py  # Rolling Sharpe + Kelly per strategy
 │   │   └── strategies/
 │   │       ├── base_strategy.py
-│   │       ├── rsi_strategy.py
-│   │       ├── macd_strategy.py
-│   │       ├── bollinger_strategy.py
-│   │       ├── scalping_strategy.py
-│   │       ├── trend_strategy.py   # 4h Trend Following
 │   │       ├── btc_trend_strategy.py # Daily BTC trend filter (default strategy)
-│   │       └── pairs_strategy.py   # Statistical Arbitrage (BTC/ETH spread)
+│   │       └── trend_strategy.py   # 4h Trend Following
 │   ├── api/routes.py               # REST API endpoints
 │   ├── api/auth.py                 # JWT auth, validation, rate limiting
 │   ├── api/auth_routes.py          # Login + auth status endpoints
-│   ├── ml/
-│   │   ├── features.py             # Shared ML feature schema for training + inference
-│   │   ├── trainer.py              # scikit-learn training, validation, and model export
-│   │   ├── backtest_generator.py   # Generates labeled training data from historical candles
-│   │   └── model.joblib            # Trained ML model artifact
 │   ├── models/                     # Database models & schemas
 │   ├── utils/encryption.py         # Fernet helpers for encrypted DB fields
 │   ├── requirements.txt
 │   └── .env.example                # Copy to .env and configure
 ├── frontend/                       # React + TailwindCSS dashboard
 │   ├── src/
-│   │   ├── pages/                  # Login, Dashboard, Strategies, Portfolio, Trades, Analytics, Settings
+│   │   ├── pages/                  # Login, Dashboard, Strategies, Portfolio, Trades, Analytics, Backtest, Settings
 │   │   └── hooks/                  # WebSocket hook
 │   └── package.json
 ├── generate-password-hash.py       # Generate bcrypt hashes for admin password
@@ -214,9 +198,9 @@ DEFAULT_TAKE_PROFIT_PERCENT=4.0   # Default take profit
 MAX_CONCURRENT_POSITIONS=5        # Max open trades at once
 ```
 
-### Machine Learning Settings (`.env`)
+### Strategy Settings (`.env`)
 ```env
-ML_MIN_WIN_PROBABILITY=           # Optional override; empty uses the learned threshold
+BTC_TREND_ALLOCATION=0.95         # Share of the portfolio BTC Trend holds while in the market
 ```
 
 ---
@@ -283,77 +267,55 @@ If the deployed frontend gets repeated `403 Forbidden` responses from `/api/*` r
 |---|---|---|---|---|
 | **BTC Trend (default)** | Trend / Allocation, 1d, BTC only | Trending | 25% emergency stop | None (exits when trend breaks) |
 | Trend Following | Trend / Long-only, 4h | Trending | 4×ATR chandelier trail | None (trend exit) |
-| RSI Mean Reversion | Mean Reversion | Ranging | 2.0% | 4.0% |
-| MACD Momentum | Momentum | Trending | 2.5% | 5.0% |
-| Bollinger Bands | Volatility | Both | 1.5% | 3.0% |
-| EMA Scalping | Scalping | Both | ATR×1.5 | ATR×2.5 |
-| Statistical Arbitrage | Pairs / Market-Neutral | Both | 3.0% | 2.5% |
 
-### Signal Ensemble
-No single strategy trades alone. The `SignalEnsemble` requires at minimum 2 strategies to agree before a trade is placed. It applies:
-- **Majority voting** with configurable quorum
-- **Weighted confidence** based on each strategy's recent Sharpe ratio
-- **Regime alignment boost** — signals matching the current market regime receive up to +30% confidence
-- **Conflict cancellation** — conflicting buy/sell signals with balanced weight cancel each other
+Both strategies are long-only and trade on **closed** candles only.
+
+- **BTC Trend** holds BTC while the daily close is above its 50, 100 and 200-day SMAs, and USDT otherwise. Position size is a fixed share of the portfolio (`BTC_TREND_ALLOCATION`), not the per-trade risk setting.
+- **Trend Following** buys when EMA20 crosses above EMA50 while price is above EMA200 (4h). It exits on a 4×ATR chandelier trail or when EMA20 drops below EMA50. Size follows the per-trade risk setting.
+
+If both are enabled they share the same cash. Running BTC Trend alone is the recommended setup.
 
 ### Market Regime Detection
-The `MarketRegimeDetector` classifies conditions using ADX and ATR volatility percentile:
+The `MarketRegimeDetector` classifies conditions using ADX and ATR volatility percentile. It is shown on the Strategies page for context and does not change what the strategies trade.
 
-| Regime | Condition | Preferred Strategies |
-|---|---|---|
-| Trending Up/Down | ADX ≥ 25 | MACD, EMA Scalping |
-| Ranging | ADX < 25, normal vol | RSI, Bollinger Bands |
-| High Volatility | ATR percentile ≥ 80 | Bollinger Bands only (reduced size) |
-| Low Volatility | ATR percentile ≤ 20 | EMA Scalping, RSI |
-
----
-
-## Machine Learning
-
-The backend includes an adaptive ML layer in addition to the rule-based strategies:
-
-- **Model**: `HistGradientBoostingClassifier` from scikit-learn, trained on the shared feature schema in `backend/ml/features.py`
-- **Training data**: closed trades stored in SQLite plus generated labels from `backend/ml/backtest_generator.py`
-- **Validation**: time-ordered walk-forward evaluation to reduce lookahead bias
-- **Runtime gate**: `backend/engine/ml_filter.py` scores each candidate entry after ensemble/sentiment/funding checks and before risk sizing
-- **Fail-open behavior**: if no model exists or scoring fails, the trade is allowed through to the normal risk stack
-- **Adaptive retraining**: retrains in the background after every 25 closed trades and hot-reloads `backend/ml/model.joblib`
-
-Useful commands:
-
-```bash
-cd backend
-
-# Generate more labeled training data from historical candles
-python -m ml.backtest_generator --days 30
-
-# Train/retrain the model manually
-python -m ml.trainer
-```
-
-The minimum win-probability threshold can be overridden with `ML_MIN_WIN_PROBABILITY`; leaving it empty uses the threshold learned during training.
+| Regime | Condition |
+|---|---|
+| Trending Up/Down | ADX ≥ 25 |
+| Ranging | ADX < 25, normal vol |
+| High Volatility | ATR percentile ≥ 80 |
+| Low Volatility | ATR percentile ≤ 20 |
 
 ---
 
 ## Risk Management
 
 The bot enforces multiple layers of protection:
-1. **Signal Strength Filter** — Only trades signals above minimum confidence threshold
-2. **Sentiment Macro Filter** — Blocks trade directions conflicting with Fear & Greed Index
-3. **Funding Rate Filter** — Blocks trades opposing extreme perpetual funding rates
-4. **Risk-Based Position Sizing** — Position size calculated so max loss = X% of portfolio
-5. **Kelly Criterion Sizing** — Half-Kelly fraction per strategy based on recent win rate and avg win/loss
-6. **Max Concurrent Positions** — Never opens more than N trades simultaneously
-7. **Duplicate Symbol Prevention** — Never opens two positions on the same asset
-8. **Max Drawdown Circuit Breaker** — Stops all trading if portfolio drops by X%
-9. **VaR Budget Enforcement** — Tracks daily Value at Risk; reduces activity when budget is consumed
-10. **Stop Loss** — Every trade has an automatic stop loss
-11. **Take Profit** — Every trade has an automatic profit target
-12. **TWAP Execution** — Large orders split into 5 slices over ~1 minute to minimize market impact
+1. **Risk-Based Position Sizing** — Trend Following sizes each trade so the stop-loss costs at most X% of the portfolio
+2. **Allocation Sizing** — BTC Trend holds a fixed share of the portfolio
+3. **Max Concurrent Positions** — Never opens more than N trades simultaneously
+4. **Duplicate Symbol Prevention** — Never opens two positions on the same asset
+5. **Max Drawdown Circuit Breaker** — Stops all trading if portfolio drops by X%
+6. **Trailing / Emergency Stop** — Every trade has a stop (4×ATR trail, or 25% for BTC Trend)
+7. **Trend Exit** — Positions close when the trend that opened them ends
+8. **TWAP Execution** — Large orders split into 5 slices over ~1 minute to minimize market impact
 
 ---
 
 ## Recent Bug Fixes & Improvements
+
+### Session: Dec 17, 2026 — Cleanup: only the validated strategies remain
+
+Removed everything that lost money in testing, so the app only runs what was validated:
+- Strategies: RSI Mean Reversion, MACD Momentum, Bollinger Bands, EMA Scalping, Statistical Arbitrage
+- HFT / 1m mode, the signal ensemble, the Fear & Greed sentiment filter, the funding-rate signal
+- The ML filter and its training pipeline (`backend/ml/`), plus scikit-learn and joblib from `requirements.txt`
+- Matching API endpoints (`/analytics/sentiment`, `/analytics/funding-rates`, `/analytics/ml-training-data`, `/ml/status`, `/ml/retrain`) and UI sections
+
+The backtester now has two modes, `solo` (selected strategies together, as the live engine runs
+them) and `compare` (each strategy alone plus combined). Old strategy ids in saved settings are
+ignored. The `hft_mode` database column stays so existing databases still load. Backtest results
+are unchanged: BTC Trend 2022–2026 +252.8%, Trend Following (4h, risk 1%) +34.6%.
+The previous code is in commit `20ae613` if anything needs to be restored.
 
 ### Session: Dec 17, 2026 — Strategy Search: BTC Trend (new default)
 
@@ -382,7 +344,7 @@ By year: 2019 +67%, 2020 +155%, 2021 +28%, 2022 0%, 2023 +87%, 2024 +56%, 2025 -
 Much of the long-run figure comes from the 2019–21 bull market. Expect flat years, and a
 win rate around 30%: many small losses, a few large trend gains.
 
-**Recommended settings:** Standard mode, strategy `btc_trend` only, BTC/USDT in the symbol
+**Recommended settings:** strategy `btc_trend` only, BTC/USDT in the symbol
 list, **max drawdown 50%**. The strategy's own historical drawdown reaches about 42%, so a
 lower circuit breaker would halt it mid-trend. The allocation sizing ignores the
 per-trade risk setting. Running it together with `trend` means both compete for the same cash.
@@ -516,9 +478,8 @@ average losses 4x larger than average wins (avg stop-loss -$13.74 vs avg take-pr
 | GET | `/api/analytics/live-performance` | Rolling Sharpe, Kelly, dynamic weights |
 | GET | `/api/analytics/regime` | Current market regime per symbol |
 | GET | `/api/analytics/var` | VaR 95/99, CVaR, Sharpe, Sortino |
-| GET | `/api/analytics/sentiment` | Fear & Greed Index reading |
-| GET | `/api/analytics/funding-rates` | Perpetual funding rates per symbol |
-| GET | `/api/analytics/ml-training-data` | Export closed trades as ML dataset |
-| GET | `/api/ml/status` | ML model metadata, threshold, and retraining status |
-| POST | `/api/ml/retrain` | Trigger a manual ML model retrain |
+| POST | `/api/backtest/run` | Start a backtest (`solo` or `compare`) |
+| GET | `/api/backtest/jobs` | List backtest jobs |
+| GET | `/api/backtest/jobs/{id}` | Backtest job detail and results |
+| POST | `/api/backtest/apply/{id}` | Use a backtest's winning strategy in settings |
 | WS | `/ws` | Real-time events |

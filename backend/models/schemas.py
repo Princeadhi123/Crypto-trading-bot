@@ -2,7 +2,7 @@ from pydantic import BaseModel, Field, field_serializer, field_validator
 from typing import Optional, List
 from datetime import datetime
 
-_ALLOWED_STRATEGIES = frozenset({"rsi", "macd", "bollinger", "scalping", "pairs", "trend", "btc_trend"})
+_ALLOWED_STRATEGIES = frozenset({"trend", "btc_trend"})
 _ALLOWED_SYMBOLS = frozenset({
     "BTC/USDT", "ETH/USDT", "BNB/USDT", "SOL/USDT",
     "DOGE/USDT", "XRP/USDT", "AVAX/USDT", "MATIC/USDT",
@@ -50,7 +50,6 @@ class BotSettingsSchema(BaseModel):
     max_concurrent_positions: int = Field(default=5, ge=1, le=20)
     active_strategies: List[str] = ["btc_trend"]
     active_symbols: List[str] = ["BTC/USDT", "ETH/USDT", "BNB/USDT", "SOL/USDT", "XRP/USDT", "DOGE/USDT"]
-    hft_mode: bool = False
 
     @field_validator("active_strategies")
     @classmethod
