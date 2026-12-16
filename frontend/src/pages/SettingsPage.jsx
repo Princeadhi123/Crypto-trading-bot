@@ -10,7 +10,7 @@ const AVAILABLE_SYMBOLS = [
 ]
 
 const AVAILABLE_STRATEGIES = [
-  { id: 'btc_trend', label: 'BTC Trend (1d, recommended)' },
+  { id: 'btc_trend', label: 'BTC+ETH Trend (1d, recommended)' },
   { id: 'trend', label: 'Trend Following (4h)' },
 ]
 

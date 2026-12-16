@@ -279,13 +279,15 @@ class RiskManager:
         - correlation guard: trend following relies on holding several coins
           that trend together; the per-trade risk cap still bounds each loss.
 
-        allocation_fraction (BTC Trend) sizes the position as a fixed fraction of
-        portfolio value instead of a per-trade risk bet. The gate checks (circuit
-        breaker, max positions, duplicate symbol) still apply."""
+        allocation_fraction (BTC+ETH Trend) sizes the position as a fixed fraction of
+        portfolio value instead of a per-trade risk bet, and skips the correlation
+        guard (BTC and ETH are held together by design). The other gate checks
+        (circuit breaker, max positions, duplicate symbol) still apply."""
 
         basic_rejection = self._check_basic_rejections(
             portfolio_value, signal_confidence, open_positions_count, open_symbols, symbol, side,
-            use_correlation_guard=not trend_sizing,
+            # Both strategies deliberately hold coins that trend together
+            use_correlation_guard=not (trend_sizing or allocation_fraction is not None),
         )
         if basic_rejection:
             return basic_rejection

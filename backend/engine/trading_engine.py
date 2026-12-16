@@ -16,7 +16,7 @@ from engine.strategy_performance_tracker import StrategyPerformanceTracker
 from engine.var_calculator import VaRCalculator
 from engine.twap_executor import TwapExecutor
 from engine.strategies.trend_strategy import TrendFollowingStrategy, TREND_STRATEGY_NAME
-from engine.strategies.btc_trend_strategy import BtcTrendStrategy, BTC_TREND_STRATEGY_NAME
+from engine.strategies.btc_trend_strategy import BtcTrendStrategy
 
 logger = logging.getLogger(__name__)
 
@@ -27,12 +27,15 @@ BTC_USDT = "BTC/USDT"
 # Only strategies that were profitable on real Binance history (see README).
 # Each runs on its own closed-candle feed with its own entry/exit rules.
 STRATEGY_REGISTRY = {
-    "btc_trend": BtcTrendStrategy(),     # daily BTC trend filter — whole-portfolio allocation
+    "btc_trend": BtcTrendStrategy(),     # daily BTC+ETH trend filter — whole-portfolio allocation
     "trend": TrendFollowingStrategy(),   # 4h EMA trend with ATR chandelier trail
 }
 STRATEGY_LABELS = {key: strategy.name for key, strategy in STRATEGY_REGISTRY.items()}
 STRATEGY_NAMES = set(STRATEGY_LABELS.values())
+STRATEGY_BY_NAME = {strategy.name: strategy for strategy in STRATEGY_REGISTRY.values()}
 
+ALLOCATION_CASH_BUFFER = 0.99   # keep 1% of free cash for fees
+MIN_NOTIONAL_USD = 5.0
 OHLCV_LIMIT = 1000                 # candles per fetch — EMA/SMA-200 fully warmed up
 LOOP_INTERVAL_SECONDS = 1          # exit checks + dashboard updates
 CANDLE_CACHE_SECONDS = 60          # 4h / 1d candles change slowly — refetch at most this often
@@ -266,6 +269,9 @@ class TradingEngine:
         best_kelly = max((self.performance_tracker.get_kelly_fraction(s.strategy_name)
                           for s in es.raw_signals), default=0.02)
         strategy_label = es.agreeing_strategies[0] if es.agreeing_strategies else ""
+        strategy = STRATEGY_BY_NAME.get(strategy_label)
+        allocation = (strategy.allocation_per_symbol(self.active_symbols)
+                      if hasattr(strategy, "allocation_per_symbol") else None)
         sizing = self.risk_manager.calculate_position_size(
             portfolio_value=portfolio_value, entry_price=es.weighted_entry_price,
             stop_loss_price=es.suggested_stop_loss, signal_confidence=es.final_confidence,
@@ -273,11 +279,12 @@ class TradingEngine:
             symbol=es.symbol, side=es.direction, kelly_fraction=best_kelly,
             take_profit_price=es.suggested_take_profit,
             trend_sizing=strategy_label == TREND_STRATEGY_NAME,
-            allocation_fraction=(STRATEGY_REGISTRY["btc_trend"].allocation
-                                 if strategy_label == BTC_TREND_STRATEGY_NAME else None),
+            allocation_fraction=allocation,
         )
         if not sizing.allowed:
             logger.info("Rejected %s: %s", es.symbol, sizing.rejection_reason)
+            return None
+        if allocation is not None and not self._fit_allocation_to_cash(es, sizing):
             return None
         if not self.paper_trading and self.exchange is not None:
             try:
@@ -293,6 +300,24 @@ class TradingEngine:
                                es.symbol, post_precision_value)
                 return None
         return sizing
+
+    def _fit_allocation_to_cash(self, es: EntrySignal, sizing: object) -> bool:
+        """An allocation target is a share of the whole portfolio, so when the other
+        coin has grown it can exceed the free cash. Buy what the cash allows
+        (keeping 1% for fees) instead of failing on every loop."""
+        cash = self.paper_balance if self.paper_trading else self._cached_live_balance
+        affordable = cash * ALLOCATION_CASH_BUFFER
+        if sizing.position_value <= affordable:
+            return True
+        if affordable < MIN_NOTIONAL_USD:
+            logger.info("Skipped %s: only $%.2f cash free for the allocation", es.symbol, cash)
+            return False
+        scale = affordable / sizing.position_value
+        sizing.quantity = round(sizing.quantity * scale, 6)
+        sizing.position_value = round(affordable, 2)
+        sizing.risk_amount = round(sizing.risk_amount * scale, 2)
+        logger.info("Allocation for %s reduced to free cash: $%.2f", es.symbol, affordable)
+        return True
 
     async def _execute_twap_entry(
         self, es: EntrySignal, sizing: object, order_side: str

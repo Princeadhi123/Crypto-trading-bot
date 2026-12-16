@@ -8,7 +8,7 @@ A full end-to-end automated cryptocurrency trading bot with a modern React dashb
 
 ## Features
 
-- **2 Trend Strategies**: BTC Trend (daily, default) and Trend Following (4h). The earlier RSI, MACD, Bollinger, EMA Scalping and Pairs strategies, HFT mode and the ML filter lost money in testing and were removed (see "Dec 17, 2026 — Cleanup" below)
+- **2 Trend Strategies**: BTC+ETH Trend (daily, default) and Trend Following (4h). The earlier RSI, MACD, Bollinger, EMA Scalping and Pairs strategies, HFT mode and the ML filter lost money in testing and were removed (see "Dec 17, 2026 — Cleanup" below)
 - **Market Regime Detection**: ADX + ATR-based classifier shown on the Strategies page (Trending / Ranging / High-Vol / Low-Vol)
 - **TWAP Execution**: Splits large orders into time-sliced tranches to minimize market impact
 - **VaR / CVaR Risk Reporting**: Historical simulation Value at Risk (95% & 99%), Expected Shortfall, Sharpe & Sortino ratios
@@ -43,7 +43,7 @@ A full end-to-end automated cryptocurrency trading bot with a modern React dashb
 │   │   ├── strategy_performance_tracker.py  # Rolling Sharpe + Kelly per strategy
 │   │   └── strategies/
 │   │       ├── base_strategy.py
-│   │       ├── btc_trend_strategy.py # Daily BTC trend filter (default strategy)
+│   │       ├── btc_trend_strategy.py # Daily BTC+ETH trend filter (default strategy)
 │   │       └── trend_strategy.py   # 4h Trend Following
 │   ├── api/routes.py               # REST API endpoints
 │   ├── api/auth.py                 # JWT auth, validation, rate limiting
@@ -200,7 +200,8 @@ MAX_CONCURRENT_POSITIONS=5        # Max open trades at once
 
 ### Strategy Settings (`.env`)
 ```env
-BTC_TREND_ALLOCATION=0.95         # Share of the portfolio BTC Trend holds while in the market
+BTC_TREND_ALLOCATION=0.95         # Share of the portfolio held when every coin is in the market
+BTC_TREND_SYMBOLS=BTC/USDT,ETH/USDT  # Coins traded; the allocation is split equally
 ```
 
 ---
@@ -265,15 +266,15 @@ If the deployed frontend gets repeated `403 Forbidden` responses from `/api/*` r
 
 | Strategy | Type | Best Market | Stop Loss | Take Profit |
 |---|---|---|---|---|
-| **BTC Trend (default)** | Trend / Allocation, 1d, BTC only | Trending | 25% emergency stop | None (exits when trend breaks) |
+| **BTC+ETH Trend (default)** | Trend / Allocation, 1d, BTC and ETH 50/50 | Trending | 25% emergency stop | None (exits when trend breaks) |
 | Trend Following | Trend / Long-only, 4h | Trending | 4×ATR chandelier trail | None (trend exit) |
 
 Both strategies are long-only and trade on **closed** candles only.
 
-- **BTC Trend** holds BTC while the daily close is above its 50, 100 and 200-day SMAs, and USDT otherwise. Position size is a fixed share of the portfolio (`BTC_TREND_ALLOCATION`), not the per-trade risk setting.
+- **BTC+ETH Trend** holds each coin while its daily close is above its 50, 100 and 200-day SMAs, and USDT otherwise. Each coin gets half of `BTC_TREND_ALLOCATION` (47.5% of the portfolio), capped at the free cash; the per-trade risk setting is not used. Remove ETH/USDT from the symbol list (or set `BTC_TREND_SYMBOLS=BTC/USDT`) and BTC gets the full 95%.
 - **Trend Following** buys when EMA20 crosses above EMA50 while price is above EMA200 (4h). It exits on a 4×ATR chandelier trail or when EMA20 drops below EMA50. Size follows the per-trade risk setting.
 
-If both are enabled they share the same cash. Running BTC Trend alone is the recommended setup.
+If both are enabled they share the same cash. Running BTC+ETH Trend alone is the recommended setup.
 
 ### Market Regime Detection
 The `MarketRegimeDetector` classifies conditions using ADX and ATR volatility percentile. It is shown on the Strategies page for context and does not change what the strategies trade.
@@ -291,17 +292,35 @@ The `MarketRegimeDetector` classifies conditions using ADX and ATR volatility pe
 
 The bot enforces multiple layers of protection:
 1. **Risk-Based Position Sizing** — Trend Following sizes each trade so the stop-loss costs at most X% of the portfolio
-2. **Allocation Sizing** — BTC Trend holds a fixed share of the portfolio
+2. **Allocation Sizing** — BTC+ETH Trend holds a fixed share of the portfolio per coin
 3. **Max Concurrent Positions** — Never opens more than N trades simultaneously
 4. **Duplicate Symbol Prevention** — Never opens two positions on the same asset
 5. **Max Drawdown Circuit Breaker** — Stops all trading if portfolio drops by X%
-6. **Trailing / Emergency Stop** — Every trade has a stop (4×ATR trail, or 25% for BTC Trend)
+6. **Trailing / Emergency Stop** — Every trade has a stop (4×ATR trail, or 25% for BTC+ETH Trend)
 7. **Trend Exit** — Positions close when the trend that opened them ends
 8. **TWAP Execution** — Large orders split into 5 slices over ~1 minute to minimize market impact
 
 ---
 
 ## Recent Bug Fixes & Improvements
+
+### Session: Dec 17, 2026 — BTC+ETH 50/50
+
+`btc_trend` now trades Bitcoin and Ethereum, 47.5% of the portfolio each (same 50/100/200-day
+rule per coin), and is shown as "BTC+ETH Trend". The correlation guard no longer blocks the
+second coin, and an entry larger than the free cash is reduced to fit (engine and backtester).
+`BTC_TREND_SYMBOLS=BTC/USDT`, or removing ETH/USDT from the symbol list, switches back to
+Bitcoin alone at 95%. App backtester, daily candles:
+
+| Period | BTC+ETH 50/50 | BTC alone |
+|---|---|---|
+| 2019–2026 | +2,215%, max DD -35.8%, 105 trades | +2,138%, -41.8%, 49 trades |
+| 2022–2026 | +186.8%, -28.9%, 57 trades | +252.8%, -25.9%, 27 trades |
+| 2024–2026 | +85.3%, -28.9%, 37 trades | +81.0%, -25.9%, 22 trades |
+
+By year (50/50): 2019 +64%, 2020 +161%, 2021 +44%, 2022 -2%, 2023 +52%, 2024 +38%,
+2025 +20%, 2026 +13%. Since 2022 it made less than BTC alone (ETH was weaker), but it has
+fewer flat years.
 
 ### Session: Dec 17, 2026 — Cleanup: only the validated strategies remain
 

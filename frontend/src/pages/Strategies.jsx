@@ -16,7 +16,7 @@ const strategyDescriptions = {
   btc_trend: {
     icon: TrendingUp,
     color: 'blue',
-    description: 'BTC Trend — Holds Bitcoin (95% of the portfolio) only while the daily close is above its 50, 100 and 200-day averages, otherwise sits in USDT. 25% emergency stop. Backtest 2022–2026: +253%, max drawdown −26% (BTC buy-and-hold: −5%, −67%).',
+    description: 'BTC+ETH Trend — Splits 95% of the portfolio 50/50 between Bitcoin and Ethereum. Each coin is held only while its daily close is above its 50, 100 and 200-day averages, otherwise that half sits in USDT. 25% emergency stop. Backtest 2019–2026: +2,215%, max drawdown −36%; 2022–2026: +187%, −29%. Needs BTC/USDT and ETH/USDT in your symbol list; with only BTC/USDT it puts the full 95% into Bitcoin.',
     timeframe: '1d',
     type: 'Trend / Allocation',
   },

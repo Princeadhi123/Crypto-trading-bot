@@ -12,7 +12,7 @@ import { PageHeader } from '../components/ui'
 
 const ALL_SYMBOLS = ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'SOL/USDT', 'DOGE/USDT', 'XRP/USDT']
 const ALL_STRATEGIES = [
-  { id: 'btc_trend', label: 'BTC Trend (1d)' },
+  { id: 'btc_trend', label: 'BTC+ETH Trend (1d)' },
   { id: 'trend', label: 'Trend Following (4h)' },
 ]
 // Both strategies lost money on shorter candles in testing

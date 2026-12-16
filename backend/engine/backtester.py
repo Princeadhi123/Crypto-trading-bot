@@ -30,7 +30,6 @@ from engine.regime_detector import MarketRegimeDetector
 from engine.risk_manager import RiskManager
 from engine.strategy_performance_tracker import StrategyPerformanceTracker
 from engine.strategies.trend_strategy import TREND_STRATEGY_NAME
-from engine.strategies.btc_trend_strategy import BTC_TREND_STRATEGY_NAME
 
 logger = logging.getLogger(__name__)
 
@@ -298,8 +297,8 @@ class _BacktestRuntime:
             open_symbols=list(self.open_positions.keys()), symbol=sym, side="BUY",
             kelly_fraction=self.performance_tracker.get_kelly_fraction(label), take_profit_price=tp,
             trend_sizing=label == TREND_STRATEGY_NAME,
-            allocation_fraction=(self.strategies[label].allocation
-                                 if label == BTC_TREND_STRATEGY_NAME else None),
+            allocation_fraction=(self.strategies[label].allocation_per_symbol(self.data.keys())
+                                 if hasattr(self.strategies.get(label), "allocation_per_symbol") else None),
         )
 
     def try_open(self, sym: str, entry: float, stop: float, tp: float, confidence: float,
@@ -310,6 +309,15 @@ class _BacktestRuntime:
         sizing = self.calculate_sizing(sym, entry_fill, stop, tp, confidence, label, i)
         if not sizing.allowed:
             return None
+        if hasattr(self.strategies.get(label), "allocation_per_symbol"):
+            # Same rule as the live engine: never buy more than the free cash
+            cash = self.balance - sum(p.entry_price * p.quantity for p in self.open_positions.values())
+            affordable = cash * 0.99
+            if affordable < 5.0:
+                return None
+            if sizing.position_value > affordable:
+                sizing.quantity *= affordable / sizing.position_value
+                sizing.position_value = affordable
         position = SimPosition(
             symbol=sym, side="BUY", entry_price=entry_fill, quantity=sizing.quantity,
             stop_loss=stop, take_profit=tp, entry_index=i, strategy=label, regime=regime,
