@@ -13,6 +13,20 @@ const REGIME_LABELS = {
 }
 
 const strategyDescriptions = {
+  btc_trend: {
+    icon: TrendingUp,
+    color: 'blue',
+    description: 'BTC Trend — Holds Bitcoin (95% of the portfolio) only while the daily close is above its 50, 100 and 200-day averages, otherwise sits in USDT. 25% emergency stop. Backtest 2022–2026: +253%, max drawdown −26% (BTC buy-and-hold: −5%, −67%).',
+    timeframe: '1d',
+    type: 'Trend / Allocation',
+  },
+  trend: {
+    icon: TrendingUp,
+    color: 'emerald',
+    description: 'Trend Following — Long-only. Buys when EMA 20 crosses above EMA 50 while price is above EMA 200, on closed 4h candles. Exits on a 4×ATR chandelier trailing stop or when EMA 20 falls back below EMA 50. No fixed target, so big trends can run. Bypasses the sentiment/funding/ML gates (not validated for this timeframe).',
+    timeframe: '4h',
+    type: 'Trend Following',
+  },
   rsi: {
     icon: Activity,
     color: 'blue',

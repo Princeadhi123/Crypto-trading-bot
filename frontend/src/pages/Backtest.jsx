@@ -12,12 +12,21 @@ import { PageHeader } from '../components/ui'
 
 const ALL_SYMBOLS = ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'SOL/USDT', 'DOGE/USDT', 'XRP/USDT']
 const ALL_STRATEGIES = [
+  { id: 'btc_trend', label: 'BTC Trend (1d)' },
+  { id: 'trend', label: 'Trend Following (4h)' },
   { id: 'rsi', label: 'RSI Mean Reversion' },
   { id: 'macd', label: 'MACD Momentum' },
   { id: 'bollinger', label: 'Bollinger Bands' },
   { id: 'scalping', label: 'EMA Scalping' },
   { id: 'pairs', label: 'Statistical Arbitrage' },
 ]
+const TIMEFRAMES = ['5m', '15m', '1h', '4h', '1d']
+// Long timeframes allow longer history (matches the API limit)
+const MAX_DAYS = { '4h': 1825, '1d': 2920 }
+const maxDaysFor = tf => MAX_DAYS[tf] || 365
+// Timeframe each position strategy was designed and validated on
+const NATIVE_TIMEFRAME = { trend: '4h', btc_trend: '1d' }
+
 const MODES = [
   { id: 'compare', label: 'Compare All', desc: 'Runs each strategy solo + ensemble + adaptive, ranks by return' },
   { id: 'adaptive', label: 'Adaptive', desc: 'Regime-routed weights — mirrors the live engine' },
@@ -38,10 +47,11 @@ function MetricTile({ label, value, positive }) {
 }
 
 export default function Backtest() {
-  const [symbols, setSymbols] = useState(['BTC/USDT', 'ETH/USDT'])
-  const [strategies, setStrategies] = useState(['rsi', 'macd', 'bollinger', 'scalping'])
-  const [mode, setMode] = useState('compare')
-  const [days, setDays] = useState(30)
+  const [symbols, setSymbols] = useState(ALL_SYMBOLS)
+  const [strategies, setStrategies] = useState(['btc_trend'])
+  const [mode, setMode] = useState('solo')
+  const [timeframe, setTimeframe] = useState('1d')
+  const [days, setDays] = useState(1825)
   const [balance, setBalance] = useState(10000)
 
   const [job, setJob] = useState(null)          // active/last job detail
@@ -82,7 +92,7 @@ export default function Backtest() {
     setRunning(true)
     try {
       const { data } = await botApi.runBacktest({
-        symbols, strategies, mode, days,
+        symbols, strategies, mode, timeframe, days: Math.min(days, maxDaysFor(timeframe)),
         initial_balance: balance,
       })
       pollJob(data.job_id)
@@ -173,8 +183,16 @@ export default function Backtest() {
         </div>
 
         <div className="flex flex-wrap items-end gap-4">
+          <div>
+            <div className="text-[11px] uppercase tracking-wide text-slate-500 mb-1">Timeframe</div>
+            <select value={timeframe} onChange={e => setTimeframe(e.target.value)}
+              className="w-28 px-2 py-1.5 rounded-lg text-[13px] outline-none"
+              style={{ backgroundColor: 'var(--bg-base)', border: '1px solid var(--border)', color: 'var(--text-primary)' }}>
+              {TIMEFRAMES.map(tf => <option key={tf} value={tf}>{tf}</option>)}
+            </select>
+          </div>
           {[
-            { label: 'Days of history', value: days, set: setDays, min: 3, max: 365 },
+            { label: 'Days of history', value: days, set: setDays, min: 3, max: maxDaysFor(timeframe) },
             { label: 'Initial balance $', value: balance, set: setBalance, min: 100, max: 1000000 },
           ].map(f => (
             <div key={f.label}>
@@ -192,6 +210,12 @@ export default function Backtest() {
             {running ? 'Running…' : 'Run Backtest'}
           </button>
         </div>
+
+        {strategies.filter(s => NATIVE_TIMEFRAME[s] && NATIVE_TIMEFRAME[s] !== timeframe).map(s => (
+          <div key={s} className="text-[11px] text-yellow-400">
+            {ALL_STRATEGIES.find(x => x.id === s)?.label} was designed and validated on {NATIVE_TIMEFRAME[s]} candles — results on {timeframe} are not representative.
+          </div>
+        ))}
 
         <div className="text-[11px] text-slate-500">
           Position sizing, correlation limits, and max drawdown are pulled live from your{' '}

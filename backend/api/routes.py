@@ -532,10 +532,16 @@ async def run_backtest(request: Request, payload: dict):
     mode = payload.get("mode", "adaptive")
     if mode not in ("solo", "ensemble", "adaptive", "compare"):
         raise HTTPException(status_code=400, detail="Invalid mode")
+    timeframe = payload.get("timeframe", "5m")
+    if timeframe not in ("1m", "5m", "15m", "1h", "4h", "1d"):
+        raise HTTPException(status_code=400, detail="Invalid timeframe")
+    # Long timeframes have few candles per day — allow multi-year history so
+    # trend backtests span full market cycles
+    max_days = {"4h": 1825, "1d": 2920}.get(timeframe, 365)
     config = BacktestConfig(
         symbols=symbols,
-        days=max(1, min(int(payload.get("days", 30)), 365)),
-        timeframe=payload.get("timeframe", "5m"),
+        days=max(1, min(int(payload.get("days", 30)), max_days)),
+        timeframe=timeframe,
         strategies=strategies,
         mode=mode,
         initial_balance=float(payload.get("initial_balance", 10000.0)),

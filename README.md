@@ -1,6 +1,6 @@
 # CryptoBot Pro — Automated Crypto Trading Bot
 
-A full end-to-end automated cryptocurrency trading bot with a modern React dashboard, institutional-grade signal logic, and advanced risk management.
+A full end-to-end automated cryptocurrency trading bot with a modern React dashboard, institutional-grade signal logic, adaptive machine-learning filtering, and advanced risk management.
 
 > ⚠️ **RISK DISCLAIMER**: Cryptocurrency trading involves significant financial risk. This bot operates in **Paper Trading mode by default** (no real money). Past performance does not guarantee future results. Never trade more than you can afford to lose.
 
@@ -11,12 +11,14 @@ A full end-to-end automated cryptocurrency trading bot with a modern React dashb
 - **5 Trading Strategies**: RSI Mean Reversion, MACD Momentum, Bollinger Bands, EMA Scalping, Statistical Arbitrage (Pairs Trading)
 - **Signal Ensemble**: Multi-strategy majority-vote aggregation — only fires when independent strategies agree
 - **Market Regime Detection**: ADX + ATR-based classifier routes capital to the correct strategy type for current conditions (Trending / Ranging / High-Vol / Low-Vol)
+- **Adaptive ML Signal Filter**: scikit-learn gradient-boosting model scores each candidate trade, blocks entries below the learned win-probability threshold, and adjusts confidence by model conviction
+- **ML Training Pipeline**: Walk-forward-validated training on closed-trade outcomes plus generated historical backtest labels, with automatic background retraining and hot-reload
 - **Sentiment Filter**: Crypto Fear & Greed Index overlay — blocks BUY signals during Extreme Greed and SELL signals during Extreme Fear
 - **Funding Rate Signal**: Perpetual futures crowding detector — blocks trades fighting extreme funding and boosts aligned ones
 - **TWAP Execution**: Splits large orders into time-sliced tranches to minimize market impact
 - **VaR / CVaR Risk Reporting**: Historical simulation Value at Risk (95% & 99%), Expected Shortfall, Sharpe & Sortino ratios
 - **Strategy Performance Tracker**: Rolling Sharpe, Kelly Criterion position sizing, and dynamic capital weight allocation per strategy
-- **Automatic Trade Execution**: Signals → Ensemble → Sentiment/Funding filters → Risk Check → TWAP Execute → Monitor → Close
+- **Automatic Trade Execution**: Signals → Ensemble → Sentiment/Funding filters → ML Filter → Risk Check → TWAP Execute → Monitor → Close
 - **Full Risk Management**: Per-trade risk sizing, max drawdown circuit breaker, stop-loss/take-profit
 - **Paper Trading Mode**: Test safely with virtual $10,000 before going live
 - **Real-time Dashboard**: Live prices, open positions, P&L charts via WebSocket
@@ -44,16 +46,24 @@ A full end-to-end automated cryptocurrency trading bot with a modern React dashb
 │   │   ├── twap_executor.py        # TWAP order execution algorithm
 │   │   ├── var_calculator.py       # VaR / CVaR / Sharpe / Sortino
 │   │   ├── strategy_performance_tracker.py  # Rolling Sharpe + Kelly + dynamic weights
+│   │   ├── ml_filter.py            # Adaptive ML win-probability gate
 │   │   └── strategies/
 │   │       ├── base_strategy.py
 │   │       ├── rsi_strategy.py
 │   │       ├── macd_strategy.py
 │   │       ├── bollinger_strategy.py
 │   │       ├── scalping_strategy.py
+│   │       ├── trend_strategy.py   # 4h Trend Following
+│   │       ├── btc_trend_strategy.py # Daily BTC trend filter (default strategy)
 │   │       └── pairs_strategy.py   # Statistical Arbitrage (BTC/ETH spread)
 │   ├── api/routes.py               # REST API endpoints
 │   ├── api/auth.py                 # JWT auth, validation, rate limiting
 │   ├── api/auth_routes.py          # Login + auth status endpoints
+│   ├── ml/
+│   │   ├── features.py             # Shared ML feature schema for training + inference
+│   │   ├── trainer.py              # scikit-learn training, validation, and model export
+│   │   ├── backtest_generator.py   # Generates labeled training data from historical candles
+│   │   └── model.joblib            # Trained ML model artifact
 │   ├── models/                     # Database models & schemas
 │   ├── utils/encryption.py         # Fernet helpers for encrypted DB fields
 │   ├── requirements.txt
@@ -204,6 +214,11 @@ DEFAULT_TAKE_PROFIT_PERCENT=4.0   # Default take profit
 MAX_CONCURRENT_POSITIONS=5        # Max open trades at once
 ```
 
+### Machine Learning Settings (`.env`)
+```env
+ML_MIN_WIN_PROBABILITY=           # Optional override; empty uses the learned threshold
+```
+
 ---
 
 ## Linux Deployment
@@ -266,6 +281,8 @@ If the deployed frontend gets repeated `403 Forbidden` responses from `/api/*` r
 
 | Strategy | Type | Best Market | Stop Loss | Take Profit |
 |---|---|---|---|---|
+| **BTC Trend (default)** | Trend / Allocation, 1d, BTC only | Trending | 25% emergency stop | None (exits when trend breaks) |
+| Trend Following | Trend / Long-only, 4h | Trending | 4×ATR chandelier trail | None (trend exit) |
 | RSI Mean Reversion | Mean Reversion | Ranging | 2.0% | 4.0% |
 | MACD Momentum | Momentum | Trending | 2.5% | 5.0% |
 | Bollinger Bands | Volatility | Both | 1.5% | 3.0% |
@@ -291,6 +308,33 @@ The `MarketRegimeDetector` classifies conditions using ADX and ATR volatility pe
 
 ---
 
+## Machine Learning
+
+The backend includes an adaptive ML layer in addition to the rule-based strategies:
+
+- **Model**: `HistGradientBoostingClassifier` from scikit-learn, trained on the shared feature schema in `backend/ml/features.py`
+- **Training data**: closed trades stored in SQLite plus generated labels from `backend/ml/backtest_generator.py`
+- **Validation**: time-ordered walk-forward evaluation to reduce lookahead bias
+- **Runtime gate**: `backend/engine/ml_filter.py` scores each candidate entry after ensemble/sentiment/funding checks and before risk sizing
+- **Fail-open behavior**: if no model exists or scoring fails, the trade is allowed through to the normal risk stack
+- **Adaptive retraining**: retrains in the background after every 25 closed trades and hot-reloads `backend/ml/model.joblib`
+
+Useful commands:
+
+```bash
+cd backend
+
+# Generate more labeled training data from historical candles
+python -m ml.backtest_generator --days 30
+
+# Train/retrain the model manually
+python -m ml.trainer
+```
+
+The minimum win-probability threshold can be overridden with `ML_MIN_WIN_PROBABILITY`; leaving it empty uses the threshold learned during training.
+
+---
+
 ## Risk Management
 
 The bot enforces multiple layers of protection:
@@ -310,6 +354,83 @@ The bot enforces multiple layers of protection:
 ---
 
 ## Recent Bug Fixes & Improvements
+
+### Session: Dec 17, 2026 — Strategy Search: BTC Trend (new default)
+
+Compared documented strategies portfolio-wide on 12 major coins (daily candles 2019–2026,
+long-only, no leverage, 0.15% cost per unit of turnover). Tuned on 2019–23, checked on
+2024–26. The literature finds time-series momentum (trend) well supported and
+cross-sectional coin rotation weak, and the test agreed:
+- **Coin rotation** (hold the top 2–3 coins by momentum): +5,000–13,000% in 2019–23, then
+  -17% to +64% with 50–65% drawdowns on 2024–26. It fell apart on unseen data.
+- **Trend with volatility targeting** (each coin above its 50-day SMA, sized to 40% target
+  volatility): about -28% max drawdown in both periods, but modest returns.
+- **Bitcoin trend filter:** the most consistent result, positive across all SMA lengths and both periods.
+
+**New: `BtcTrendStrategy`** (`engine/strategies/btc_trend_strategy.py`), now the default.
+It holds BTC (95% of the portfolio, `BTC_TREND_ALLOCATION`) only while the daily close is
+above its 50, 100 and 200-day SMAs, and holds USDT otherwise. 25% emergency stop (never hit
+2019–2026). App backtester results, BTC/USDT daily:
+
+| Period | Return | Max DD | Trades | Profit factor | BTC buy-and-hold |
+|---|---|---|---|---|---|
+| 2019–2026 | +2,138% | -41.8% | 49 | 3.42 | +1,091%, -77% DD |
+| 2022–2026 | +252.8% | -25.9% | 27 | 3.82 | -5%, -67% DD |
+| 2024–2026 (unseen) | +81.0% | -25.9% | 22 | 2.64 | +4%, -65% DD |
+
+By year: 2019 +67%, 2020 +155%, 2021 +28%, 2022 0%, 2023 +87%, 2024 +56%, 2025 -1%, 2026 +16%.
+Much of the long-run figure comes from the 2019–21 bull market. Expect flat years, and a
+win rate around 30%: many small losses, a few large trend gains.
+
+**Recommended settings:** Standard mode, strategy `btc_trend` only, BTC/USDT in the symbol
+list, **max drawdown 50%**. The strategy's own historical drawdown reaches about 42%, so a
+lower circuit breaker would halt it mid-trend. The allocation sizing ignores the
+per-trade risk setting. Running it together with `trend` means both compete for the same cash.
+
+### Session: Dec 16, 2026 — Profitability Overhaul (Trend Following on 4h)
+
+**Diagnosis of 888 closed paper trades** (all 1m HFT mode, Mar–Apr and Nov–Dec 2026):
+-$2,803 total, and every strategy, symbol and regime lost money. 51.5% win rate, but
+average win +$5.73 vs average loss -$12.58.
+- HFT stops were 0.5–0.6% wide, so the 0.2% round-trip fee was a third of every stop.
+- The HFT trailing stop (arm at +0.5%, trail 0.3%) locked in ≈ +0.2% gross, i.e. ≈ 0%
+  after fees. 400 "wins" averaged +$3.33 while 406 stop-outs averaged -$13.32.
+- Replaying the same 888 entries on real 1m Binance candles reproduced the live result
+  (-0.182% vs -0.187% per trade). 97.5% of 600 alternative SL/TP/trailing/time-exit
+  configurations still lost money. The few positive ones were negative in the first half
+  of the sample and positive in the second, so the entries have no edge that survives fees.
+
+**Timeframe study** (6 coins, long-only, fees 0.1%/side + 5 bps slippage):
+every tested strategy lost money out-of-sample (2025–26) on 15m and 1h. EMA-trend
+following on 4h was the only family positive both in-sample (2022–24) and out-of-sample.
+
+**New: `TrendFollowingStrategy`** (`engine/strategies/trend_strategy.py`), now the default:
+- Entry: EMA20 crosses above EMA50 while close > EMA200, on **closed** 4h candles (no repainting)
+- Exit: 4×ATR chandelier trail (highest close since entry, ATR recomputed every candle) or EMA20 < EMA50
+- No fixed take-profit. Capping at +75% cut the result from +80% to +14%, because a few
+  +100–350% trends carry the strategy.
+- Runs outside the ensemble, bypasses the sentiment/funding/ML gates (they were tuned on
+  1m/5m trades), and uses its own 4h feed (1000 candles) regardless of HFT mode.
+- Risk sizing for trend trades skips the extra volatility scaling (it double-counted the
+  stop distance) and the correlation guard (trend following holds coins that trend together).
+- Backtester parity: the backtester runs the identical entry/trail/exit logic and supports
+  `4h` with up to 1825 days of history.
+
+**Backtest (app's own Backtester and RiskManager, 6 coins, Jan 2022 – Dec 2026)**
+
+| Settings | Return | Max DD | Profit factor | Sharpe |
+|---|---|---|---|---|
+| Risk 1%, max drawdown 20% (**recommended**) | +34.6% | -9.1% | 1.54 | 0.72 |
+| Risk 2%, max drawdown 20% | +25.4% | -14.4% | 1.31 | 0.47 |
+| Risk 1%, max drawdown 10% | +16.7% | -8.0% | 1.36 | 0.50 |
+
+Per year at the recommended settings: 2022 -6.1%, 2023 +2.8%, 2024 +28.7%, 2025 +1.5%,
+2026 +5.9%. For comparison, buy-and-hold of the same coins returned -40% over the period.
+The edge is real but concentrated: on 4h, SOL and XRP produced most of the profit while ETH
+and DOGE lost. Expect long flat or losing stretches between big trends.
+
+**Settings for this strategy:** Standard mode (HFT off), strategy `trend` only, all 6 coins,
+max risk per trade 1%, max drawdown 20%. Superseded as the default by BTC Trend (see above).
 
 ### Session: Jul 2, 2026 — ML Adaptive Filter + Profitability Fixes
 
@@ -398,4 +519,6 @@ average losses 4x larger than average wins (avg stop-loss -$13.74 vs avg take-pr
 | GET | `/api/analytics/sentiment` | Fear & Greed Index reading |
 | GET | `/api/analytics/funding-rates` | Perpetual funding rates per symbol |
 | GET | `/api/analytics/ml-training-data` | Export closed trades as ML dataset |
+| GET | `/api/ml/status` | ML model metadata, threshold, and retraining status |
+| POST | `/api/ml/retrain` | Trigger a manual ML model retrain |
 | WS | `/ws` | Real-time events |

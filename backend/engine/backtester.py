@@ -32,6 +32,8 @@ from engine.sentiment_filter import classify_value, is_direction_allowed, Sentim
 from engine.risk_manager import RiskManager, PositionSizeResult
 from engine.strategy_performance_tracker import StrategyPerformanceTracker
 from engine.ml_filter import MLSignalFilter
+from engine.strategies.trend_strategy import TREND_STRATEGY_NAME
+from engine.strategies.btc_trend_strategy import BTC_TREND_STRATEGY_NAME
 from engine.funding_rate_signal import (
     FundingRateSignal, FundingRateReading, PERPETUAL_SYMBOL_MAP, SIMULATED_FUNDING_RATES,
 )
@@ -39,6 +41,7 @@ from engine.funding_rate_signal import (
 logger = logging.getLogger(__name__)
 
 WINDOW_CANDLES = 150          # lookback fed to strategies each step
+TREND_WINDOW_CANDLES = 1000   # trend strategy lookback (matches live SECONDARY_OHLCV_LIMIT)
 CANDLES_PER_YEAR = {"1m": 525600, "5m": 105120, "15m": 35040, "1h": 8760, "4h": 2190, "1d": 365}
 PAIRS_PRIMARY_SYMBOL = "BTC/USDT"
 PAIRS_HEDGE_SYMBOL = "ETH/USDT"
@@ -72,6 +75,11 @@ class SimPosition:
     entry_index: int
     strategy: str
     regime: str
+    initial_stop: float = 0.0
+
+    def __post_init__(self):
+        if not self.initial_stop:
+            self.initial_stop = self.stop_loss
 
 
 @dataclass
@@ -399,7 +407,16 @@ class _BacktestRuntime:
         self.trades: list[dict] = []
         self.open_positions: dict[str, SimPosition] = {}
         self.slip = config.slippage_bps / 10000.0
-        self.effective_names = [n for n in strategy_names if n != "pairs"]
+        self.effective_names = [n for n in strategy_names if n not in ("pairs", "trend", "btc_trend")]
+        # Position strategies (Trend Following, BTC Trend) run outside the ensemble
+        # with their own entry/exit rules, exactly like trading_engine._run_trend_cycle
+        self.position_strategies = {
+            backtester._registry[key].name: backtester._registry[key]
+            for key in ("trend", "btc_trend")
+            if key in strategy_names and key in backtester._registry
+        }
+        for strat in self.position_strategies.values():
+            strat.reset_state()
         self.pairs_strategy = backtester._registry.get("pairs") if "pairs" in strategy_names else None
         self.pairs_enabled = (
             self.pairs_strategy is not None
@@ -408,7 +425,13 @@ class _BacktestRuntime:
         )
         # Align all symbols to shortest history
         self.min_len = min(len(df) for df in data.values())
-        self.total_steps = max(self.min_len - WINDOW_CANDLES - 1, 1)
+        self.start_index = max([WINDOW_CANDLES] + [
+            s.requires_minimum_candles() for s in self.position_strategies.values()])
+        self.total_steps = max(self.min_len - self.start_index - 1, 1)
+        first = next(iter(data.values()))
+        self.bar_seconds = (
+            (first["timestamp"].iloc[1] - first["timestamp"].iloc[0]).total_seconds()
+            if len(first) > 1 else 0.0)
 
     def portfolio_value(self, i: int) -> float:
         unrealized = 0.0
@@ -535,6 +558,9 @@ class _BacktestRuntime:
                 signal_confidence=adjusted_confidence, open_positions_count=len(self.open_positions),
                 open_symbols=list(self.open_positions.keys()), symbol=sym, side=direction,
                 kelly_fraction=best_kelly, take_profit_price=tp,
+                trend_sizing=label == TREND_STRATEGY_NAME,
+                allocation_fraction=(self.position_strategies[label].allocation
+                                     if label == BTC_TREND_STRATEGY_NAME else None),
             )
         return sizing, best_kelly, portfolio_value
 
@@ -572,8 +598,12 @@ class _BacktestRuntime:
     def try_open(self, sym: str, direction: str, entry: float, stop: float, tp: float,
                  confidence: float, label: str, regime: str, regime_boost: float,
                  agreeing_count: int, disagreeing_count: int, i: int,
-                 forced_quantity: Optional[float] = None) -> Optional[SimPosition]:
-        adjustments = self.signal_adjustments(sym, direction, confidence, i)
+                 forced_quantity: Optional[float] = None,
+                 skip_overlays: bool = False) -> Optional[SimPosition]:
+        if skip_overlays:
+            adjustments = (confidence, None, "BOTH", None)
+        else:
+            adjustments = self.signal_adjustments(sym, direction, confidence, i)
         if adjustments is None or not self.resolve_existing(sym, direction, entry, i):
             return None
         if len(self.open_positions) >= self.config.max_positions:
@@ -590,7 +620,9 @@ class _BacktestRuntime:
             "sentiment_value": sentiment_value, "sentiment_bias": sentiment_bias,
             "funding_tuple": funding_tuple, "best_kelly": best_kelly, "portfolio_value": portfolio_value,
         }
-        if not sizing.allowed or not self.ml_allows(ml_context, forced_quantity):
+        if not sizing.allowed:
+            return None
+        if not skip_overlays and not self.ml_allows(ml_context, forced_quantity):
             return None
         position = SimPosition(
             symbol=sym, side=direction, entry_price=entry_fill, quantity=sizing.quantity,
@@ -606,11 +638,48 @@ class _BacktestRuntime:
             row = self.data[sym].iloc[i]
             exit_hit = self.backtester._candle_exit(pos, float(row["high"]), float(row["low"]))
             if exit_hit:
-                self.close(pos, exit_hit[0], exit_hit[1], i, sym)
+                reason = exit_hit[1]
+                if pos.strategy in self.position_strategies and pos.stop_loss > pos.initial_stop:
+                    reason = "trailing_stop"
+                self.close(pos, exit_hit[0], reason, i, sym)
                 del self.open_positions[sym]
+            elif pos.strategy in self.position_strategies:
+                self.manage_trend_position(pos, i, sym)
             elif i - pos.entry_index >= self.config.max_hold_candles:
                 self.close(pos, float(row["close"]), "time_exit", i, sym)
                 del self.open_positions[sym]
+
+    def trend_window(self, sym: str, i: int) -> pd.DataFrame:
+        return self.data[sym].iloc[max(0, i - TREND_WINDOW_CANDLES + 1):i + 1].reset_index(drop=True)
+
+    def manage_trend_position(self, pos: SimPosition, i: int, sym: str):
+        # Entry filled at the close of entry_index, i.e. the open of the next bar
+        opened_at = self.data[sym]["timestamp"].iloc[pos.entry_index] + pd.Timedelta(seconds=self.bar_seconds)
+        new_stop, exit_now = self.position_strategies[pos.strategy].manage_position(
+            self.trend_window(sym, i), pos.entry_price, opened_at, pos.stop_loss)
+        pos.stop_loss = max(pos.stop_loss, new_stop)
+        if exit_now:
+            self.close(pos, float(self.data[sym]["close"].iloc[i]), "trend_exit", i, sym)
+            del self.open_positions[sym]
+
+    def open_trend_positions(self, i: int):
+        for label, strat in self.position_strategies.items():
+            allowed = getattr(strat, "symbols", None)
+            for sym in self.data:
+                if sym in self.open_positions or (allowed is not None and sym not in allowed):
+                    continue
+                if len(self.open_positions) >= self.config.max_positions:
+                    return
+                window = self.trend_window(sym, i)
+                sig = strat.compute_signal(sym, window)
+                if sig is None:
+                    continue
+                regime_value = self.backtester.regime_detector.analyze(window).regime.value
+                self.try_open(
+                    sym, "BUY", sig.price, sig.suggested_stop_loss, sig.suggested_take_profit,
+                    sig.strength, label, regime_value, 1.0, 1, 0, i,
+                    skip_overlays=True,
+                )
 
     def open_generic_positions(self, i: int):
         # 2) Look for entries — generic per-symbol ensemble/solo signals
@@ -689,10 +758,11 @@ class _BacktestRuntime:
             time.sleep(0)
 
     def run(self) -> dict:
-        for step, i in enumerate(range(WINDOW_CANDLES, self.min_len - 1)):
+        for step, i in enumerate(range(self.start_index, self.min_len - 1)):
             self.close_open_positions(i)
             self.open_generic_positions(i)
             self.open_pairs_positions(i)
+            self.open_trend_positions(i)
             self.record_step(step, i)
         # Force-close leftovers at final close
         last_i = self.min_len - 2

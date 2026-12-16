@@ -10,6 +10,8 @@ const AVAILABLE_SYMBOLS = [
 ]
 
 const AVAILABLE_STRATEGIES = [
+  { id: 'btc_trend', label: 'BTC Trend (1d, recommended)' },
+  { id: 'trend', label: 'Trend Following (4h)' },
   { id: 'rsi', label: 'RSI Mean Reversion' },
   { id: 'macd', label: 'MACD Momentum' },
   { id: 'bollinger', label: 'Bollinger Bands' },
@@ -230,7 +232,7 @@ export default function SettingsPage() {
         {settings.hft_mode && (
           <div className="flex items-start gap-2 p-3 rounded-lg text-xs" style={{ backgroundColor: 'rgba(234,179,8,0.06)', border: '1px solid rgba(234,179,8,0.2)' }}>
             <AlertTriangle size={13} className="text-yellow-400 flex-shrink-0 mt-0.5" />
-            <span className="text-yellow-300">HFT mode executes many more trades at tighter margins. Test thoroughly in paper mode. Higher trading frequency = higher exchange fee accumulation.</span>
+            <span className="text-yellow-300">Not recommended: 888 paper trades in HFT mode lost money in every strategy, symbol and regime (−0.19% per trade). The 0.2% round-trip fee is about a third of each 0.6% stop, and the trailing stop locked in ~0% after fees. Replaying those entries under 600 alternative exit rules found no reliable fix. Use Standard mode with the BTC Trend strategy instead.</span>
           </div>
         )}
       </div>

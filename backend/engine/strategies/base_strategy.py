@@ -1,7 +1,7 @@
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from typing import Optional
-from datetime import datetime
+from datetime import datetime, timezone
 import pandas as pd
 
 
@@ -43,3 +43,18 @@ class BaseStrategy(ABC):
 
     def requires_minimum_candles(self) -> int:
         return 50
+
+    @staticmethod
+    def drop_unclosed_candle(df: pd.DataFrame, timeframe_seconds: int,
+                             now: Optional[datetime] = None) -> pd.DataFrame:
+        """Exchanges return the still-forming candle last; signals must only
+        use closed candles or they repaint intra-bar."""
+        if df is None or df.empty:
+            return df
+        now = now or datetime.now(timezone.utc)
+        last_open = pd.Timestamp(df["timestamp"].iloc[-1])
+        if last_open.tzinfo is None:
+            last_open = last_open.tz_localize("UTC")
+        if last_open + pd.Timedelta(seconds=timeframe_seconds) > pd.Timestamp(now):
+            return df.iloc[:-1]
+        return df

@@ -23,6 +23,8 @@ from engine.strategies.macd_strategy import MacdStrategy
 from engine.strategies.bollinger_strategy import BollingerBandsStrategy
 from engine.strategies.scalping_strategy import ScalpingStrategy
 from engine.strategies.pairs_strategy import StatisticalArbitrageStrategy
+from engine.strategies.trend_strategy import TrendFollowingStrategy, TREND_STRATEGY_NAME
+from engine.strategies.btc_trend_strategy import BtcTrendStrategy, BTC_TREND_STRATEGY_NAME
 
 logger = logging.getLogger(__name__)
 
@@ -37,6 +39,10 @@ STRATEGY_REGISTRY = {
     "bollinger": BollingerBandsStrategy(),
     "scalping": ScalpingStrategy(),
     "pairs": StatisticalArbitrageStrategy(),
+    # Runs on its own 4h closed-candle feed outside the ensemble — see _run_trend_cycle
+    "trend": TrendFollowingStrategy(),
+    # Daily BTC trend filter — whole-portfolio allocation, see _run_trend_cycle
+    "btc_trend": BtcTrendStrategy(),
 }
 
 # HFT-tuned registry: EMA 3/8, ATR stop 0.8x, target 1.5x — ultra-fast crossovers on 1m bars
@@ -77,12 +83,17 @@ HFT_STRATEGY_REGISTRY = {
         stop_loss_percent=1.0, take_profit_percent=2.0,
         min_correlation=0.65,         # same strict correlation gate as standard mode
     ),
+    # Same instance as standard mode: trend runs on 4h candles regardless of HFT mode
+    "trend": STRATEGY_REGISTRY["trend"],
+    "btc_trend": STRATEGY_REGISTRY["btc_trend"],
 }
 
 # Standard mode: 5m candles, 30s loop  |  HFT mode: 1m candles, 5s loop
 TIMEFRAME_STANDARD = "5m"
 TIMEFRAME_HFT = "1m"
 OHLCV_LIMIT = 300
+# Secondary (4h trend) feed: 1000 candles so EMA-200 is fully warmed up
+SECONDARY_OHLCV_LIMIT = 1000
 LOOP_INTERVAL_STANDARD = 1  # 1 second for real-time dashboard updates
 LOOP_INTERVAL_HFT = 1        # 1 second for maximum responsiveness
 TRAILING_STOP_ACTIVATION_PERCENT = 1.5
@@ -90,6 +101,13 @@ TRAILING_STOP_ACTIVATION_PERCENT_HFT = 0.5   # Activate trailing much sooner on 
 TRAILING_STOP_TRAIL_PERCENT = 1.0
 TRAILING_STOP_TRAIL_PERCENT_HFT = 0.3        # Tighter trail on HFT
 EXIT_CHECK_INTERVAL_HFT = 2                   # Check exits every 2s in HFT mode
+# Strategies that do not go through the multi-strategy ensemble
+NON_ENSEMBLE_STRATEGIES = {"pairs", "trend", "btc_trend"}
+# Strategies with their own timeframe, entry and exit rules (managed in _run_trend_cycle)
+POSITION_STRATEGIES = {"trend": TREND_STRATEGY_NAME, "btc_trend": BTC_TREND_STRATEGY_NAME}
+POSITION_STRATEGY_NAMES = set(POSITION_STRATEGIES.values())
+# Higher-timeframe candles change slowly — refetch at most this often
+SECONDARY_TIMEFRAME_CACHE_SECONDS = 60
 
 
 class ActivePosition:
@@ -294,18 +312,22 @@ class TradingEngine:
                 return None
         return self._public_data_exchange
 
-    async def _fetch_ohlcv(self, symbol: str) -> Optional[pd.DataFrame]:
-        cache_key = f"{symbol}_{self._active_timeframe}"
+    async def _fetch_ohlcv(self, symbol: str, timeframe: Optional[str] = None) -> Optional[pd.DataFrame]:
+        secondary = timeframe is not None and timeframe != self._active_timeframe
+        timeframe = timeframe or self._active_timeframe
+        cache_key = f"{symbol}_{timeframe}"
         try:
             data_exchange = self._get_data_exchange()
             if data_exchange is None:
-                return self._generate_simulated_ohlcv(symbol)
+                # Never trade a secondary-timeframe strategy on random-walk data
+                return None if secondary else self._generate_simulated_ohlcv(symbol)
             cached = self.ohlcv_cache.get(cache_key)
             last_fetch = self._ohlcv_cache_time.get(cache_key, 0)
-            if cached is not None and (time.time() - last_fetch) < self._loop_interval:
+            ttl = SECONDARY_TIMEFRAME_CACHE_SECONDS if secondary else self._loop_interval
+            if cached is not None and (time.time() - last_fetch) < ttl:
                 return cached
             raw_data = await data_exchange.fetch_ohlcv(
-                symbol, timeframe=self._active_timeframe, limit=OHLCV_LIMIT)
+                symbol, timeframe=timeframe, limit=SECONDARY_OHLCV_LIMIT if secondary else OHLCV_LIMIT)
             if not raw_data:
                 return None
             dataframe = pd.DataFrame(raw_data, columns=["timestamp", "open", "high", "low", "close", "volume"])
@@ -314,7 +336,9 @@ class TradingEngine:
             self._ohlcv_cache_time[cache_key] = time.time()
             return dataframe
         except Exception as exc:
-            logger.warning("OHLCV fetch failed for %s: %s", symbol, exc)
+            logger.warning("OHLCV fetch failed for %s %s: %s", symbol, timeframe, exc)
+            if secondary:
+                return self.ohlcv_cache.get(cache_key)
             return self._generate_simulated_ohlcv(symbol)
 
     def _generate_simulated_ohlcv(self, symbol: str) -> pd.DataFrame:
@@ -410,8 +434,8 @@ class TradingEngine:
         combined_weights = self.performance_tracker.get_combined_weights(regime_weights)
         raw_signals = []
         for strategy_name in self.active_strategy_names:
-            if strategy_name == "pairs":
-                continue  # Pairs needs two dataframes — handled by _run_pairs_signal
+            if strategy_name in NON_ENSEMBLE_STRATEGIES:
+                continue  # pairs: _run_pairs_signal | trend: _run_trend_cycle
             strategy = self._strategy_registry.get(strategy_name)
             if strategy and strategy.enabled:
                 try:
@@ -598,6 +622,9 @@ class TradingEngine:
                 open_positions_count=len(self.active_positions), open_symbols=open_symbols,
                 symbol=es.symbol, side=es.direction, kelly_fraction=best_kelly,
                 take_profit_price=es.suggested_take_profit,
+                trend_sizing=es.agreeing_strategies == [TREND_STRATEGY_NAME],
+                allocation_fraction=(self._strategy_registry["btc_trend"].allocation
+                                     if es.agreeing_strategies == [BTC_TREND_STRATEGY_NAME] else None),
             )
         if not sizing.allowed:
             logger.info("Rejected %s: %s", es.symbol, sizing.rejection_reason)
@@ -687,13 +714,20 @@ class TradingEngine:
         )
         return fill_quantity, actual_price, updated_es
 
-    async def _execute_ensemble_signal(self, es, forced_quantity: float | None = None):
-        sentiment_adj = await self._fetch_and_apply_sentiment(es)
-        if sentiment_adj is None:
-            return
-        funding_adj, funding_reading = await self._fetch_and_apply_funding(es)
-        if funding_adj is None:
-            return
+    async def _execute_ensemble_signal(self, es, forced_quantity: float | None = None,
+                                       skip_overlays: bool = False):
+        """skip_overlays bypasses the sentiment, funding-rate and ML gates. Used by
+        the 4h trend strategy: those gates were tuned on 1m/5m trades and were not
+        part of the trend strategy's validation."""
+        if skip_overlays:
+            sentiment_adj, funding_adj, funding_reading = 1.0, 1.0, None
+        else:
+            sentiment_adj = await self._fetch_and_apply_sentiment(es)
+            if sentiment_adj is None:
+                return
+            funding_adj, funding_reading = await self._fetch_and_apply_funding(es)
+            if funding_adj is None:
+                return
         adjusted_confidence = min(es.final_confidence * sentiment_adj * funding_adj, 1.0)
 
         es = await self._prepare_entry_signal(es)
@@ -707,9 +741,10 @@ class TradingEngine:
         ml_features = self._build_entry_features(
             es, adjusted_confidence, funding_reading, portfolio_value, best_kelly, len(self.active_positions)
         )
-        adjusted_confidence = self._apply_ml_entry_filter(ml_features, es, adjusted_confidence, forced_quantity)
-        if adjusted_confidence is None:
-            return
+        if not skip_overlays:
+            adjusted_confidence = self._apply_ml_entry_filter(ml_features, es, adjusted_confidence, forced_quantity)
+            if adjusted_confidence is None:
+                return
 
         sizing = self._size_entry(es, adjusted_confidence, forced_quantity, best_kelly, portfolio_value)
         if sizing is None:
@@ -756,6 +791,8 @@ class TradingEngine:
             "regime": es.regime.value})
 
     def _update_trailing_stop(self, position: ActivePosition, current_price: float):
+        if position.strategy in POSITION_STRATEGY_NAMES:
+            return  # managed by their own strategy in _run_trend_cycle
         activation = self._trailing_activation
         trail_pct = self._trailing_percent
         if position.side == "BUY":
@@ -1101,6 +1138,68 @@ class TradingEngine:
         self.current_regimes[btc_sym] = regime_analysis.regime.value
         return [btc_signal, eth_signal]
 
+    async def _run_trend_cycle(self):
+        """Runs the higher-timeframe position strategies (4h Trend Following,
+        daily BTC Trend): manages their open positions (trail / trend exit) and
+        opens new ones. Closed candles only, so decisions change at most once per
+        candle of the strategy's timeframe."""
+        stop_updates: list[tuple[int, float]] = []
+        for key, label in POSITION_STRATEGIES.items():
+            strategy = self._strategy_registry.get(key)
+            if key not in self.active_strategy_names or strategy is None or not strategy.enabled:
+                continue
+            await self._run_position_strategy(strategy, label, stop_updates)
+        if stop_updates:
+            await self._persist_stop_updates(stop_updates)
+
+    async def _run_position_strategy(self, strategy, label: str,
+                                     stop_updates: list[tuple[int, float]]):
+        allowed = getattr(strategy, "symbols", None)
+        candidates = [s for s in self.active_symbols if allowed is None or s in allowed]
+        symbols = list(dict.fromkeys(
+            candidates + [s for s, p in self.active_positions.items() if p.strategy == label]))
+        frames = await asyncio.gather(
+            *[self._fetch_ohlcv(sym, strategy.timeframe) for sym in symbols], return_exceptions=True)
+        for symbol, raw in zip(symbols, frames):
+            if raw is None or isinstance(raw, Exception):
+                continue
+            df = strategy.drop_unclosed_candle(raw, strategy.timeframe_seconds)
+            position = self.active_positions.get(symbol)
+            if position is not None and position.strategy == label:
+                await self._manage_trend_position(strategy, position, df, stop_updates)
+            elif position is None and symbol in self.active_symbols:
+                await self._open_trend_position(strategy, symbol, df)
+
+    async def _manage_trend_position(self, strategy, position: ActivePosition, df: pd.DataFrame,
+                                     stop_updates: list[tuple[int, float]]):
+        new_stop, exit_now = strategy.manage_position(
+            df, position.entry_price, position.opened_at, position.stop_loss)
+        if new_stop > position.stop_loss:
+            position.stop_loss = new_stop
+            position.trailing_stop_activated = new_stop > position.initial_stop_loss
+            if position.trade_id:
+                stop_updates.append((position.trade_id, new_stop))
+        if exit_now:
+            price = self.market_prices.get(position.symbol, position.current_price)
+            await self._close_position(position.symbol, price, "trend_exit")
+
+    async def _open_trend_position(self, strategy, symbol: str, df: pd.DataFrame):
+        signal = strategy.compute_signal(symbol, df)
+        if signal is None:
+            return
+        regime_analysis = self.regime_detector.analyze(df)
+        self.total_signals_today += 1
+        logger.info("%s signal BUY %s @ %.6f stop=%.6f (%s)",
+                    strategy.name, symbol, signal.price, signal.suggested_stop_loss, strategy.timeframe)
+        await self._execute_ensemble_signal(EnsembleSignal(
+            symbol=symbol, direction="BUY", composite_confidence=signal.strength,
+            agreeing_strategies=[strategy.name], disagreeing_strategies=[],
+            weighted_entry_price=signal.price,
+            suggested_stop_loss=signal.suggested_stop_loss,
+            suggested_take_profit=signal.suggested_take_profit,
+            regime=regime_analysis.regime, regime_boost=1.0, raw_signals=[signal],
+        ), skip_overlays=True)
+
     def _compute_portfolio_value(self) -> float:
         position_value = 0.0
         for pos in self.active_positions.values():
@@ -1237,6 +1336,8 @@ class TradingEngine:
                 if pairs_legs:
                     await self._execute_pairs_trade(pairs_legs)
 
+                await self._run_trend_cycle()
+
                 # In standard mode, also check exits in this loop (HFT has dedicated loop)
                 if not self.hft_mode:
                     await self._check_exit_conditions()
@@ -1295,6 +1396,11 @@ class TradingEngine:
                         quantity=_t.quantity, stop_loss=_t.stop_loss_price,
                         take_profit=_t.take_profit_price,
                     )
+                    # Keep the real entry time: the trend trail measures the
+                    # highest close since entry, which a restart must not reset
+                    if _t.opened_at is not None:
+                        _pos.opened_at = (_t.opened_at if _t.opened_at.tzinfo
+                                          else _t.opened_at.replace(tzinfo=timezone.utc))
                     self.active_positions[_t.symbol] = _pos
             if self.active_positions:
                 logger.info("Reloaded %d open position(s) from previous session", len(self.active_positions))

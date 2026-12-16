@@ -175,7 +175,8 @@ class RiskManager:
         open_positions_count: int,
         open_symbols: list[str],
         symbol: str,
-        side: str
+        side: str,
+        use_correlation_guard: bool = True,
     ) -> Optional[PositionSizeResult]:
         """Runs the basic gate checks before doing heavy sizing math."""
         # 1. Signal confidence gate
@@ -200,7 +201,7 @@ class RiskManager:
             )
 
         # 4. Correlation guard (only for BUY — shorts can hedge)
-        if side == "BUY" and self._is_correlated_conflict(symbol, open_symbols):
+        if use_correlation_guard and side == "BUY" and self._is_correlated_conflict(symbol, open_symbols):
             return PositionSizeResult(
                 allowed=False, quantity=0.0, position_value=0.0, risk_amount=0.0,
                 rejection_reason=f"Correlated position already open; diversification guard triggered for {symbol}",
@@ -238,6 +239,23 @@ class RiskManager:
                 )
         return None
 
+    @staticmethod
+    def _allocation_size(portfolio_value: float, entry_price: float, price_risk_per_unit: float,
+                         allocation_fraction: float, symbol: str) -> PositionSizeResult:
+        position_value = portfolio_value * max(0.0, min(allocation_fraction, 1.0))
+        if position_value < 5.0:
+            return PositionSizeResult(
+                allowed=False, quantity=0.0, position_value=0.0, risk_amount=0.0,
+                rejection_reason=f"Allocation value ${position_value:.2f} below exchange minimum notional",
+            )
+        quantity = position_value / entry_price
+        logger.info("Allocation sizing %s: %.0f%% of portfolio = $%.2f",
+                    symbol, allocation_fraction * 100, position_value)
+        return PositionSizeResult(
+            allowed=True, quantity=round(quantity, 6), position_value=round(position_value, 2),
+            risk_amount=round(quantity * price_risk_per_unit, 2),
+        )
+
     def calculate_position_size(
         self,
         portfolio_value: float,
@@ -250,10 +268,24 @@ class RiskManager:
         side: str = "BUY",
         kelly_fraction: float = 0.02,
         take_profit_price: Optional[float] = None,
+        trend_sizing: bool = False,
+        allocation_fraction: Optional[float] = None,
     ) -> PositionSizeResult:
+        """trend_sizing=True (4h Trend Following) skips two layers that were
+        measured to hurt it on 2022–2026 history:
+        - volatility scaling: risk/stop-distance sizing already normalises for
+          volatility; scaling again shrank 6–12% ATR stops to ~5% positions
+          (+13% vs +35% over 5 years at equal drawdown);
+        - correlation guard: trend following relies on holding several coins
+          that trend together; the per-trade risk cap still bounds each loss.
+
+        allocation_fraction (BTC Trend) sizes the position as a fixed fraction of
+        portfolio value instead of a per-trade risk bet. The gate checks (circuit
+        breaker, max positions, duplicate symbol) still apply."""
 
         basic_rejection = self._check_basic_rejections(
-            portfolio_value, signal_confidence, open_positions_count, open_symbols, symbol, side
+            portfolio_value, signal_confidence, open_positions_count, open_symbols, symbol, side,
+            use_correlation_guard=not trend_sizing,
         )
         if basic_rejection:
             return basic_rejection
@@ -269,6 +301,10 @@ class RiskManager:
         if rr_rejection:
             return rr_rejection
 
+        if allocation_fraction is not None:
+            return self._allocation_size(portfolio_value, entry_price, price_risk_per_unit,
+                                         allocation_fraction, symbol)
+
         # 6. Kelly criterion base sizing
         # Use the Kelly fraction from strategy performance tracker (half-Kelly).
         # Fallback to max_portfolio_risk_percent / 100 if Kelly not yet calibrated.
@@ -278,7 +314,7 @@ class RiskManager:
         anti_martingale_scale = self._compute_anti_martingale_scale(portfolio_value)
 
         # 8. Volatility targeting: adjust for current ATR vs target
-        vol_scale = self._compute_volatility_scale(entry_price, stop_loss_price)
+        vol_scale = 1.0 if trend_sizing else self._compute_volatility_scale(entry_price, stop_loss_price)
 
         # 9. Signal confidence scaling: stronger consensus = use more of allowed risk
         confidence_scale = 0.5 + (signal_confidence * 0.5)
