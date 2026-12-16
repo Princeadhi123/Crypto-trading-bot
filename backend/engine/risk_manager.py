@@ -41,7 +41,7 @@ class RiskManager:
     """
     Institutional-grade multi-layer risk engine:
 
-    1. Signal confidence gate — minimum ensemble confidence
+    1. Signal confidence gate — minimum strategy confidence
     2. Correlation guard — no two highly correlated assets long simultaneously
     3. Drawdown circuit breaker — halts all trading above max drawdown
     4. Anti-martingale scaling — position size reduces proportionally to drawdown
@@ -183,7 +183,7 @@ class RiskManager:
         if signal_confidence < self.min_signal_confidence:
             return PositionSizeResult(
                 allowed=False, quantity=0.0, position_value=0.0, risk_amount=0.0,
-                rejection_reason=f"Ensemble confidence {signal_confidence:.3f} below minimum {self.min_signal_confidence:.2f}",
+                rejection_reason=f"Signal confidence {signal_confidence:.3f} below minimum {self.min_signal_confidence:.2f}",
             )
 
         # 2. Max concurrent positions
