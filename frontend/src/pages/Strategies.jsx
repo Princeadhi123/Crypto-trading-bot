@@ -1,16 +1,8 @@
 import React, { useState, useEffect } from 'react'
-import { TrendingUp, BarChart2, Activity, ToggleLeft, ToggleRight, Cpu, Radio } from 'lucide-react'
+import { TrendingUp, BarChart2, Activity, ToggleLeft, ToggleRight, Cpu } from 'lucide-react'
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts'
 import { botApi } from '../api'
 import { PageHeader, EmptyState, SkeletonCard } from '../components/ui'
-
-const REGIME_LABELS = {
-  trending_up: { label: 'Trending Up', color: '#4ade80', bg: 'rgba(74,222,128,0.1)', border: 'rgba(74,222,128,0.25)' },
-  trending_down: { label: 'Trending Down', color: '#f87171', bg: 'rgba(248,113,113,0.1)', border: 'rgba(248,113,113,0.25)' },
-  ranging: { label: 'Ranging', color: '#60a5fa', bg: 'rgba(96,165,250,0.1)', border: 'rgba(96,165,250,0.25)' },
-  high_volatility: { label: 'High Volatility', color: '#f59e0b', bg: 'rgba(245,158,11,0.1)', border: 'rgba(245,158,11,0.25)' },
-  low_volatility: { label: 'Low Volatility', color: '#a78bfa', bg: 'rgba(167,139,250,0.1)', border: 'rgba(167,139,250,0.25)' },
-}
 
 const strategyDescriptions = {
   btc_trend: {
@@ -34,22 +26,19 @@ export default function Strategies({ wsEvents }) {
   const [strategies, setStrategies] = useState([])
   const [performance, setPerformance] = useState([])
   const [livePerf, setLivePerf] = useState([])
-  const [regimeInfo, setRegimeInfo] = useState(null)
   const [loading, setLoading] = useState(true)
   const [hasLoadedOnce, setHasLoadedOnce] = useState(false)
 
   const fetchData = async () => {
     try {
-      const [strategiesRes, perfRes, livePerfRes, regimeRes] = await Promise.all([
+      const [strategiesRes, perfRes, livePerfRes] = await Promise.all([
         botApi.getStrategies(),
         botApi.getStrategyPerformance(),
         botApi.getLivePerformance(),
-        botApi.getRegimeInfo(),
       ])
       setStrategies(strategiesRes.data)
       setPerformance(perfRes.data)
       setLivePerf(livePerfRes.data)
-      setRegimeInfo(regimeRes.data)
     } catch (e) {
       console.error(e)
     } finally {
@@ -194,30 +183,6 @@ export default function Strategies({ wsEvents }) {
       {performance.length === 0 && (
         <div className="card">
           <EmptyState icon={BarChart2} title="No performance data yet" description="Start the bot and let it trade to see strategy analytics" />
-        </div>
-      )}
-
-      {regimeInfo && (
-        <div className="card space-y-4">
-          <h2 className="text-[13px] font-semibold flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
-            <Radio size={14} style={{ color: '#3b82f6' }} /> Live Market Regimes
-          </h2>
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-            {Object.entries(regimeInfo.current_regimes || {}).map(([symbol, regime]) => {
-              const r = REGIME_LABELS[regime] || { label: regime, color: '#94a3b8', bg: 'rgba(148,163,184,0.1)', border: 'rgba(148,163,184,0.25)' }
-              return (
-                <div key={symbol} className="rounded-lg p-3 border" style={{ backgroundColor: '#1a2540', borderColor: r.border }}>
-                  <div className="text-xs font-semibold text-slate-300 mb-1">{symbol.replace('/USDT', '')}</div>
-                  <div className="text-xs font-bold px-2 py-0.5 rounded-full inline-block" style={{ color: r.color, backgroundColor: r.bg }}>
-                    {r.label}
-                  </div>
-                </div>
-              )
-            })}
-            {Object.keys(regimeInfo.current_regimes || {}).length === 0 && (
-              <p className="text-xs text-slate-500 col-span-4">Regime data available after bot starts trading.</p>
-            )}
-          </div>
         </div>
       )}
 

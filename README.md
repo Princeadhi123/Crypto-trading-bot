@@ -9,9 +9,7 @@ A full end-to-end automated cryptocurrency trading bot with a modern React dashb
 ## Features
 
 - **One strategy: BTC+ETH Trend** (daily). The earlier RSI, MACD, Bollinger, EMA Scalping, Pairs and 4h Trend Following strategies, HFT mode and the ML filter were removed because they lost money or made far less (see the Dec 17, 2026 sessions below)
-- **Market Regime Detection**: ADX + ATR-based classifier shown on the Strategies page (Trending / Ranging / High-Vol / Low-Vol)
 - **TWAP Execution**: Splits large orders into time-sliced tranches to minimize market impact
-- **VaR / CVaR Risk Reporting**: Historical simulation Value at Risk (95% & 99%), Expected Shortfall, Sharpe & Sortino ratios
 - **Strategy Performance Tracker**: Rolling Sharpe and Kelly fraction per strategy
 - **Automatic Trade Execution**: Closed-candle signal → Risk Check → TWAP Execute → Trailing/trend exit → Close
 - **Backtester**: Runs the same strategy code over up to 8 years of Binance candles, with fees and slippage
@@ -20,7 +18,6 @@ A full end-to-end automated cryptocurrency trading bot with a modern React dashb
 - **Real-time Dashboard**: Live prices, open positions, P&L charts via WebSocket
 - **100+ Exchange Support**: Binance, Coinbase, Kraken, OKX, Bybit and more (via CCXT)
 - **Trade History**: Full paginated log with filtering
-- **Analytics Page**: Per-strategy win rate, P&L, rolling Sharpe, Kelly fraction, dynamic weights
 - **JWT Authentication**: Username/password login with signed Bearer tokens for API and WebSocket access
 - **Field Encryption**: Optional Fernet encryption for sensitive SQLite fields such as `notes` and `signal_features`
 - **HTTPS Support**: Optional direct Uvicorn TLS for local testing and Nginx reverse proxy support for Linux deployment
@@ -37,9 +34,7 @@ A full end-to-end automated cryptocurrency trading bot with a modern React dashb
 │   │   ├── risk_manager.py         # Position sizing & risk rules
 │   │   ├── entry_signal.py         # Entry signal passed from a strategy to execution
 │   │   ├── backtester.py           # Historical simulation using the live strategy code
-│   │   ├── regime_detector.py      # ADX/ATR market regime classifier
 │   │   ├── twap_executor.py        # TWAP order execution algorithm
-│   │   ├── var_calculator.py       # VaR / CVaR / Sharpe / Sortino
 │   │   ├── strategy_performance_tracker.py  # Rolling Sharpe + Kelly per strategy
 │   │   └── strategies/
 │   │       ├── base_strategy.py
@@ -53,7 +48,7 @@ A full end-to-end automated cryptocurrency trading bot with a modern React dashb
 │   └── .env.example                # Copy to .env and configure
 ├── frontend/                       # React + TailwindCSS dashboard
 │   ├── src/
-│   │   ├── pages/                  # Login, Dashboard, Strategies, Portfolio, Trades, Analytics, Backtest, Settings
+│   │   ├── pages/                  # Login, Dashboard, Strategies, Portfolio, Trades, Backtest, Settings
 │   │   └── hooks/                  # WebSocket hook
 │   └── package.json
 ├── generate-password-hash.py       # Generate bcrypt hashes for admin password
@@ -271,16 +266,6 @@ The strategy is long-only and trades on **closed** daily candles only.
 
 - **BTC+ETH Trend** holds each coin while its daily close is above its 50, 100 and 200-day SMAs, and USDT otherwise. Each coin gets half of `BTC_TREND_ALLOCATION` (47.5% of the portfolio), capped at the free cash; the per-trade risk setting is not used. Remove ETH/USDT from the symbol list (or set `BTC_TREND_SYMBOLS=BTC/USDT`) and BTC gets the full 95%.
 
-### Market Regime Detection
-The `MarketRegimeDetector` classifies conditions using ADX and ATR volatility percentile. It is shown on the Strategies page for context and does not change what the strategies trade.
-
-| Regime | Condition |
-|---|---|
-| Trending Up/Down | ADX ≥ 25 |
-| Ranging | ADX < 25, normal vol |
-| High Volatility | ATR percentile ≥ 80 |
-| Low Volatility | ATR percentile ≤ 20 |
-
 ---
 
 ## Risk Management
@@ -297,6 +282,15 @@ The bot enforces multiple layers of protection:
 ---
 
 ## Recent Bug Fixes & Improvements
+
+### Session: Dec 17, 2026 — Unused features removed
+
+Removed features that never influenced a trade:
+- Market regime detection (`regime_detector.py`): computed but unused, and the "Live Market
+  Regimes" panel was never filled. Also removed from backtest reports.
+- VaR / CVaR / Sharpe / Sortino reporting (`var_calculator.py`) and the Analytics page: display
+  only, and it showed placeholder numbers until 5 trades had closed. Backtest reports still
+  include Sharpe, Sortino and max drawdown, calculated by the backtester itself.
 
 ### Session: Dec 17, 2026 — Trend Following (4h) removed
 
@@ -498,8 +492,6 @@ average losses 4x larger than average wins (avg stop-loss -$13.74 vs avg take-pr
 | GET | `/api/analytics/pnl-chart` | Cumulative P&L chart data |
 | GET | `/api/analytics/strategy-performance` | Per-strategy win rate & P&L |
 | GET | `/api/analytics/live-performance` | Rolling Sharpe, Kelly, dynamic weights |
-| GET | `/api/analytics/regime` | Current market regime per symbol |
-| GET | `/api/analytics/var` | VaR 95/99, CVaR, Sharpe, Sortino |
 | POST | `/api/backtest/run` | Start a backtest (`solo` or `compare`) |
 | GET | `/api/backtest/jobs` | List backtest jobs |
 | GET | `/api/backtest/jobs/{id}` | Backtest job detail and results |

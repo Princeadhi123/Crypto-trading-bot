@@ -360,22 +360,10 @@ async def get_pnl_chart_data(
     return chart_data
 
 
-@router.get("/analytics/var")
-async def get_var_report():
-    """Value at Risk (VaR 95%/99%), CVaR, Sharpe, and Sortino ratio — institutional portfolio risk metrics."""
-    return trading_engine.get_var_report()
-
-
 @router.get("/analytics/live-performance")
 async def get_live_performance():
     """Rolling Sharpe ratio, Kelly fraction, and dynamic weight per strategy — live from the engine."""
     return trading_engine.get_performance_summary()
-
-
-@router.get("/analytics/regime")
-async def get_regime_info():
-    """Current market regime per symbol and strategy allocation weights."""
-    return trading_engine.get_regime_info()
 
 
 @router.get("/analytics/strategy-performance")

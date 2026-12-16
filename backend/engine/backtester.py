@@ -11,7 +11,7 @@ Modes: "solo" runs the selected strategies together in one portfolio;
 "compare" runs each selected strategy on its own (plus combined if several).
 
 Outputs: equity curve, trade list, and a metrics report
-(Sharpe, Sortino, max drawdown, profit factor, regime breakdown).
+(Sharpe, Sortino, max drawdown, profit factor, per-strategy breakdown).
 """
 import asyncio
 import logging
@@ -26,7 +26,6 @@ from typing import Any, Optional
 
 import pandas as pd
 
-from engine.regime_detector import MarketRegimeDetector
 from engine.risk_manager import RiskManager
 from engine.strategy_performance_tracker import StrategyPerformanceTracker
 
@@ -60,7 +59,6 @@ class SimPosition:
     take_profit: float
     entry_index: int
     strategy: str
-    regime: str
     initial_stop: float = 0.0
 
     def __post_init__(self):
@@ -73,7 +71,6 @@ class Backtester:
 
     def __init__(self, strategy_registry: dict):
         self._registry = strategy_registry
-        self.regime_detector = MarketRegimeDetector()
 
     # ── Data ────────────────────────────────────────────────────────────
     @staticmethod
@@ -159,16 +156,6 @@ class Backtester:
             for key, value in sorted(per_strategy.items(), key=lambda item: -item[1]["pnl"])
         ]
 
-    @staticmethod
-    def _regime_breakdown(trades: list[dict]) -> list[dict]:
-        per_regime = Backtester._trade_breakdown(trades, "regime", False)
-        return [
-            {"regime": key, "trades": value["trades"],
-             "win_rate": round(value["wins"] / value["trades"] * 100, 1),
-             "total_pnl": round(value["pnl"], 2)}
-            for key, value in per_regime.items()
-        ]
-
     def _build_report(self, config: BacktestConfig, trades: list[dict],
                       equity_curve: list[dict], strategy_names: list[str]) -> dict:
         final_equity = equity_curve[-1]["equity"] if equity_curve else config.initial_balance
@@ -189,9 +176,6 @@ class Backtester:
 
         # Per-strategy breakdown
         strategy_breakdown = self._strategy_breakdown(trades)
-
-        # Regime breakdown
-        regime_breakdown = self._regime_breakdown(trades)
 
         total_fees = sum(t["fees"] for t in trades)
         # Thin the equity curve for the frontend chart (max ~500 points)
@@ -222,7 +206,6 @@ class Backtester:
                 "avg_hold_candles": round(sum(t["held_candles"] for t in trades) / len(trades), 1) if trades else 0,
             },
             "strategy_breakdown": strategy_breakdown,
-            "regime_breakdown": regime_breakdown,
             "equity_curve": thin_curve,
             "trades": trades[-200:],  # last 200 for UI
         }
@@ -277,7 +260,6 @@ class _BacktestRuntime:
         self.performance_tracker.record_trade_outcome(position.strategy, round(pnl_percent, 4))
         self.trades.append({
             "symbol": sym, "side": position.side, "strategy": position.strategy,
-            "regime": position.regime,
             "entry_price": round(position.entry_price, 8), "exit_price": round(exit_fill, 8),
             "quantity": round(position.quantity, 8), "pnl": round(pnl, 4),
             "fees": round(fees, 4), "exit_reason": reason,
@@ -300,7 +282,7 @@ class _BacktestRuntime:
         )
 
     def try_open(self, sym: str, entry: float, stop: float, tp: float, confidence: float,
-                 label: str, regime: str, i: int) -> Optional[SimPosition]:
+                 label: str, i: int) -> Optional[SimPosition]:
         if sym in self.open_positions or len(self.open_positions) >= self.config.max_positions:
             return None
         entry_fill = entry * (1 + self.slip)
@@ -318,7 +300,7 @@ class _BacktestRuntime:
                 sizing.position_value = affordable
         position = SimPosition(
             symbol=sym, side="BUY", entry_price=entry_fill, quantity=sizing.quantity,
-            stop_loss=stop, take_profit=tp, entry_index=i, strategy=label, regime=regime,
+            stop_loss=stop, take_profit=tp, entry_index=i, strategy=label,
         )
         self.open_positions[sym] = position
         return position
@@ -360,9 +342,8 @@ class _BacktestRuntime:
                 sig = strat.compute_signal(sym, window)
                 if sig is None:
                     continue
-                regime_value = self.backtester.regime_detector.analyze(window).regime.value
                 self.try_open(sym, sig.price, sig.suggested_stop_loss, sig.suggested_take_profit,
-                              sig.strength, label, regime_value, i)
+                              sig.strength, label, i)
 
     def record_step(self, step: int, i: int):
         self.equity_curve.append({

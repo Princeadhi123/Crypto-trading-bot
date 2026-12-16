@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react'
 import {
-  FlaskConical, Play, Trophy, TrendingUp, TrendingDown,
+  FlaskConical, Play, Trophy, TrendingUp,
   Loader2, CheckCircle2, XCircle, Zap, BarChart2, ArrowRight
 } from 'lucide-react'
 import {
@@ -289,7 +289,7 @@ export default function Backtest() {
             </ResponsiveContainer>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4">
             {/* Per-strategy PnL */}
             <div className="rounded-xl p-4" style={card}>
               <div className="flex items-center gap-2 mb-3">
@@ -319,31 +319,6 @@ export default function Backtest() {
               </div>
             </div>
 
-            {/* Regime breakdown */}
-            <div className="rounded-xl p-4" style={card}>
-              <div className="flex items-center gap-2 mb-3">
-                <TrendingDown size={15} color="#f59e0b" />
-                <span className="text-[13px] font-semibold" style={{ color: 'var(--text-primary)' }}>Performance by Market Regime</span>
-              </div>
-              <div className="space-y-2">
-                {activeReport.regime_breakdown.map(r => (
-                  <div key={r.regime} className="flex items-center justify-between p-2 rounded-lg"
-                    style={{ backgroundColor: 'var(--bg-base)' }}>
-                    <span className="text-[12px] capitalize text-slate-300">{r.regime.replace('_', ' ')}</span>
-                    <div className="flex gap-4 text-[11px]">
-                      <span className="text-slate-500">{r.trades} trades</span>
-                      <span className="text-slate-500">{r.win_rate}% WR</span>
-                      <span className="font-semibold" style={{ color: r.total_pnl >= 0 ? '#4ade80' : '#f87171' }}>
-                        ${r.total_pnl}
-                      </span>
-                    </div>
-                  </div>
-                ))}
-                {!activeReport.regime_breakdown.length && (
-                  <div className="text-[12px] text-slate-500">No trades generated</div>
-                )}
-              </div>
-            </div>
           </div>
 
           {/* Trade log */}
@@ -355,7 +330,7 @@ export default function Backtest() {
               <table className="w-full text-[11px]">
                 <thead className="sticky top-0" style={{ backgroundColor: 'var(--bg-surface)' }}>
                   <tr className="text-slate-500 text-left">
-                    {['Symbol', 'Side', 'Strategy', 'Regime', 'Entry', 'Exit', 'PnL', 'Reason', 'Opened'].map(h => (
+                    {['Symbol', 'Side', 'Strategy', 'Entry', 'Exit', 'PnL', 'Reason', 'Opened'].map(h => (
                       <th key={h} className="py-1.5 pr-3 font-medium">{h}</th>
                     ))}
                   </tr>
@@ -366,7 +341,6 @@ export default function Backtest() {
                       <td className="py-1.5 pr-3">{t.symbol}</td>
                       <td className="py-1.5 pr-3" style={{ color: t.side === 'BUY' ? '#4ade80' : '#f87171' }}>{t.side}</td>
                       <td className="py-1.5 pr-3 text-slate-400">{t.strategy}</td>
-                      <td className="py-1.5 pr-3 text-slate-500 capitalize">{t.regime?.replace('_', ' ')}</td>
                       <td className="py-1.5 pr-3">{t.entry_price}</td>
                       <td className="py-1.5 pr-3">{t.exit_price}</td>
                       <td className="py-1.5 pr-3 font-semibold" style={{ color: t.pnl >= 0 ? '#4ade80' : '#f87171' }}>

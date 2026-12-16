@@ -10,10 +10,8 @@ from sqlalchemy import update, select
 
 from models.database import TradeRecord, AsyncSessionLocal, BotSettings
 from engine.risk_manager import RiskManager
-from engine.regime_detector import MarketRegimeDetector
 from engine.entry_signal import EntrySignal
 from engine.strategy_performance_tracker import StrategyPerformanceTracker
-from engine.var_calculator import VaRCalculator
 from engine.twap_executor import TwapExecutor
 from engine.strategies.btc_trend_strategy import BtcTrendStrategy
 
@@ -78,12 +76,9 @@ class TradingEngine:
         self.paper_balance = 10000.0
         self.active_positions: dict[str, ActivePosition] = {}
         self.risk_manager = RiskManager()
-        self.regime_detector = MarketRegimeDetector()
         self.performance_tracker = StrategyPerformanceTracker(rolling_window=30)
-        self.var_calculator = VaRCalculator(rolling_window_days=252)
         self.twap_executor = TwapExecutor(default_slices=5, default_interval_seconds=10.0)
         self.exchange: Optional[ccxt.Exchange] = None
-        self.last_var_report: Optional[dict] = None
         self.active_symbols: list[str] = [BTC_USDT]
         self.active_strategy_names: list[str] = ["btc_trend"]
         self.total_realized_pnl = 0.0
@@ -96,7 +91,6 @@ class TradingEngine:
         self._cached_live_balance: float = 0.0
         self.recent_signals: list[dict] = []
         self.market_prices: dict[str, float] = {}
-        self.current_regimes: dict[str, str] = {}
         self._main_loop_task: Optional[asyncio.Task] = None
         self._broadcast_callback = None
         # Public (keyless) exchange client for market data — lets paper trading run
@@ -155,24 +149,6 @@ class TradingEngine:
         except Exception:
             logger.exception("Exchange init failed")
             return False
-
-    def get_var_report(self) -> dict:
-        if self.last_var_report and not self.active_positions:
-            return self.last_var_report
-        portfolio_value = self._compute_portfolio_value()
-        report = self.var_calculator.compute(portfolio_value)
-        return {
-            "var_95": report.var_95,
-            "var_99": report.var_99,
-            "cvar_95": report.cvar_95,
-            "cvar_99": report.cvar_99,
-            "daily_volatility": report.daily_volatility,
-            "annualized_volatility": report.annualized_volatility,
-            "sharpe_ratio": report.sharpe_ratio,
-            "sortino_ratio": report.sortino_ratio,
-            "max_observed_loss": report.max_observed_loss,
-            "observations": report.observations,
-        }
 
     def _get_data_exchange(self) -> Optional[ccxt.Exchange]:
         """Returns an exchange usable for market data. Prefers the authenticated
@@ -257,7 +233,6 @@ class TradingEngine:
                     weighted_entry_price=live_px,
                     suggested_stop_loss=round(es.suggested_stop_loss * scale, 8),
                     suggested_take_profit=round(es.suggested_take_profit * scale, 8),
-                    regime=es.regime, regime_boost=es.regime_boost,
                     raw_signals=es.raw_signals,
                 )
         return es
@@ -381,7 +356,6 @@ class TradingEngine:
             weighted_entry_price=actual_price,
             suggested_stop_loss=es.suggested_stop_loss,
             suggested_take_profit=es.suggested_take_profit,
-            regime=es.regime, regime_boost=es.regime_boost,
             raw_signals=es.raw_signals,
         )
         return fill_quantity, actual_price, updated_es
@@ -416,7 +390,7 @@ class TradingEngine:
                     entry_price=es.weighted_entry_price, quantity=fill_quantity,
                     stop_loss_price=es.suggested_stop_loss, take_profit_price=es.suggested_take_profit,
                     status="open", is_paper_trade=self.paper_trading,
-                    notes=f"conf={es.final_confidence:.3f} regime={es.regime.value}",
+                    notes=f"conf={es.final_confidence:.3f}",
                     signal_features=json.dumps({"signal_details": [s.details for s in es.raw_signals]}),
                 )
                 session.add(trade)
@@ -428,12 +402,11 @@ class TradingEngine:
         self.recent_signals.insert(0, {"symbol": es.symbol, "strategy": label,
             "signal_type": es.direction, "strength": es.final_confidence,
             "price": es.weighted_entry_price, "timestamp": es.timestamp.isoformat(),
-            "details": {"regime": es.regime.value, "strategy": label}})
+            "details": {"strategy": label}})
         self.recent_signals = self.recent_signals[:50]
         await self._broadcast("new_trade", {"symbol": es.symbol, "side": es.direction,
             "strategy": label, "entry_price": es.weighted_entry_price,
-            "quantity": sizing.quantity, "confidence": es.final_confidence,
-            "regime": es.regime.value})
+            "quantity": sizing.quantity, "confidence": es.final_confidence})
 
     def _get_long_exit_decision(self, position: ActivePosition, current_price: float) -> tuple[bool, str]:
         if current_price <= position.stop_loss:
@@ -590,21 +563,6 @@ class TradingEngine:
 
     def _update_close_metrics(self, position: ActivePosition, pnl: float, pnl_percent: float):
         self.total_realized_pnl += pnl
-        portfolio_value = self._compute_portfolio_value()
-        self.var_calculator.record_trade_pnl(pnl_dollar=pnl, portfolio_value=portfolio_value)
-        var_report = self.var_calculator.compute(portfolio_value)
-        self.last_var_report = {
-            "var_95": var_report.var_95,
-            "var_99": var_report.var_99,
-            "cvar_95": var_report.cvar_95,
-            "cvar_99": var_report.cvar_99,
-            "daily_volatility": var_report.daily_volatility,
-            "annualized_volatility": var_report.annualized_volatility,
-            "sharpe_ratio": var_report.sharpe_ratio,
-            "sortino_ratio": var_report.sortino_ratio,
-            "max_observed_loss": var_report.max_observed_loss,
-            "observations": var_report.observations,
-        }
         for strategy_name in position.strategy.split(" + "):
             self.performance_tracker.record_trade_outcome(
                 strategy_name=strategy_name.strip(), pnl_percent=round(pnl_percent, 4))
@@ -711,7 +669,6 @@ class TradingEngine:
         signal = strategy.compute_signal(symbol, df)
         if signal is None:
             return
-        regime_analysis = self.regime_detector.analyze(df)
         self.total_signals_today += 1
         logger.info("%s signal BUY %s @ %.6f stop=%.6f (%s)",
                     strategy.name, symbol, signal.price, signal.suggested_stop_loss, strategy.timeframe)
@@ -721,7 +678,7 @@ class TradingEngine:
             weighted_entry_price=signal.price,
             suggested_stop_loss=signal.suggested_stop_loss,
             suggested_take_profit=signal.suggested_take_profit,
-            regime=regime_analysis.regime, regime_boost=1.0, raw_signals=[signal],
+            raw_signals=[signal],
         ))
 
     def _compute_portfolio_value(self) -> float:
@@ -755,7 +712,6 @@ class TradingEngine:
             "available_balance": self.paper_balance,
             "unrealized_pnl": sum(p.unrealized_pnl for p in self.active_positions.values()),
             "active_positions_count": len(self.active_positions),
-            "regimes": self.current_regimes,
         })
 
     async def _maybe_refresh_live_balance(self):
@@ -788,7 +744,6 @@ class TradingEngine:
         self.total_signals_today = 0
         self.total_trades_today = 0
         self.total_realized_pnl = 0.0
-        self.current_regimes.clear()
         self.paper_trading = settings.get("paper_trading_enabled", True)
         self.paper_balance = settings.get("paper_balance", 10000.0)
         # Bug #5: restore all-time realized PnL from DB so dashboard doesn't wipe on restart
@@ -1035,12 +990,6 @@ class TradingEngine:
 
     def get_performance_summary(self) -> list[dict]:
         return self.performance_tracker.get_summary()
-
-    def get_regime_info(self) -> dict:
-        return {
-            "current_regimes": self.current_regimes,
-            "strategy_weights": self.performance_tracker.get_all_dynamic_weights(),
-        }
 
     def get_active_positions(self) -> list[dict]:
         result = []

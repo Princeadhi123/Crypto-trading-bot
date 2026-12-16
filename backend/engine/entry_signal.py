@@ -2,7 +2,6 @@ from dataclasses import dataclass, field
 from datetime import datetime
 
 from engine.strategies.base_strategy import TradingSignal
-from engine.regime_detector import MarketRegime
 
 
 @dataclass
@@ -17,11 +16,9 @@ class EntrySignal:
     weighted_entry_price: float
     suggested_stop_loss: float
     suggested_take_profit: float
-    regime: MarketRegime
-    regime_boost: float = 1.0
     timestamp: datetime = field(default_factory=datetime.utcnow)
     raw_signals: list[TradingSignal] = field(default_factory=list)
 
     @property
     def final_confidence(self) -> float:
-        return min(self.composite_confidence * self.regime_boost, 1.0)
+        return min(self.composite_confidence, 1.0)
