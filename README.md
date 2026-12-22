@@ -173,6 +173,8 @@ python -m research.evaluate    # compare all strategies
 python -m research.export_site # refresh the results page in docs/
 ```
 
+The interactive page is served from the `gh-pages` branch. After committing changes in `docs/`, publish them with `git subtree push --prefix docs origin gh-pages`.
+
 Training the Encoder Filter also needs PyTorch. See the [research README](backend/research/README.md).
 
 ## Project structure
