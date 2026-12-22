@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from 'react'
+import React, { useState, useCallback, useEffect } from 'react'
 import { BrowserRouter, Routes, Route, NavLink } from 'react-router-dom'
 import {
   LayoutDashboard, TrendingUp, Briefcase, History,
@@ -12,6 +12,7 @@ import Trades from './pages/Trades'
 import SettingsPage from './pages/SettingsPage'
 import Backtest from './pages/Backtest'
 import LoginPage from './pages/LoginPage'
+import { botApi } from './api'
 import { clearAuthToken, isAuthenticated } from './auth'
 
 const NAV_GROUPS = [
@@ -69,6 +70,14 @@ export default function App() {
   }, [])
 
   const { isConnected } = useWebSocket(handleWsMessage, authenticated)
+
+  useEffect(() => {
+    const endSession = () => setAuthenticated(false)
+    window.addEventListener('session-ended', endSession)
+    // Without a password in backend/.env (local use) there is nothing to log in to
+    botApi.authStatus().then(({ data }) => { if (!data.auth_required) setAuthenticated(true) }).catch(() => {})
+    return () => window.removeEventListener('session-ended', endSession)
+  }, [])
 
   const handleLogin = () => setAuthenticated(true)
 

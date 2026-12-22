@@ -5,9 +5,19 @@
 
 const _SESSION_KEY = 'cryptobot_jwt'
 
-/** Returns the active auth token: JWT from sessionStorage */
+const expiryOf = (token) => {
+  try {
+    const payload = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')
+    return JSON.parse(atob(payload)).exp * 1000
+  } catch {
+    return 0
+  }
+}
+
+/** The stored login token, or null when there is none or it has expired */
 export function getAuthToken() {
-  return sessionStorage.getItem(_SESSION_KEY)
+  const token = sessionStorage.getItem(_SESSION_KEY)
+  return token && expiryOf(token) > Date.now() ? token : null
 }
 
 /** Store a JWT received from /api/auth/login */
@@ -21,18 +31,4 @@ export function clearAuthToken() {
 }
 
 /** True if user has a valid non-expired JWT */
-export function isAuthenticated() {
-  const token = sessionStorage.getItem(_SESSION_KEY)
-  if (!token) return false
-  try {
-    const payload = JSON.parse(atob(token.split('.')[1]))
-    return payload.exp * 1000 > Date.now()
-  } catch {
-    return false
-  }
-}
-
-/** True when the login system should be shown */
-export function needsLogin() {
-  return !isAuthenticated()
-}
+export const isAuthenticated = () => getAuthToken() !== null

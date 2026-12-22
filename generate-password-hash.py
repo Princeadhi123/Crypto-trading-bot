@@ -22,8 +22,8 @@ if password != confirm:
     print("ERROR: Passwords do not match.")
     raise SystemExit(1)
 
-if len(password) < 8:
-    print("ERROR: Password must be at least 8 characters.")
+if len(password) < 12:
+    print("ERROR: Password must be at least 12 characters.")
     raise SystemExit(1)
 
 password_bytes = password.encode("utf-8")

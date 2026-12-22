@@ -147,7 +147,7 @@ export default function Portfolio({ wsEvents }) {
           <div className="divider" />
           <div className="space-y-0.5">
             <InfoRow label="Unrealized P&L" value={fmtCurrency(unrealizedPnl, 4)} valueColor={unrealizedPnl >= 0 ? '#34d399' : '#f87171'} />
-            <InfoRow label="Profit Factor" value={`${(portfolio?.profit_factor || 0).toFixed(4)}×`} valueColor="#60a5fa" />
+            <InfoRow label="Profit Factor" value={portfolio?.profit_factor == null ? '—' : `${portfolio.profit_factor.toFixed(2)}×`} valueColor="#60a5fa" />
             <InfoRow label="Total Trades" value={portfolio?.total_trades || 0} />
             <InfoRow label="Wins / Losses" value={`${portfolio?.winning_trades || 0} / ${portfolio?.losing_trades || 0}`} />
             <InfoRow label="Max Drawdown" value={fmtCurrency(portfolio?.max_drawdown, 4)} valueColor="#f59e0b" />

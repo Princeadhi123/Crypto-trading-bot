@@ -1,12 +1,13 @@
 import logging
+import os
 from datetime import datetime, timedelta
 from typing import Optional, Annotated
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, func, desc, and_, Integer, case
+from sqlalchemy import delete, select, func, desc, and_, Integer, case
 
-from models.database import get_db_session, TradeRecord, BotSettings
-from models.schemas import BotSettingsSchema, TradeRecordSchema
+from models.database import AsyncSessionLocal, get_db_session, BotSettings, PausedStrategy, TradeRecord
+from models.schemas import ALLOWED_SYMBOLS, BacktestRequestSchema, BotSettingsSchema, TradeRecordSchema
 from engine.trading_engine import trading_engine, STRATEGY_REGISTRY
 from engine.backtester import BacktestConfig, BacktestJobManager
 from api.auth import require_auth, rate_limit, validate_symbol, validate_status, validate_strategy_id
@@ -30,7 +31,7 @@ def _settings_row_to_dict(row: BotSettings) -> dict:
         "max_concurrent_positions": row.max_concurrent_positions,
         # Old strategy ids (rsi, macd, ...) may linger in saved settings — drop them
         "active_strategies": [s for s in (row.active_strategies or "").split(",") if s in STRATEGY_REGISTRY],
-        "active_symbols": [s for s in row.active_symbols.split(",") if s] if row.active_symbols else [],
+        "active_symbols": [s for s in (row.active_symbols or "").split(",") if s in ALLOWED_SYMBOLS],
     }
 
 
@@ -51,8 +52,33 @@ async def get_bot_status(session: SessionDep):
     engine_status = trading_engine.get_status()
     return {
         **engine_status,
-        "paper_trading": settings.paper_trading_enabled,
+        # A changed mode applies from the next start: show what the running bot really does
+        "paper_trading": trading_engine.paper_trading if trading_engine.is_running else settings.paper_trading_enabled,
     }
+
+
+def _require_live_trading_allowed():
+    """Real orders need PAPER_TRADING=false in .env, so a stolen login alone cannot start them."""
+    if os.getenv("PAPER_TRADING", "true").strip().lower() not in ("false", "0", "no"):
+        raise HTTPException(status_code=400, detail="Real trading is locked: set PAPER_TRADING=false in backend/.env")
+    if trading_engine.exchange is None:
+        raise HTTPException(status_code=400, detail="Real trading needs API_KEY and API_SECRET in backend/.env")
+
+
+async def resume_after_restart():
+    """Restore paused strategies, and go on trading if the bot was running (paper mode only)."""
+    async with AsyncSessionLocal() as session:
+        for row in (await session.execute(select(PausedStrategy))).scalars():
+            if row.id in STRATEGY_REGISTRY:
+                STRATEGY_REGISTRY[row.id].enabled = False
+        settings = await _get_or_create_settings(session)
+    if not settings.is_running:
+        return
+    if settings.paper_trading_enabled:
+        logger.info("The bot was running before the restart: resuming")
+        await trading_engine.start(_settings_row_to_dict(settings))
+    else:
+        logger.warning("The bot was trading real money before the restart. Press Start to resume.")
 
 
 @router.get("/settings")
@@ -70,10 +96,11 @@ async def get_settings(session: SessionDep):
 async def update_settings(request: Request, payload: BotSettingsSchema, session: SessionDep):
     rate_limit(request, max_calls=10, window_secs=60)
     settings = await _get_or_create_settings(session)
-    # Use in-memory balance if bot is running, otherwise use DB value
-    old_paper_balance = trading_engine.paper_balance if (trading_engine.is_running and settings.paper_trading_enabled) else settings.paper_balance
+    if not payload.paper_trading_enabled:
+        _require_live_trading_allowed()
     settings.paper_trading_enabled = payload.paper_trading_enabled
-    settings.paper_balance = payload.paper_balance
+    if payload.paper_balance is not None:
+        settings.paper_balance = payload.paper_balance
     settings.max_portfolio_risk_percent = payload.max_portfolio_risk_percent
     settings.max_drawdown_percent = payload.max_drawdown_percent
     settings.default_stop_loss_percent = payload.default_stop_loss_percent
@@ -85,9 +112,9 @@ async def update_settings(request: Request, payload: BotSettingsSchema, session:
     settings.updated_at = datetime.now(timezone.utc)
     await session.commit()
 
-    # Update paper balance in memory ONLY if user actually changed it in settings form
-    # Don't overwrite in-memory balance when user is just changing other settings (e.g., max drawdown)
-    if settings.paper_trading_enabled and payload.paper_balance != old_paper_balance:
+    # The form sends a balance only if the user changed it. Trades may have moved the real
+    # one since the page was opened, and saving another setting must not undo that.
+    if trading_engine.paper_trading and payload.paper_balance is not None:
         trading_engine.paper_balance = payload.paper_balance
         # Reset peak portfolio value to current total portfolio value (balance + positions)
         # This ensures drawdown calculation is accurate immediately after balance change
@@ -113,7 +140,10 @@ async def start_bot(request: Request, session: SessionDep):
         raise HTTPException(status_code=400, detail="Bot is already running")
     settings = await _get_or_create_settings(session)
     settings_dict = _settings_row_to_dict(settings)
-    await trading_engine.start(settings_dict)
+    if not settings.paper_trading_enabled:
+        _require_live_trading_allowed()
+    if not await trading_engine.start(settings_dict):
+        raise HTTPException(status_code=400, detail="Bot is already running")
     settings.is_running = True
     await session.commit()
     return {"message": "Bot started", "paper_trading": settings.paper_trading_enabled}
@@ -191,7 +221,6 @@ async def get_portfolio(session: SessionDep):
     r_closed = await session.execute(select(func.count(TradeRecord.id)).where(base))
     closed_count = r_closed.scalar_one() or 0
 
-    profit_factor = (total_wins / total_losses) if total_losses > 0 else float("inf")
     win_rate = (winning_count / closed_count * 100) if closed_count else 0.0
 
     r_daily = await session.execute(select(func.coalesce(func.sum(TradeRecord.profit_loss), 0.0))
@@ -225,7 +254,7 @@ async def get_portfolio(session: SessionDep):
         "winning_trades": winning_count,
         "losing_trades": losing_count,
         "win_rate": round(win_rate, 2),
-        "profit_factor": round(profit_factor, 2) if profit_factor != float("inf") else 9999.0,
+        "profit_factor": round(total_wins / total_losses, 2) if total_losses > 0 else None,    # undefined without a loss
         "max_drawdown": round(max_drawdown, 2),
         "daily_pnl": round(daily_pnl, 2),
         "weekly_pnl": round(weekly_pnl, 2),
@@ -320,7 +349,7 @@ async def get_portfolio_plan():
 
 
 @router.patch("/strategies/{strategy_id}/toggle", responses={404: {"description": "Strategy not found"}})
-async def toggle_strategy(request: Request, strategy_id: str):
+async def toggle_strategy(request: Request, strategy_id: str, session: SessionDep):
     rate_limit(request, max_calls=20, window_secs=60)
     validate_strategy_id(strategy_id)
     strategy = STRATEGY_REGISTRY.get(strategy_id)
@@ -328,6 +357,11 @@ async def toggle_strategy(request: Request, strategy_id: str):
         raise HTTPException(status_code=404, detail=f"Strategy '{strategy_id}' not found")
     new_state = not strategy.enabled
     strategy.enabled = new_state
+    if new_state:
+        await session.execute(delete(PausedStrategy).where(PausedStrategy.id == strategy_id))
+    else:
+        await session.merge(PausedStrategy(id=strategy_id))
+    await session.commit()
     return {"strategy_id": strategy_id, "enabled": new_state}
 
 
@@ -413,42 +447,24 @@ async def get_strategy_performance(session: SessionDep):
 
 # ── Backtesting ─────────────────────────────────────────────────────────
 backtest_manager = BacktestJobManager(STRATEGY_REGISTRY)
+MAX_ACTIVE_BACKTESTS = 2
 
 
 @router.post("/backtest/run", responses={400: {"description": "Invalid strategies or mode"}})
-async def run_backtest(request: Request, payload: dict):
+async def run_backtest(request: Request, payload: BacktestRequestSchema):
     """
     Launch a backtest job in the background.
     mode: 'solo' (selected strategies run together) or
           'compare' (each strategy alone, plus combined, ranked by return).
     """
     rate_limit(request, max_calls=5, window_secs=60)
-    symbols = [validate_symbol(s) for s in payload.get("symbols", ["BTC/USDT", "ETH/USDT"])]
-    strategies = payload.get("strategies") or list(STRATEGY_REGISTRY.keys())
-    strategies = [s for s in strategies if s in STRATEGY_REGISTRY]
+    symbols = [validate_symbol(s) for s in payload.symbols]
+    strategies = [s for s in payload.strategies or STRATEGY_REGISTRY if s in STRATEGY_REGISTRY]
     if not strategies:
         raise HTTPException(status_code=400, detail="No valid strategies selected")
-    mode = payload.get("mode", "solo")
-    if mode not in ("solo", "compare"):
-        raise HTTPException(status_code=400, detail="Invalid mode")
-    timeframe = payload.get("timeframe", "1d")
-    # The strategy's 50/100/200-day averages are defined on daily candles
-    if timeframe != "1d":
-        raise HTTPException(status_code=400, detail="Invalid timeframe: only 1d is supported")
-    # Up to 8 years so backtests span full market cycles
-    max_days = 2920
-    config = BacktestConfig(
-        symbols=symbols,
-        days=max(1, min(int(payload.get("days", 30)), max_days)),
-        timeframe=timeframe,
-        strategies=strategies,
-        mode=mode,
-        initial_balance=float(payload.get("initial_balance", 10000.0)),
-        risk_per_trade_pct=float(payload.get("risk_per_trade_pct", 1.0)),
-        fee_rate=float(payload.get("fee_rate", 0.001)),
-        slippage_bps=float(payload.get("slippage_bps", 5.0)),
-        max_positions=int(payload.get("max_positions", 5)),
-    )
+    if backtest_manager.active_count() >= MAX_ACTIVE_BACKTESTS:
+        raise HTTPException(status_code=429, detail="Two backtests are already running. Wait for one to finish.")
+    config = BacktestConfig(**{**payload.model_dump(), "symbols": symbols, "strategies": strategies})
     job_id = await backtest_manager.start(config)
     return {"job_id": job_id, "message": "Backtest started"}
 

@@ -382,7 +382,7 @@ export default function Dashboard({ wsEvents }) {
         />
         <StatCard
           title="Profit Factor"
-          value={`${(portfolio?.profit_factor || 0).toFixed(2)}×`}
+          value={portfolio?.profit_factor == null ? '—' : `${portfolio.profit_factor.toFixed(2)}×`}
           icon={Target}
           accentColor="#8b5cf6"
         />

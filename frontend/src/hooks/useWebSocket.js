@@ -16,13 +16,10 @@ export function useWebSocket(onMessage, enabled = true) {
     // works correctly in any deployed environment without hardcoding a port.
     const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
     const baseUrl = `${protocol}//${window.location.host}/ws`
+    // The token goes in a header, not in the URL: URLs end up in server logs.
+    // Without a login (local use) there is no token to send.
     const token = getAuthToken()
-    if (!token) {
-      setIsConnected(false)
-      return
-    }
-    const wsUrl = token ? `${baseUrl}?token=${encodeURIComponent(token)}` : baseUrl
-    const socket = new WebSocket(wsUrl)
+    const socket = new WebSocket(baseUrl, token ? ['cryptobot', token] : ['cryptobot'])
     socketRef.current = socket
 
     socket.onopen = () => {
@@ -44,7 +41,7 @@ export function useWebSocket(onMessage, enabled = true) {
     socket.onclose = () => {
       setIsConnected(false)
       // Only schedule reconnect if still mounted — prevents leak after unmount
-      if (isMountedRef.current && enabled && getAuthToken()) {
+      if (isMountedRef.current && enabled) {
         reconnectTimeoutRef.current = setTimeout(connect, 3000)
       }
     }

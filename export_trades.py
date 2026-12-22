@@ -5,8 +5,9 @@ Usage:
     python export_trades.py --base https://86.50.20.202 --user admin
     (password is prompted; or set BOT_PASSWORD / BOT_TOKEN env vars)
 
-The server uses a self-signed certificate, so TLS verification is off by
-default; pass --verify to enable it.
+The server's certificate is checked, because your password is sent to it. For a
+server with a self-signed certificate, pass its certificate file (--cert server.crt),
+or use --insecure on a network you trust.
 """
 import argparse
 import csv
@@ -43,21 +44,23 @@ def main():
     ap.add_argument("--user", default="admin")
     ap.add_argument("--status", help="OPEN / CLOSED filter (optional)")
     ap.add_argument("--out", default="trades")
-    ap.add_argument("--verify", action="store_true", help="verify TLS certificate")
+    ap.add_argument("--cert", help="certificate file of a server with a self-signed certificate")
+    ap.add_argument("--insecure", action="store_true", help="do not check the certificate")
     a = ap.parse_args()
     base = a.base.rstrip("/")
-    if not a.verify:
+    verify = False if a.insecure else (a.cert or True)
+    if a.insecure:
         urllib3.disable_warnings()
 
     s = requests.Session()
-    s.headers["Authorization"] = f"Bearer {get_token(s, base, a.user, a.verify)}"
+    s.headers["Authorization"] = f"Bearer {get_token(s, base, a.user, verify)}"
 
     trades, offset = [], 0
     while True:
         params = {"limit": 500, "offset": offset}
         if a.status:
             params["status"] = a.status
-        r = s.get(f"{base}/api/trades", params=params, verify=a.verify, timeout=60)
+        r = s.get(f"{base}/api/trades", params=params, verify=verify, timeout=60)
         r.raise_for_status()
         page = r.json()
         trades += page

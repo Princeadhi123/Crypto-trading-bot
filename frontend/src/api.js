@@ -1,5 +1,5 @@
 import axios from 'axios'
-import { getAuthToken } from './auth'
+import { clearAuthToken, getAuthToken } from './auth'
 
 const apiClient = axios.create({
   baseURL: '/api',
@@ -14,6 +14,22 @@ apiClient.interceptors.request.use((config) => {
   }
   return config
 })
+
+// The session has ended: go back to the login page (App.jsx listens)
+apiClient.interceptors.response.use(undefined, (error) => {
+  if (error.response?.status === 401) {
+    clearAuthToken()
+    window.dispatchEvent(new Event('session-ended'))
+  }
+  return Promise.reject(error)
+})
+
+/** Readable message for a failed request; rejected input comes back as a list. */
+export const errorText = (error, fallback) => {
+  const detail = error?.response?.data?.detail
+  if (Array.isArray(detail)) return detail.map(d => `${d.loc?.at(-1)}: ${d.msg}`).join('; ')
+  return detail || fallback
+}
 
 export const botApi = {
   login: (username, password) => axios.post('/api/auth/login', { username, password }),

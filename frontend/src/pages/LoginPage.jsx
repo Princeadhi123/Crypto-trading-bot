@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import { Zap, Lock, User, Eye, EyeOff, AlertCircle } from 'lucide-react'
 import axios from 'axios'
+import { errorText } from '../api'
 import { setAuthToken } from '../auth'
 
 export default function LoginPage({ onLogin }) {
@@ -23,13 +24,12 @@ export default function LoginPage({ onLogin }) {
       setAuthToken(res.data.access_token)
       onLogin()
     } catch (err) {
-      const detail = err?.response?.data?.detail
       if (err?.response?.status === 503) {
         setError('Login system is not configured. Set ADMIN_PASSWORD_HASH in backend/.env.')
       } else if (err?.response?.status === 401) {
         setError('Invalid username or password.')
       } else {
-        setError(detail || 'Login failed. Is the backend running?')
+        setError(errorText(err, 'Login failed. Is the backend running?'))
       }
     } finally {
       setLoading(false)

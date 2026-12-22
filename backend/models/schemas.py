@@ -1,12 +1,11 @@
 from pydantic import BaseModel, Field, field_serializer, field_validator
-from typing import Optional, List
+from typing import List, Literal, Optional
 from datetime import datetime
 
 _ALLOWED_STRATEGIES = frozenset({"btc_trend", "donchian", "encoder", "llm_overseer"})
-_ALLOWED_SYMBOLS = frozenset({
-    "BTC/USDT", "ETH/USDT", "BNB/USDT", "SOL/USDT",
-    "DOGE/USDT", "XRP/USDT", "AVAX/USDT", "MATIC/USDT",
-})
+ALLOWED_SYMBOLS = frozenset(f"{coin}/USDT" for coin in (
+    "BTC", "ETH", "BNB", "SOL", "XRP", "DOGE", "ADA", "AVAX", "LINK", "LTC", "DOT", "POL",
+))
 
 
 class TradeRecordSchema(BaseModel):
@@ -42,7 +41,7 @@ class TradeRecordSchema(BaseModel):
 class BotSettingsSchema(BaseModel):
     is_running: bool = False
     paper_trading_enabled: bool = True
-    paper_balance: float = Field(default=10000.0, ge=1.0, le=10_000_000.0)
+    paper_balance: Optional[float] = Field(default=None, ge=1.0, le=10_000_000.0)    # None: leave it as it is
     max_portfolio_risk_percent: float = Field(default=2.0, ge=0.1, le=10.0)
     max_drawdown_percent: float = Field(default=10.0, ge=1.0, le=50.0)
     default_stop_loss_percent: float = Field(default=2.0, ge=0.5, le=20.0)
@@ -62,10 +61,24 @@ class BotSettingsSchema(BaseModel):
     @field_validator("active_symbols")
     @classmethod
     def validate_symbols(cls, v: List[str]) -> List[str]:
-        invalid = [s for s in v if s not in _ALLOWED_SYMBOLS]
+        invalid = [s for s in v if s not in ALLOWED_SYMBOLS]
         if invalid:
-            raise ValueError(f"Unknown symbols: {invalid}. Allowed: {sorted(_ALLOWED_SYMBOLS)}")
+            raise ValueError(f"Unknown symbols: {invalid}. Allowed: {sorted(ALLOWED_SYMBOLS)}")
         return v
+
+
+class BacktestRequestSchema(BaseModel):
+    symbols: List[str] = Field(default=["BTC/USDT", "ETH/USDT"], min_length=1, max_length=20)
+    strategies: List[str] = Field(default=[], max_length=10)          # empty: all
+    mode: Literal["solo", "compare"] = "solo"
+    # The strategies' averages and breakouts are defined on daily candles
+    timeframe: Literal["1d"] = "1d"
+    days: int = Field(default=30, ge=1, le=2920)                      # up to 8 years: full market cycles
+    initial_balance: float = Field(default=10_000.0, ge=10, le=1e9)
+    risk_per_trade_pct: float = Field(default=1.0, gt=0, le=100)
+    fee_rate: float = Field(default=0.001, ge=0, le=0.05)
+    slippage_bps: float = Field(default=5.0, ge=0, le=500)
+    max_positions: int = Field(default=5, ge=1, le=50)
 
 
 class PortfolioStatsSchema(BaseModel):
@@ -78,7 +91,7 @@ class PortfolioStatsSchema(BaseModel):
     winning_trades: int
     losing_trades: int
     win_rate: float
-    profit_factor: float
+    profit_factor: Optional[float] = None
     max_drawdown: float
     current_drawdown: float
     daily_pnl: float

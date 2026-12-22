@@ -492,12 +492,19 @@ def _execute_backtest_job(job: Any, registry: dict, config: BacktestConfig, risk
 
 
 # ── Async job manager ───────────────────────────────────────────────────
+FINISHED = ("completed", "failed")
+# "spawn": forked helpers would inherit the server's sockets and its handling of the stop
+# signal, and kept a restart waiting for 90 seconds
+PROCESSES = multiprocessing.get_context("spawn")
+
+
 class BacktestJobManager:
     """Dispatches backtests to a small pool of worker processes and tracks
     progress/results via a shared multiprocessing.Manager dict per job."""
 
     _executor: Optional[ProcessPoolExecutor] = None
     _manager: Optional[Any] = None
+    MAX_KEPT_JOBS = 20
 
     def __init__(self, strategy_registry: dict):
         self._registry = strategy_registry
@@ -506,8 +513,8 @@ class BacktestJobManager:
     @classmethod
     def _ensure_pool(cls):
         if cls._executor is None:
-            cls._manager = multiprocessing.Manager()
-            cls._executor = ProcessPoolExecutor(max_workers=2)
+            cls._manager = PROCESSES.Manager()
+            cls._executor = ProcessPoolExecutor(max_workers=2, mp_context=PROCESSES)
 
     async def start(self, config: BacktestConfig) -> str:
         self._ensure_pool()
@@ -536,11 +543,40 @@ class BacktestJobManager:
                     }
         except Exception as exc:
             logger.warning("Could not load live risk settings for backtest, using defaults: %s", exc)
-        loop = asyncio.get_running_loop()
-        loop.run_in_executor(
-            BacktestJobManager._executor, _execute_backtest_job, job_proxy, self._registry, config, risk_kwargs,
-        )
+        future = BacktestJobManager._executor.submit(
+            _execute_backtest_job, job_proxy, self._registry, config, risk_kwargs)
+        asyncio.wrap_future(future).add_done_callback(lambda done: self._after_job(job_proxy, done))
+        self._forget_old_jobs()
         return job_id
+
+    @classmethod
+    def _after_job(cls, job, done):
+        """A worker that was killed (out of memory) cannot report it, and breaks its pool."""
+        if done.cancelled() or done.exception() is None:
+            return
+        logger.error("Backtest worker died: %s", done.exception())
+        job["status"], job["error"] = "failed", "The backtest process stopped unexpectedly"
+        cls._executor = ProcessPoolExecutor(max_workers=2, mp_context=PROCESSES)
+
+    @classmethod
+    def shutdown(cls):
+        """End the helper processes at once, also in the middle of a backtest."""
+        if cls._executor is None:
+            return
+        workers = list((cls._executor._processes or {}).values())
+        cls._executor.shutdown(wait=False, cancel_futures=True)
+        for worker in workers:
+            worker.kill()
+        cls._manager.shutdown()
+        cls._executor = cls._manager = None
+
+    def _forget_old_jobs(self):
+        finished = [k for k, job in self.jobs.items() if job["status"] in FINISHED]      # oldest first
+        for job_id in finished[:max(0, len(self.jobs) - self.MAX_KEPT_JOBS)]:
+            del self.jobs[job_id]
+
+    def active_count(self) -> int:
+        return sum(job["status"] not in FINISHED for job in self.jobs.values())
 
     def get(self, job_id: str) -> Optional[dict]:
         proxy = self.jobs.get(job_id)

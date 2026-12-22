@@ -1,0 +1,43 @@
+# systemd service for a server. Adjust the user and the paths, then:
+#   sudo cp deploy/cryptobot.service /etc/systemd/system/ && sudo systemctl daemon-reload
+#   sudo systemctl enable --now cryptobot
+[Unit]
+Description=Crypto Trading Bot Backend
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=ubuntu
+Group=ubuntu
+WorkingDirectory=/home/ubuntu/crypto-trading-bot/backend
+ExecStart=/home/ubuntu/crypto-trading-bot/backend/venv/bin/python main.py
+Restart=always
+RestartSec=3
+KillMode=mixed
+TimeoutStopSec=60
+
+# If the bot is ever broken into, these keep the intruder away from the rest of the server
+NoNewPrivileges=true
+CapabilityBoundingSet=
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/home/ubuntu/crypto-trading-bot/backend
+InaccessiblePaths=-/home/ubuntu/.ssh -/home/ubuntu/backups
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+RestrictSUIDSGID=true
+RestrictRealtime=true
+RestrictNamespaces=true
+LockPersonality=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+SystemCallArchitectures=native
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

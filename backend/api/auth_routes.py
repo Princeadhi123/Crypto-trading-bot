@@ -6,19 +6,22 @@ Configure in backend/.env:
     ADMIN_PASSWORD_HASH=<bcrypt hash>    ← generate with: python generate-password-hash.py
     JWT_SECRET=<random hex>             ← generate with: python -c "import secrets; print(secrets.token_hex(32))"
 
-If ADMIN_PASSWORD_HASH is not set this router returns 503 (login system disabled).
+If ADMIN_PASSWORD_HASH is not set, only requests from this computer are answered.
 """
-from fastapi import APIRouter, HTTPException, Request
-from pydantic import BaseModel
+import asyncio
 
-from api.auth import create_access_token, verify_password, get_admin_credentials, rate_limit
+from fastapi import APIRouter, HTTPException, Request
+from pydantic import BaseModel, Field
+
+from api.auth import (TOKEN_HOURS, check_login_allowed, create_access_token, login_configured, rate_limit,
+                      record_failed_login, verify_login)
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 
 class LoginRequest(BaseModel):
-    username: str
-    password: str
+    username: str = Field(max_length=100)
+    password: str = Field(max_length=200)
 
 
 @router.post(
@@ -26,31 +29,32 @@ class LoginRequest(BaseModel):
     responses={
         503: {"description": "Login system disabled"},
         401: {"description": "Invalid username or password"},
+        429: {"description": "Too many attempts"},
     },
 )
 async def login(request: Request, body: LoginRequest):
+    ip = request.client.host if request.client else "unknown"
+    check_login_allowed(ip)
     rate_limit(request, max_calls=5, window_secs=60)
-    admin_user, admin_hash = get_admin_credentials()
-    if not admin_hash:
+    if not login_configured():
         raise HTTPException(
             status_code=503,
             detail="Login system not configured. Set ADMIN_PASSWORD_HASH in backend/.env",
         )
-    if body.username != admin_user or not verify_password(body.password, admin_hash):
+    if not await asyncio.to_thread(verify_login, body.username, body.password):
+        record_failed_login(ip)
         raise HTTPException(status_code=401, detail="Invalid username or password")
-    token = create_access_token({"sub": body.username})
     return {
-        "access_token": token,
+        "access_token": create_access_token(),
         "token_type": "bearer",
-        "expires_in": 86400,
+        "expires_in": TOKEN_HOURS * 3600,
     }
 
 
 @router.get("/status")
 async def auth_status():
     """Returns whether the login system is configured — used by frontend to decide whether to show login page."""
-    _, admin_hash = get_admin_credentials()
     return {
-        "login_enabled": bool(admin_hash),
-        "auth_required": bool(admin_hash),
+        "login_enabled": login_configured(),
+        "auth_required": login_configured(),
     }

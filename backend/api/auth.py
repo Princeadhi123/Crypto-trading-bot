@@ -1,117 +1,116 @@
 """
-Security module: JWT login authentication and in-memory rate limiter.
+Security module: login tokens, input checks and the in-memory rate limiter.
 
-- Set ADMIN_PASSWORD_HASH + JWT_SECRET for full JWT login system.
-- Leave ADMIN_PASSWORD_HASH empty to run in dev mode with auth disabled (localhost only).
-- Rate limiting is always enforced for mutating/action endpoints.
+- Set ADMIN_PASSWORD_HASH + JWT_SECRET to require a login.
+- Without ADMIN_PASSWORD_HASH the API answers only requests made on this computer,
+  so a server with a missing setting is closed, not open.
 """
+import logging
 import os
+import re
 import secrets
 import time
-import re
 from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 from typing import Optional
+from urllib.parse import urlsplit
 
-from dotenv import load_dotenv
-from fastapi import HTTPException, Request, Header
 import bcrypt
+import jwt
+from dotenv import load_dotenv
+from fastapi import Header, HTTPException, Request
+from starlette.requests import HTTPConnection
 
 # Load .env so tokens are always available regardless of import order
 load_dotenv()
+logger = logging.getLogger(__name__)
 
 # ---------------------------------------------------------------------------
-# JWT auth
+# Login tokens
 # ---------------------------------------------------------------------------
 _ADMIN_USERNAME: str = os.getenv("ADMIN_USERNAME", "admin").strip()
 _ADMIN_PASSWORD_HASH: str = os.getenv("ADMIN_PASSWORD_HASH", "").strip()
-# JWT_SECRET: if not set, generate one per-process (users must re-login on restart)
-_JWT_SECRET: str = os.getenv("JWT_SECRET", "").strip() or secrets.token_hex(32)
+_JWT_SECRET: str = os.getenv("JWT_SECRET", "").strip()
+if len(_JWT_SECRET) < 32:
+    if _JWT_SECRET:
+        logger.warning("JWT_SECRET is shorter than 32 characters and is ignored")
+    _JWT_SECRET = secrets.token_hex(32)      # new on every start: users must log in again after a restart
 _JWT_ALGORITHM = "HS256"
-_JWT_EXPIRE_HOURS = 24
+TOKEN_HOURS = 24
 
-try:
-    from jose import jwt, JWTError
-    import bcrypt
-    _JWT_AVAILABLE = True
-except ImportError:
-    _JWT_AVAILABLE = False
+LOCAL_HOSTS = frozenset({"127.0.0.1", "::1", "localhost"})
+# Checked when the username is wrong, so both answers take equally long
+_DUMMY_HASH = bcrypt.hashpw(secrets.token_bytes(16), bcrypt.gensalt(12)).decode()
 
 
-def verify_password(plain: str, hashed: str) -> bool:
-    if not _JWT_AVAILABLE:
-        return False
+def login_configured() -> bool:
+    return bool(_ADMIN_PASSWORD_HASH)
+
+
+def verify_login(username: str, password: str) -> bool:
+    """Slow by design (bcrypt): call it in a thread."""
+    known = secrets.compare_digest(username.encode(), _ADMIN_USERNAME.encode())
     try:
-        return bcrypt.checkpw(plain.encode("utf-8"), hashed.encode("utf-8"))
-    except Exception:
+        matches = bcrypt.checkpw(password.encode(), (_ADMIN_PASSWORD_HASH if known else _DUMMY_HASH).encode())
+    except ValueError:                       # over 72 bytes, or a malformed hash in .env
         return False
+    return known and matches
 
 
-def create_access_token(data: dict) -> str:
-    if not _JWT_AVAILABLE:
-        raise RuntimeError("python-jose not installed")
-    payload = data.copy()
-    payload["exp"] = datetime.now(timezone.utc) + timedelta(hours=_JWT_EXPIRE_HOURS)
-    payload["iat"] = datetime.now(timezone.utc)
-    from jose import jwt as _jwt
-    return _jwt.encode(payload, _JWT_SECRET, algorithm=_JWT_ALGORITHM)
+def create_access_token() -> str:
+    now = datetime.now(timezone.utc)
+    return jwt.encode({"sub": _ADMIN_USERNAME, "iat": now, "exp": now + timedelta(hours=TOKEN_HOURS)},
+                      _JWT_SECRET, algorithm=_JWT_ALGORITHM)
 
 
-def get_admin_credentials() -> tuple[str, str]:
-    return (_ADMIN_USERNAME, _ADMIN_PASSWORD_HASH)
-
-
-def _verify_jwt(token: str) -> bool:
-    if not _JWT_AVAILABLE:
-        return False
+def token_expiry(token: Optional[str]) -> Optional[float]:
+    """Unix time at which a valid token expires, or None if the token is not valid."""
     try:
-        from jose import jwt as _jwt, JWTError as _JWTError
-        _jwt.decode(token, _JWT_SECRET, algorithms=[_JWT_ALGORITHM])
-        return True
-    except Exception:
-        return False
+        claims = jwt.decode(token or "", _JWT_SECRET, algorithms=[_JWT_ALGORITHM],
+                            options={"require": ["exp", "sub"]})
+    except jwt.InvalidTokenError:
+        return None
+    return float(claims["exp"]) if claims["sub"] == _ADMIN_USERNAME else None
 
 
-def require_auth(authorization: Optional[str] = Header(default=None)) -> None:
-    """
-    FastAPI dependency — enforces Bearer token authentication.
+def is_local_request(connection: HTTPConnection) -> bool:
+    """True for requests from this computer that no other website triggered in the browser."""
+    client = connection.client.host if connection.client else ""
+    host = urlsplit(f"//{connection.headers.get('host', '')}").hostname
+    origin = connection.headers.get("origin")
+    return (client in LOCAL_HOSTS and host in LOCAL_HOSTS
+            and (origin is None or urlsplit(origin).hostname in LOCAL_HOSTS))
 
-    Accepts a valid JWT when the login system is configured via ADMIN_PASSWORD_HASH.
-    If ADMIN_PASSWORD_HASH is not configured the check is skipped (dev/local mode).
-    """
-    if not _ADMIN_PASSWORD_HASH:
-        return  # auth disabled — login not configured
 
-    if not authorization or not authorization.startswith("Bearer "):
-        raise HTTPException(
-            status_code=401,
-            detail="Missing or invalid Authorization header. Expected: Bearer <token>",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
-    token = authorization[len("Bearer "):].strip()
-
-    # Try JWT first (login system)
-    if _ADMIN_PASSWORD_HASH and _verify_jwt(token):
-        return
-
-    raise HTTPException(status_code=403, detail="Invalid or expired token")
+def require_auth(request: Request, authorization: Optional[str] = Header(default=None)) -> None:
+    """FastAPI dependency: a valid Bearer token, or a local request when no login is set up."""
+    if not login_configured():
+        if is_local_request(request):
+            return
+        raise HTTPException(status_code=503, detail="Login is not set up. Set ADMIN_PASSWORD_HASH in backend/.env")
+    scheme, _, token = (authorization or "").partition(" ")
+    if scheme != "Bearer" or token_expiry(token.strip()) is None:
+        raise HTTPException(status_code=401, detail="Not logged in, or the session has expired",
+                            headers={"WWW-Authenticate": "Bearer"})
 
 
 # Maximum WebSocket connections allowed from a single IP
-_WS_MAX_CONNECTIONS_PER_IP = 5
+_WS_MAX_CONNECTIONS_PER_IP = 10
+WS_PROTOCOL = "cryptobot"
 _ws_connections_by_ip: dict[str, int] = defaultdict(int)
 
 
-def check_ws_token(token: Optional[str]) -> bool:
-    """
-    Validate a WebSocket connection token (passed as ?token= query param).
-    Returns True if the connection is allowed.
-    """
-    if not _ADMIN_PASSWORD_HASH:
-        return True  # auth disabled
-    if not token:
-        return False
-    return _verify_jwt(token)
+def websocket_token(connection: HTTPConnection) -> Optional[str]:
+    """The browser sends the token as a second subprotocol: unlike a URL, that is not written to logs."""
+    offered = connection.scope.get("subprotocols") or []
+    return offered[1] if len(offered) == 2 and offered[0] == WS_PROTOCOL else None
+
+
+def websocket_expiry(connection: HTTPConnection) -> Optional[float]:
+    """Unix time until which this WebSocket may stay open, or None to refuse it."""
+    if not login_configured():
+        return float("inf") if is_local_request(connection) else None
+    return token_expiry(websocket_token(connection))
 
 
 def ws_connection_acquire(ip: str) -> bool:
@@ -124,24 +123,25 @@ def ws_connection_acquire(ip: str) -> bool:
 
 def ws_connection_release(ip: str) -> None:
     """Release a WS connection slot for ip."""
-    if _ws_connections_by_ip[ip] > 0:
-        _ws_connections_by_ip[ip] -= 1
+    _ws_connections_by_ip[ip] -= 1
+    if _ws_connections_by_ip[ip] <= 0:
+        del _ws_connections_by_ip[ip]
 
 
 # ---------------------------------------------------------------------------
 # Input validation helpers
 # ---------------------------------------------------------------------------
-_SYMBOL_RE = re.compile(r"^[A-Z0-9]{1,10}/[A-Z0-9]{1,10}$")
+_SYMBOL_RE = re.compile(r"[A-Z0-9]{1,10}/[A-Z0-9]{1,10}")
 _VALID_STATUSES = frozenset({"open", "closed", "cancelled"})
 _VALID_STRATEGY_IDS = frozenset({"btc_trend", "donchian", "encoder", "llm_overseer"})
 
 
 def validate_symbol(symbol: str) -> str:
     """Ensure symbol matches pattern like BTC/USDT, ETH/USDT, etc."""
-    if not _SYMBOL_RE.match(symbol.upper()):
+    if not _SYMBOL_RE.fullmatch(symbol.upper()):
         raise HTTPException(
             status_code=422,
-            detail=f"Invalid symbol format '{symbol}'. Expected format: BASE/QUOTE (e.g. BTC/USDT)",
+            detail=f"Invalid symbol format {symbol[:30]!r}. Expected format: BASE/QUOTE (e.g. BTC/USDT)",
         )
     return symbol.upper()
 
@@ -192,7 +192,15 @@ class _RateLimiter:
             )
         self._buckets[key].append(now)
 
-    def evict_old(self, window_secs: int = 300) -> None:
+    def recent(self, key: str, window_secs: int) -> int:
+        """Number of recorded events in the window."""
+        now = time.monotonic()
+        return sum(now - t < window_secs for t in self._buckets.get(key, ()))
+
+    def record(self, key: str) -> None:
+        self._buckets[key].append(time.monotonic())
+
+    def evict_old(self, window_secs: int = 900) -> None:
         """Periodically purge expired buckets to prevent unbounded memory growth."""
         now = time.monotonic()
         stale = [k for k, v in self._buckets.items() if not any(now - t < window_secs for t in v)]
@@ -201,6 +209,20 @@ class _RateLimiter:
 
 
 _limiter = _RateLimiter()
+
+
+MAX_FAILED_LOGINS = 10
+FAILED_LOGIN_WINDOW = 900
+
+
+def check_login_allowed(ip: str) -> None:
+    if _limiter.recent(f"failed-login:{ip}", FAILED_LOGIN_WINDOW) >= MAX_FAILED_LOGINS:
+        raise HTTPException(status_code=429, detail="Too many failed logins. Try again in 15 minutes.")
+
+
+def record_failed_login(ip: str) -> None:
+    _limiter.record(f"failed-login:{ip}")
+    logger.warning("Failed login from %s", ip)
 
 
 def rate_limit(request: Request, max_calls: int = 10, window_secs: int = 60) -> None:

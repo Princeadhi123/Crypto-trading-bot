@@ -7,7 +7,7 @@ import {
   LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip,
   ResponsiveContainer, BarChart, Bar, ReferenceLine
 } from 'recharts'
-import { botApi } from '../api'
+import { botApi, errorText } from '../api'
 import { PageHeader } from '../components/ui'
 
 // Only BTC+ETH Trend uses this choice; the other strategies pick from ~45 coins themselves
@@ -87,7 +87,7 @@ export default function Backtest() {
       })
       pollJob(data.job_id)
     } catch (e) {
-      setError(e?.response?.data?.detail || 'Failed to start backtest')
+      setError(errorText(e, 'Failed to start backtest'))
       setRunning(false)
     }
   }
@@ -97,7 +97,7 @@ export default function Backtest() {
       await botApi.applyBacktestWinner(job.id)
       setApplied(true)
     } catch (e) {
-      setError(e?.response?.data?.detail || 'Failed to apply')
+      setError(errorText(e, 'Failed to apply'))
     }
   }
 

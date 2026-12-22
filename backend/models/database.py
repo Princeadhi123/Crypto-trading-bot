@@ -81,6 +81,13 @@ class BotSettings(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
 
 
+class PausedStrategy(Base):
+    """Strategies switched off on the Strategies page, so a restart does not switch them on again."""
+    __tablename__ = "paused_strategies"
+
+    id: Mapped[str] = mapped_column(String(30), primary_key=True)
+
+
 async def init_database():
     async with engine.begin() as connection:
         await connection.run_sync(Base.metadata.create_all)

@@ -2,6 +2,27 @@
 
 Newest first. Older entries describe strategies and features that have since been removed.
 
+## Dec 22, 2026 — Security audit
+
+Security
+- Login: 10 failed attempts block an address for 15 minutes, and wrong names and wrong passwords take equally long.
+- Without a password, the API answers only requests from the same computer. It used to be open to everyone.
+- The live connection no longer puts the login token in the URL, where server logs recorded it.
+- Real trading is locked while `PAPER_TRADING=true`; the setting was documented but not enforced.
+- Limits on request size (also without a Content-Length), backtest input and the number of running backtests.
+- All libraries updated to versions without known vulnerabilities. `python-jose` is replaced by `PyJWT`, unused ones are gone.
+- New `deploy/` folder (restricted systemd service, fail2ban) and a stricter `nginx.conf`.
+- `export_trades.py` checks the server's certificate before sending your password.
+
+Fixes
+- Restarting the backend keeps paper positions and resumes the bot. It used to sell everything and stay stopped.
+- Pressing Start twice quickly could start two trading loops.
+- Saving any setting could overwrite the cash balance with an older one.
+- Real orders: a sell can no longer be sent twice, unfilled orders do not count as filled, rounding leftovers do not block a sale.
+- Paused strategies stay paused after a restart. "Trades today" starts at zero each day.
+- A restart after a backtest no longer hangs for 90 seconds. The profit factor shows "—" instead of 9999 before any loss.
+- Settings shows why saving failed, and no longer offers coins that were refused. Expired sessions return to the login page.
+
 ## Dec 22, 2026 — Correct buy prices
 
 - Portfolio strategies fetch the live price of every coin right before trading. Before this, coins bought just

@@ -82,7 +82,7 @@ npm run dev
 
 ### Set a password
 
-The dashboard always asks for a login, so this step is required. Run `python generate-password-hash.py` from the project folder and put the result in `backend/.env`:
+This step is optional on your own computer and required on a server. Run `python generate-password-hash.py` from the project folder and put the result in `backend/.env`:
 
 ```env
 ADMIN_USERNAME=admin
@@ -90,7 +90,7 @@ ADMIN_PASSWORD_HASH=<hash from the script>
 JWT_SECRET=<python -c "import secrets; print(secrets.token_hex(32))">
 ```
 
-If `ADMIN_PASSWORD_HASH` is empty, **the API is open to anyone who can reach it**. Never leave it empty on a server.
+If `ADMIN_PASSWORD_HASH` is empty, the bot answers only requests from the same computer.
 
 The development dashboard connects to `https://localhost:8000`, so run `python generate-certs.py` and set `SSL_CERTFILE=certs/server.crt` and `SSL_KEYFILE=certs/server.key`. To use plain HTTP instead, change the addresses in `frontend/vite.config.js`.
 
@@ -118,7 +118,7 @@ The main options in `backend/.env`. All of them are explained in [.env.example](
 
 | Setting | Default | Meaning |
 |---|---|---|
-| `PAPER_TRADING` | `true` | Virtual money. `false` trades real money |
+| `PAPER_TRADING` | `true` | Virtual money only: real trading is locked. `false` unlocks it |
 | `PAPER_BALANCE` | `10000.0` | Virtual starting balance |
 | `MAX_DRAWDOWN_PERCENT` | `10.0` | Trading stops after a drop this large. Use 50 |
 | `BTC_TREND_ALLOCATION` | `0.95` | Share of the account BTC+ETH Trend may invest |
@@ -145,6 +145,16 @@ Run the backend on `127.0.0.1:8000` behind Nginx, using [nginx.conf](nginx.conf)
 - set `HOST=127.0.0.1`, `RELOAD=false`, `ENABLE_DOCS=false`, and leave the `SSL_` settings empty
 - create a new `JWT_SECRET` and always set `ADMIN_PASSWORD_HASH`
 - use a real certificate if you have a domain (`sudo certbot --nginx -d yourdomain.com`)
+- run the backend with [deploy/cryptobot.service](deploy/cryptobot.service), which limits what the bot can touch on the server
+- block password guessing with fail2ban, using the two files in [deploy](deploy)
+- make the secrets private: `chmod 700 backend && chmod 600 backend/.env backend/certs/server.key`
+
+### Security
+
+- Ten failed logins block an address for 15 minutes in the bot, and for an hour with fail2ban. Sessions last 24 hours.
+- Changing `JWT_SECRET` and restarting signs everyone out. Do this if you think a session was stolen.
+- Real trading cannot be switched on from the dashboard while `PAPER_TRADING=true`.
+- Check the libraries now and then with `npm audit` and `pip-audit -r backend/requirements.txt`.
 
 ### Update the server
 
@@ -156,9 +166,9 @@ cd backend && venv/bin/pip install -r requirements.txt
 cd ../frontend && npm ci && npm run build
 ```
 
-Then restart the backend service, and copy `frontend/dist` if Nginx serves it from another folder. **Restarting the backend closes open positions**, so choose the moment. Start the bot again from the dashboard afterwards.
+Then restart the backend service, and copy `frontend/dist` if Nginx serves it from another folder. In paper mode, open positions are kept and the bot carries on by itself if it was running. **With real money, a restart sells the open positions**, and you start the bot again from the dashboard.
 
-If the dashboard shows repeated 401 or 403 errors after an update, sign in again.
+If the dashboard shows repeated 401 errors after an update, sign in again.
 
 ## Tests and research
 

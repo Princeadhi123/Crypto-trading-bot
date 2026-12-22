@@ -1,12 +1,12 @@
 import React, { useState, useEffect } from 'react'
 import { Settings, Save, AlertTriangle, Plus, X, Key, Zap } from 'lucide-react'
-import { botApi } from '../api'
+import { botApi, errorText } from '../api'
 import { PageHeader, fmtCurrency } from '../components/ui'
 
 const AVAILABLE_SYMBOLS = [
   'BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'SOL/USDT',
-  'ADA/USDT', 'DOT/USDT', 'MATIC/USDT', 'AVAX/USDT',
-  'LINK/USDT', 'LTC/USDT', 'XRP/USDT', 'DOGE/USDT',
+  'XRP/USDT', 'DOGE/USDT', 'ADA/USDT', 'AVAX/USDT',
+  'LINK/USDT', 'LTC/USDT', 'DOT/USDT', 'POL/USDT',
 ]
 
 const AVAILABLE_STRATEGIES = [
@@ -47,12 +47,14 @@ export default function SettingsPage() {
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
+  const [error, setError] = useState('')
+  const [loadedBalance, setLoadedBalance] = useState(null)
   const [hotReloadResult, setHotReloadResult] = useState(null)
   const [newSymbol, setNewSymbol] = useState('')
 
   useEffect(() => {
     botApi.getSettings()
-      .then(res => setSettings(res.data))
+      .then(res => { setSettings(res.data); setLoadedBalance(res.data.paper_balance) })
       .catch(console.error)
       .finally(() => setLoading(false))
   }, [])
@@ -60,8 +62,14 @@ export default function SettingsPage() {
   const handleSave = async () => {
     if (!settings) return
     setSaving(true)
+    setError('')
     try {
-      const res = await botApi.updateSettings(settings)
+      const res = await botApi.updateSettings({
+        ...settings,
+        // Trades change the balance while this page is open: send it only if it was edited
+        paper_balance: settings.paper_balance === loadedBalance ? null : settings.paper_balance,
+      })
+      setLoadedBalance(settings.paper_balance)
       setSaved(true)
       // Show hot-reload feedback if bot is running
       if (res.data?.needs_restart?.length > 0 || res.data?.applied?.length > 0) {
@@ -70,7 +78,7 @@ export default function SettingsPage() {
       }
       setTimeout(() => setSaved(false), 2500)
     } catch (e) {
-      console.error(e)
+      setError(errorText(e, 'Could not save the settings.'))
     } finally {
       setSaving(false)
     }
@@ -127,6 +135,12 @@ export default function SettingsPage() {
           </button>
         }
       />
+
+      {error && (
+        <div className="card text-sm" role="alert" style={{ color: '#f87171', borderColor: 'rgba(239,68,68,0.4)' }}>
+          Not saved. {error}
+        </div>
+      )}
 
       <div className="card space-y-4">
         <h2 className="text-[13px] font-semibold flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>

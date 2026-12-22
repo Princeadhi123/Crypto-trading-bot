@@ -141,7 +141,8 @@ class TwapExecutor:
         if exchange is not None:
             live_order = await exchange.create_market_order(order.symbol, order.side, slice_order.quantity)
             fill_price = float(live_order.get("average") or live_order.get("price") or current_price)
-            raw_filled = float(live_order.get("filled") or slice_order.quantity)
+            filled = live_order.get("filled")
+            raw_filled = float(filled) if filled is not None else slice_order.quantity
             quantity = raw_filled * (1 - TRADE_FEE_RATE) if order.side.upper() == "BUY" else raw_filled
         else:
             import random

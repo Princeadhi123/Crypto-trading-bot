@@ -134,7 +134,7 @@ class PortfolioExecutionMixin:
                          if s in self.active_positions else 0.0 for s in symbols])
         orders = [(s, w, h) for s, w, h, go in zip(symbols, want, have, trade_mask(want, have, threshold)) if go]
         for symbol, target, held in orders:
-            if target < held:
+            if target < held and symbol in self.active_positions and symbol not in self._closing:
                 await self._reduce_position(symbol, None if target == 0 else held - target)
         await self._maybe_refresh_live_balance()          # sale proceeds are spendable now
         if self.risk_manager.is_drawdown_circuit_breaker_triggered(value):
@@ -221,6 +221,8 @@ class PortfolioExecutionMixin:
                 sold = await self._execute_market_close(part, symbol, price, "sell")
             except Exception:
                 logger.exception("Portfolio sell failed for %s", symbol)
+                return
+            if sold is None:
                 return
             price, part.quantity = sold
         pnl, fee, pnl_percent, _ = self._calculate_close_pnl(part, price)

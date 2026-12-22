@@ -104,6 +104,9 @@ class TradingEngine(PortfolioExecutionMixin):
         # Public (keyless) exchange client for market data — lets paper trading run
         # on REAL candles without API keys
         self._public_data_exchange: Optional[ccxt.Exchange] = None
+        self._lifecycle_lock = asyncio.Lock()        # one start or stop at a time
+        self._closing: set[str] = set()              # symbols with a sell order in progress
+        self._counter_day = datetime.now(timezone.utc).date()
         self._init_portfolio_state()
 
     def set_broadcast_callback(self, callback):
@@ -408,6 +411,7 @@ class TradingEngine(PortfolioExecutionMixin):
                 position.trade_id = trade.id
         except Exception:
             logger.exception("DB write failed for %s entry — position tracked in memory without DB record", es.symbol)
+        await self._save_paper_balance()
         self.recent_signals.insert(0, {"symbol": es.symbol, "strategy": label,
             "signal_type": es.direction, "strength": es.final_confidence,
             "price": es.weighted_entry_price, "timestamp": es.timestamp.isoformat(),
@@ -523,7 +527,11 @@ class TradingEngine(PortfolioExecutionMixin):
     ) -> Optional[tuple[float, float]]:
         order = await self.exchange.create_market_order(symbol, close_side, position.quantity)
         exit_price = float(order.get("average") or order.get("price") or exit_price)
-        closed_qty = float(order.get("filled") or position.quantity)
+        filled = order.get("filled")
+        closed_qty = float(filled) if filled is not None else position.quantity
+        if closed_qty == 0:
+            logger.error("Market exit zero-filled for %s — position left active", symbol)
+            return None
         return exit_price, closed_qty
 
     def _compute_live_close_pnl(
@@ -558,7 +566,7 @@ class TradingEngine(PortfolioExecutionMixin):
                         close_side, symbol, closed_qty, exit_price, pnl)
 
             remaining_qty = round(position.quantity - closed_qty, 10)
-            if remaining_qty > 0:
+            if remaining_qty * exit_price >= MIN_NOTIONAL_USD:     # less than that cannot be sold: rounding dust
                 position.quantity = remaining_qty
                 logger.warning("Partial fill %s: %.6f closed, %.6f remaining — position stays active",
                                symbol, closed_qty, remaining_qty)
@@ -605,9 +613,16 @@ class TradingEngine(PortfolioExecutionMixin):
 
     async def _close_position(self, symbol: str, exit_price: float, reason: str):
         position = self.active_positions.get(symbol)
-        if position is None:
+        if position is None or symbol in self._closing:
             return
+        # A real sell order takes time: a second request must not sell the same coins again
+        self._closing.add(symbol)
+        try:
+            await self._close_open_position(position, symbol, exit_price, reason)
+        finally:
+            self._closing.discard(symbol)
 
+    async def _close_open_position(self, position: ActivePosition, symbol: str, exit_price: float, reason: str):
         pnl, fee, pnl_percent, cost_basis = self._calculate_close_pnl(position, exit_price)
 
         if self.paper_trading:
@@ -703,8 +718,10 @@ class TradingEngine(PortfolioExecutionMixin):
             else:
                 # Short: margin (entry_price*qty) locked, plus unrealized PnL
                 position_value += pos.entry_price * pos.quantity + pos.unrealized_pnl
-        balance = self.paper_balance if self.paper_trading else self._cached_live_balance
-        return balance + position_value
+        return self._available_cash() + position_value
+
+    def _available_cash(self) -> float:
+        return self.paper_balance if self.paper_trading else self._cached_live_balance
 
     async def _refresh_live_balance(self):
         """Fetch real USDT free balance from exchange for accurate live portfolio valuation."""
@@ -722,7 +739,7 @@ class TradingEngine(PortfolioExecutionMixin):
         await self._broadcast("price_update", {
             "prices": self.market_prices,
             "portfolio_value": portfolio_value,
-            "available_balance": self.paper_balance,
+            "available_balance": self._available_cash(),
             "unrealized_pnl": sum(p.unrealized_pnl for p in self.active_positions.values()),
             "active_positions_count": len(self.active_positions),
         })
@@ -736,6 +753,9 @@ class TradingEngine(PortfolioExecutionMixin):
         while self.is_running:
             try:
                 self.last_tick = datetime.now(timezone.utc)
+                if self.last_tick.date() != self._counter_day:
+                    self._counter_day = self.last_tick.date()
+                    self.total_trades_today = self.total_signals_today = 0
                 await self._maybe_refresh_live_balance()
                 await self._run_trend_cycle()
                 await self._check_exit_conditions()
@@ -748,9 +768,15 @@ class TradingEngine(PortfolioExecutionMixin):
                 await asyncio.sleep(5)
         logger.info("Trading loop stopped")
 
-    async def start(self, settings: dict):
-        if self.is_running:
-            return
+    async def start(self, settings: dict) -> bool:
+        """Returns False if the bot was already running."""
+        async with self._lifecycle_lock:
+            if self.is_running:
+                return False
+            await self._start(settings)
+            return True
+
+    async def _start(self, settings: dict):
         # Clear all in-memory state from any previous run to prevent stale data
         self.active_positions.clear()
         self.recent_signals.clear()
@@ -843,10 +869,18 @@ class TradingEngine(PortfolioExecutionMixin):
                     twap, self._fetch_current_price, exchange=self.exchange
                 )
                 fill_price = twap.avg_fill_price or self.market_prices.get(pos.symbol, pos.current_price)
+                sold = twap.total_filled
             else:
                 order = await self.exchange.create_market_order(pos.symbol, side, pos.quantity)
                 fill_price = float(order.get("average") or order.get("price")
                                 or self.market_prices.get(pos.symbol, pos.current_price))
+                sold = order.get("filled")
+            unsold = 0.0 if sold is None else pos.quantity - float(sold)
+            if unsold * fill_price >= MIN_NOTIONAL_USD:
+                pos.quantity = unsold
+                await self._sync_partial_fill_qty(pos)
+                logger.error("Stop: %s only partly sold, %.6f left open in DB", pos.symbol, unsold)
+                return
             self.market_prices[pos.symbol] = fill_price
             exchange_closed.add(pos.symbol)
             logger.info("Stop: live close filled: %s %s @ %.4f", side, pos.symbol, fill_price)
@@ -920,10 +954,20 @@ class TradingEngine(PortfolioExecutionMixin):
                 pass
             self._public_data_exchange = None
 
-    async def stop(self):
-        self.is_running = False
+    async def stop(self, close_positions: bool = True):
+        """Stop trading. With close_positions=False (a restart), open positions stay in the
+        database and are loaded again by the next start."""
+        async with self._lifecycle_lock:
+            await self._stop(close_positions)
+
+    async def _stop(self, close_positions: bool):
+        was_running, self.is_running = self.is_running, False
         await self._cancel_engine_tasks()
-        if self.active_positions:
+        if was_running and not close_positions:
+            await self._save_paper_balance()
+            logger.info("Keeping %d open position(s) for the next start", len(self.active_positions))
+            self.active_positions.clear()
+        elif self.active_positions:
             exchange_closed = await self._close_all_positions_on_stop()
             await self._persist_stopped_positions(exchange_closed)
             self.active_positions.clear()
@@ -972,8 +1016,6 @@ class TradingEngine(PortfolioExecutionMixin):
         # --- NOT safe while running: mode changes ---
         if settings.get("paper_trading_enabled", self.paper_trading) != self.paper_trading:
             needs_restart.append("paper_trading_enabled")
-        if settings.get("paper_balance", self.paper_balance) != self.paper_balance and self.paper_trading:
-            needs_restart.append("paper_balance")
 
         if applied:
             logger.info("Hot-reloaded settings: %s", ", ".join(applied))
@@ -998,7 +1040,7 @@ class TradingEngine(PortfolioExecutionMixin):
         drawdown = self.risk_manager.compute_current_drawdown_percent(portfolio_value)
         return {
             "total_balance": round(portfolio_value, 2),
-            "available_balance": round(self.paper_balance, 2),
+            "available_balance": round(self._available_cash(), 2),
             "total_equity": round(portfolio_value, 2),
             "unrealized_pnl": round(unrealized_pnl, 2),
             "realized_pnl": round(self.total_realized_pnl, 2),
