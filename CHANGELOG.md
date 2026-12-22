@@ -2,6 +2,13 @@
 
 Newest first. Older entries describe strategies and features that have since been removed.
 
+## Dec 22, 2026 — Live prices
+
+- Prices come from Binance's live stream, about one update per second, instead of a request every 4 seconds.
+  If the stream fails, the requests take over until it is back (`backend/engine/price_feed.py`).
+- The dashboard shows BTC, ETH, BNB, SOL, XRP and DOGE first again. MATIC, which Binance no longer trades,
+  is replaced by POL.
+
 ## Dec 22, 2026 — Three research strategies and a results page
 
 - New strategies: Donchian Ensemble, LLM Overseer (Llama 3.3 70B) and Encoder Filter (Transformer).

@@ -19,6 +19,7 @@ from api.routes import router
 from api.auth import check_ws_token, ws_connection_acquire, ws_connection_release, _limiter
 from api.auth_routes import router as auth_router
 from models.database import init_database
+from engine import price_feed
 from engine.trading_engine import trading_engine
 
 load_dotenv()
@@ -73,30 +74,11 @@ async def broadcast_event(event_type: str, data: dict):
     await connection_manager.broadcast(event_type, data)
 
 
-PRICE_SYMBOLS = ["BTC/USDT", "ETH/USDT", "BNB/USDT", "SOL/USDT", "DOGE/USDT", "XRP/USDT", "AVAX/USDT", "MATIC/USDT"]
-
-
 async def _live_price_refresh_loop():
-    """Background task: fetches real-time prices from Binance public API every 3s.
-    Runs independently of the trading bot — prices stay current even when bot is stopped.
-    NOTE: fetch_tickers carries request weight ~40 on Binance; polling faster than ~2-3s
-    exceeds the 1200 weight/min IP limit and triggers bans (HTTP 429 / 418)."""
+    """Keeps market prices current, even when the bot is stopped (engine/price_feed.py)."""
     public_exchange = ccxt.binance({"enableRateLimit": True, "options": {"defaultType": "spot"}})
-    logger.info("Live price refresh loop started")
     try:
-        while True:
-            try:
-                symbols = sorted(set(PRICE_SYMBOLS) | trading_engine.price_symbols())
-                tickers = await public_exchange.fetch_tickers(symbols)
-                fresh = {sym: float(tickers[sym]["last"]) for sym in symbols if sym in tickers and tickers[sym]["last"]}
-                if fresh:
-                    trading_engine.market_prices.update(fresh)
-                    logger.debug("Prices refreshed: BTC=%.2f ETH=%.2f", fresh.get("BTC/USDT", 0), fresh.get("ETH/USDT", 0))
-            except asyncio.CancelledError:
-                raise
-            except Exception as exc:
-                logger.warning("Live price refresh failed: %s", exc)
-            await asyncio.sleep(3)  # 3s keeps request weight safely under Binance IP limits
+        await price_feed.run(public_exchange, trading_engine.market_prices, trading_engine.price_symbols)
     finally:
         try:
             await public_exchange.close()
