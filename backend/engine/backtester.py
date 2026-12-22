@@ -425,6 +425,42 @@ def _run_single(job: Any, backtester: Backtester, config: BacktestConfig,
                                    risk_manager=_make_job_risk_manager(config, risk_kwargs))
 
 
+def _run_portfolio_job(job: Any, registry: dict, config: BacktestConfig, risk_kwargs: Optional[dict]):
+    """Target-weight strategies: full coin universe, one simulator shared with live trading."""
+    from engine.candles import download_universe
+    from engine.portfolio_backtester import simulate
+    from engine.strategies.portfolio_strategy import panel_from_frames
+
+    panel = panel_from_frames(download_universe())
+    job["status"] = "running"
+    weights = {}
+    for index, key in enumerate(config.strategies):
+        weights[key] = registry[key].weights_history(panel)
+        job["progress"] = round((index + 1) / (len(config.strategies) + 1), 3)
+    runs = {key: [key] for key in config.strategies} if config.mode == "compare" else {}
+    if config.mode != "compare" or len(config.strategies) > 1:
+        runs["combined"] = config.strategies
+    # Every run starts on the same day: the first one all chosen strategies can cover out of sample
+    begin = max([panel["close"].index[-1] - pd.Timedelta(days=config.days)]
+                + [registry[k].first_backtest_day() for k in config.strategies if hasattr(registry[k], "first_backtest_day")])
+    results = {}
+    for name, keys in runs.items():
+        label = " + ".join(registry[k].name for k in keys)
+        run = simulate(sum(weights[k] for k in keys) / len(keys), panel, begin, initial=config.initial_balance,
+                       fee_rate=config.fee_rate, slippage_bps=config.slippage_bps, label=label,
+                       max_drawdown_pct=(risk_kwargs or {}).get("max_drawdown_percent", 100.0))
+        curve = [{"timestamp": str(t), "equity": round(v, 2)} for t, v in run.equity.items()]
+        report = Backtester(registry)._build_report(config, run.trades, curve, keys)
+        report["config"].update(symbols=[f"top coins of {panel['close'].shape[1]}"], days=len(curve))
+        results[name] = report
+    if config.mode != "compare":
+        job["result"] = results["combined"]
+        return
+    comparison = sorted(({"name": k, **v["metrics"]} for k, v in results.items()),
+                        key=lambda r: r["total_return_pct"], reverse=True)
+    job["result"] = {"mode": "compare", "comparison": comparison, "runs": results, "best": comparison[0]["name"]}
+
+
 def _execute_backtest_job(job: Any, registry: dict, config: BacktestConfig, risk_kwargs: Optional[dict]):
     """Runs an entire backtest job (data fetch + simulation) inside an isolated
     worker process so the CPU-heavy loop can't stall the API server.
@@ -432,6 +468,12 @@ def _execute_backtest_job(job: Any, registry: dict, config: BacktestConfig, risk
     try:
         backtester = Backtester(registry)
         job["status"] = "fetching_data"
+        if any(getattr(registry[k], "is_portfolio", False) for k in config.strategies):
+            _run_portfolio_job(job, registry, config, risk_kwargs)
+            job["status"] = "completed"
+            job["progress"] = 1.0
+            job["finished_at"] = datetime.now(timezone.utc).isoformat()
+            return
         data = _fetch_job_data(config)
         if not data:
             job["status"] = "failed"

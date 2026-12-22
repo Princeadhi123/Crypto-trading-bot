@@ -32,6 +32,7 @@ export const botApi = {
   getMarketPrices: () => apiClient.get('/market/prices'),
   getRecentSignals: () => apiClient.get('/signals/recent'),
   getStrategies: () => apiClient.get('/strategies'),
+  getPortfolioPlan: () => apiClient.get('/strategies/plan'),
   toggleStrategy: (id) => apiClient.patch(`/strategies/${id}/toggle`),
   getPnlChart: (days) => apiClient.get('/analytics/pnl-chart', { params: { days } }),
   getStrategyPerformance: () => apiClient.get('/analytics/strategy-performance'),

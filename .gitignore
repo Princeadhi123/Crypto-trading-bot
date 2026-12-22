@@ -101,3 +101,6 @@ trade_history_export*.csv
 # Exported trade data
 trades.csv
 trades.json
+
+# Research price cache (python -m research.data)
+backend/research/cache/

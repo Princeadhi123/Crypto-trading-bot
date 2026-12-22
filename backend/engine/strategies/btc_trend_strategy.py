@@ -130,3 +130,17 @@ class BtcTrendStrategy(BaseStrategy):
         if len(ohlcv_dataframe) < self.requires_minimum_candles():
             return current_stop, False
         return current_stop, not self._in_market(ohlcv_dataframe)
+
+    def weights_history(self, panel: dict[str, pd.DataFrame]) -> pd.DataFrame:
+        """The same rule as daily target weights, used when this strategy is
+        blended with the portfolio strategies."""
+        close = panel["close"]
+        traded = [s for s in self.symbols if s in close]
+        up = pd.DataFrame(True, index=close.index, columns=traded)
+        for period in self.sma_periods:
+            up &= close[traded] > close[traded].rolling(period).mean()
+        return (up * self.allocation_per_symbol(traded)).reindex(columns=close.columns, fill_value=0.0)
+
+    def target_weights(self, frames: dict[str, pd.DataFrame]) -> dict[str, float]:
+        from .portfolio_strategy import panel_from_frames
+        return {s: float(w) for s, w in self.weights_history(panel_from_frames(frames)).iloc[-1].items()}

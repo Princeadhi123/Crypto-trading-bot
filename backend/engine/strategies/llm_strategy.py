@@ -1,0 +1,181 @@
+"""
+LLM Overseer: an open-weight decoder model reviews the trend portfolio weekly.
+
+2026 evidence is that LLM agents mostly earn market exposure, not skill, when
+they pick trades freely (arXiv 2611.19530, 2609.34510), but follow an edge they
+are given reliably. So the trend rule supplies the edge (Donchian Ensemble on
+the 10 most traded coins) and Llama 3.3 70B, through Snowflake Cortex, may only
+scale each coin's trend position between 0 and 1.5 for the coming week.
+
+Leakage control: coin names, dates and price levels are hidden from the model,
+and the backtest starts in January 2024, after the model's training cutoff
+(December 2023). Decisions made at each Sunday's close are stored, so backtests
+replay them without new API calls. If a call fails, the plain trend rule runs.
+"""
+import json
+import logging
+import random
+import re
+from pathlib import Path
+from typing import Optional
+
+import numpy as np
+import pandas as pd
+
+from engine import llm_client
+from .donchian_strategy import donchian_score
+from .portfolio_strategy import Panel, PortfolioStrategy, realized_vol, size_positions, universe_mask
+
+logger = logging.getLogger(__name__)
+
+BACKEND_DIR = Path(__file__).resolve().parents[2]
+HISTORY_FILE = BACKEND_DIR / "engine" / "model_weights" / "llm_decisions.json"   # shipped, for backtests
+LIVE_FILE = BACKEND_DIR / "data" / "llm_decisions_live.json"                     # written by the running bot
+MAX_MULTIPLIER = 1.5
+RETRY_SECONDS = 900
+
+PROMPT = """You are the risk overseer of a long-only portfolio that follows trends. A breakout rule \
+already sets each asset's position (trend_score: 0 = no position, 1 = full position). Your job is to scale \
+those positions for the next 7 days. You cannot open a position where trend_score is 0.
+
+For each asset give a multiplier from 0 to {max_mult}:
+- 1.0 = keep the rule's size. Use this unless the data gives a clear reason to deviate.
+- below 1.0 = cut risk (for example an overextended move, rising volatility, a weak market around it).
+- above 1.0 = add risk (for example a young, broad-based trend with contained volatility).
+Every change costs trading fees, so avoid small adjustments.
+
+Market (all assets are volatile and tend to fall together):
+{market}
+
+Assets (returns and gaps in percent, volatility annualised):
+{table}
+
+Reply with only this JSON, no other text:
+{{"view": "<one sentence on the market>", "multipliers": {{{example}}}}}"""
+
+
+def build_prompt(date: pd.Timestamp, panel: Panel, score: pd.DataFrame, mask: pd.DataFrame,
+                 context: Optional[pd.DataFrame]) -> tuple[str, dict[str, str]]:
+    """Anonymised snapshot at the close of `date`. Returns (prompt, {label: symbol})."""
+    close = panel["close"].loc[:date]
+    symbols = list(mask.columns[mask.loc[date]])
+    random.Random(date.toordinal()).shuffle(symbols)       # labels must not reveal size ranking
+    labels = {f"A{i + 1}": s for i, s in enumerate(symbols)}
+    vol = realized_vol(close.tail(120), 90).iloc[-1] * 100
+    vol20 = realized_vol(close.tail(60), 20).iloc[-1] * 100
+
+    def ret(symbol: str, days: int) -> float:
+        series = close[symbol]
+        return (series.iloc[-1] / series.iloc[-1 - days] - 1) * 100 if len(series) > days else np.nan
+
+    lines = ["asset | trend_score | ret_7d | ret_30d | ret_90d | gap_to_200d_avg | below_365d_high | vol_90d | vol_20d"]
+    for label, s in labels.items():
+        lines.append(
+            f"{label} | {score.loc[date, s]:.2f} | {ret(s, 7):+.0f} | {ret(s, 30):+.0f} | {ret(s, 90):+.0f} | "
+            f"{(close[s].iloc[-1] / close[s].tail(200).mean() - 1) * 100:+.0f} | "
+            f"{(close[s].iloc[-1] / close[s].tail(365).max() - 1) * 100:.0f} | {vol[s]:.0f} | {vol20[s]:.0f}")
+    members = close[symbols]
+    market = [f"- share of assets above their 100-day average: {(members.iloc[-1] > members.tail(100).mean()).mean():.0%}",
+              f"- average trend_score: {score.loc[date, symbols].mean():.2f}"]
+    if context is not None:
+        recent = context.loc[:date].tail(7)
+        if recent["funding_pct"].notna().any():
+            market.append(f"- futures funding, 7-day average per day: {recent['funding_pct'].mean():+.3f}% "
+                          "(0.03% is neutral; high means crowded longs)")
+        if recent["fear_greed"].notna().any():
+            market.append(f"- sentiment index: {recent['fear_greed'].dropna().iloc[-1]:.0f} of 100 "
+                          "(0 = extreme fear, 100 = extreme greed)")
+    example = ", ".join(f'"{label}": 1.0' for label in labels)
+    return PROMPT.format(max_mult=MAX_MULTIPLIER, market="\n".join(market), table="\n".join(lines),
+                         example=example), labels
+
+
+def parse_reply(reply: str, labels: dict[str, str], score: pd.Series) -> dict:
+    """Coins without a trend position stay at 1.0: the model tends to answer 0 for
+    them, which would block a breakout that starts later in the week."""
+    match = re.search(r"\{.*\}", reply, re.S)
+    if not match:
+        raise ValueError("no JSON in reply")
+    data = json.loads(match.group(0))
+    multipliers = {labels[k]: round(min(max(float(v), 0.0), MAX_MULTIPLIER), 2)
+                   for k, v in data["multipliers"].items() if k in labels}
+    if len(multipliers) != len(labels):
+        raise ValueError("reply does not cover every asset")
+    multipliers = {s: m if score[s] > 0 else 1.0 for s, m in multipliers.items()}
+    return {"view": str(data.get("view", ""))[:300], "multipliers": multipliers}
+
+
+def load_decisions(path: Path) -> dict[str, dict]:
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return {}
+
+
+class LLMOverseerStrategy(PortfolioStrategy):
+    def __init__(self, risk_scale: Optional[float] = None, top_n: int = 10):
+        super().__init__("LLM Overseer", risk_scale)
+        self.top_n = top_n
+        self._last_attempt: Optional[pd.Timestamp] = None
+
+    def first_backtest_day(self) -> pd.Timestamp:
+        """First stored decision. All of them come after the model's training cutoff."""
+        return pd.Timestamp(min(load_decisions(HISTORY_FILE), default="2100-01-01"))
+
+    def latest_decision(self) -> dict:
+        decisions = {**load_decisions(HISTORY_FILE), **load_decisions(LIVE_FILE)}
+        return {"date": max(decisions), **decisions[max(decisions)]} if decisions else {}
+
+    def multipliers(self, index: pd.DatetimeIndex, columns: pd.Index) -> pd.DataFrame:
+        decisions = {**load_decisions(HISTORY_FILE), **load_decisions(LIVE_FILE)}
+        rows = {pd.Timestamp(d): v["multipliers"] for d, v in decisions.items()}
+        if not rows:
+            return pd.DataFrame(1.0, index=index, columns=columns)
+        table = pd.DataFrame.from_dict(rows, orient="index").sort_index().reindex(columns=columns).fillna(1.0)
+        # A decision lasts one week; after that the plain rule applies again
+        return table.reindex(index, method="ffill", tolerance=pd.Timedelta(days=6)).fillna(1.0)
+
+    def weights_history(self, panel: Panel) -> pd.DataFrame:
+        score = donchian_score(panel["close"])
+        scaled = (score * self.multipliers(score.index, score.columns)).clip(0, 1)
+        return size_positions(scaled, panel, universe_mask(panel, self.top_n), self.risk_scale)
+
+    def decide(self, date: pd.Timestamp, panel: Panel, context: Optional[pd.DataFrame]) -> dict:
+        score = donchian_score(panel["close"])
+        prompt, labels = build_prompt(date, panel, score, universe_mask(panel, self.top_n), context)
+        for _ in range(2):
+            try:
+                return parse_reply(llm_client.complete(prompt), labels, score.loc[date])
+            except (ValueError, KeyError, TypeError, AttributeError) as exc:
+                error = exc
+        raise llm_client.LLMError(f"Unusable LLM reply: {error}")
+
+    def prepare_live(self, panel: Panel) -> None:
+        """Ask for this week's decision if the bot does not have it yet."""
+        last = panel["close"].index[-1]
+        sunday = last - pd.Timedelta(days=(last.dayofweek + 1) % 7)
+        key = f"{sunday:%Y-%m-%d}"
+        if key in {**load_decisions(HISTORY_FILE), **load_decisions(LIVE_FILE)} or sunday not in panel["close"].index:
+            return
+        if not llm_client.is_configured():
+            logger.warning("LLM Overseer: Snowflake is not configured, running the plain trend rule")
+            return
+        now = pd.Timestamp.now()
+        if self._last_attempt is not None and (now - self._last_attempt).total_seconds() < RETRY_SECONDS:
+            return
+        self._last_attempt = now
+        try:
+            from engine.market_context import fetch_context
+            context = fetch_context(f"{sunday - pd.Timedelta(days=10):%Y-%m-%d}")
+        except Exception as exc:
+            logger.warning("LLM Overseer: no funding/sentiment data (%s)", type(exc).__name__)
+            context = None
+        try:
+            decision = self.decide(sunday, {k: v.loc[:sunday] for k, v in panel.items()}, context)
+        except llm_client.LLMError as exc:
+            logger.warning("LLM Overseer: %s, running the plain trend rule", exc)
+            return
+        LIVE_FILE.parent.mkdir(exist_ok=True)
+        stored = {**load_decisions(LIVE_FILE), key: decision}
+        LIVE_FILE.write_text(json.dumps(stored, indent=1), encoding="utf-8")
+        logger.info("LLM Overseer %s: %s", key, decision["view"])

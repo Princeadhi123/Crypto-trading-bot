@@ -299,15 +299,24 @@ async def get_recent_signals():
 
 
 @router.get("/strategies")
-async def get_strategies():
+async def get_strategies(session: SessionDep):
+    selected = _settings_row_to_dict(await _get_or_create_settings(session))["active_strategies"]
     strategy_info = []
     for key, strategy in STRATEGY_REGISTRY.items():
         strategy_info.append({
             "id": key,
             "name": strategy.name,
             "enabled": strategy.enabled,
+            "selected": key in selected,    # only strategies selected in Settings trade
         })
     return strategy_info
+
+
+@router.get("/strategies/plan")
+async def get_portfolio_plan():
+    """Latest target weights of the portfolio strategies and the LLM's weekly view."""
+    plan = {k: v for k, v in trading_engine.portfolio_plan.items() if k != "key"}
+    return {**plan, "llm": STRATEGY_REGISTRY["llm_overseer"].latest_decision()}
 
 
 @router.patch("/strategies/{strategy_id}/toggle", responses={404: {"description": "Strategy not found"}})

@@ -10,12 +10,15 @@ import {
 import { botApi } from '../api'
 import { PageHeader } from '../components/ui'
 
-// The strategy only trades these two coins
+// Only BTC+ETH Trend uses this choice; the other strategies pick from ~45 coins themselves
 const ALL_SYMBOLS = ['BTC/USDT', 'ETH/USDT']
 const ALL_STRATEGIES = [
-  { id: 'btc_trend', label: 'BTC+ETH Trend (1d)' },
+  { id: 'btc_trend', label: 'BTC+ETH Trend' },
+  { id: 'donchian', label: 'Donchian Ensemble' },
+  { id: 'llm_overseer', label: 'LLM Overseer' },
+  { id: 'encoder', label: 'Encoder Filter' },
 ]
-// The strategy's 50/100/200-day averages are defined on daily candles
+// Every strategy is defined on daily candles
 const TIMEFRAMES = ['1d']
 // Up to 8 years of history (matches the API limit)
 const maxDaysFor = () => 2920
@@ -35,7 +38,8 @@ function MetricTile({ label, value, positive }) {
 export default function Backtest() {
   const [symbols, setSymbols] = useState(ALL_SYMBOLS)
   const [strategies, setStrategies] = useState(['btc_trend'])
-  const mode = 'solo'
+  const [compare, setCompare] = useState(true)
+  const mode = compare && strategies.length > 1 ? 'compare' : 'solo'
   const [timeframe, setTimeframe] = useState('1d')
   const [days, setDays] = useState(1825)
   const [balance, setBalance] = useState(10000)
@@ -173,6 +177,12 @@ export default function Backtest() {
                 style={{ backgroundColor: 'var(--bg-base)', border: '1px solid var(--border)', color: 'var(--text-primary)' }} />
             </div>
           ))}
+          {strategies.length > 1 && (
+            <label className="flex items-center gap-2 pb-2 text-[12px] text-slate-400 cursor-pointer">
+              <input type="checkbox" checked={compare} onChange={e => setCompare(e.target.checked)} />
+              Compare one by one
+            </label>
+          )}
           <button onClick={startBacktest} disabled={running}
             className="flex items-center gap-2 px-4 py-2 rounded-lg text-[13px] font-semibold transition-all disabled:opacity-50"
             style={{ background: 'linear-gradient(135deg,#10b981,#3b82f6)', color: 'white' }}>
@@ -182,9 +192,10 @@ export default function Backtest() {
         </div>
 
         <div className="text-[11px] text-slate-500">
-          Position sizing, correlation limits, and max drawdown are pulled live from your{' '}
-          <span style={{ color: 'var(--text-primary)' }}>Settings</span> page risk configuration —
-          same risk engine used by paper/live trading.
+          The max drawdown limit comes from your{' '}
+          <span style={{ color: 'var(--text-primary)' }}>Settings</span> page: once a run falls that far it stops
+          buying, as live trading would. Encoder Filter backtests start in 2022 and LLM Overseer backtests in
+          January 2024, because earlier dates were part of their training data.
         </div>
 
         {error && (

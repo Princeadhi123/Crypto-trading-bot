@@ -1,0 +1,327 @@
+{
+ "2022-2023": {
+  "BTC buy and hold": {
+   "return_pct": -11.31,
+   "cagr_pct": -5.83,
+   "vol_pct": 53.09,
+   "sharpe": 0.15,
+   "max_drawdown_pct": -65.66,
+   "exposure": 0.97,
+   "by_year_pct": {
+    "2022": -64.1,
+    "2023": 147.0
+   }
+  },
+  "Equal-weight top 20": {
+   "return_pct": -56.21,
+   "cagr_pct": -33.86,
+   "vol_pct": 67.67,
+   "sharpe": -0.27,
+   "max_drawdown_pct": -77.99,
+   "exposure": 0.94,
+   "by_year_pct": {
+    "2022": -77.9,
+    "2023": 98.0
+   }
+  },
+  "BTC+ETH Trend (existing)": {
+   "return_pct": 49.16,
+   "cagr_pct": 22.16,
+   "vol_pct": 23.97,
+   "sharpe": 0.95,
+   "max_drawdown_pct": -19.7,
+   "exposure": 0.29,
+   "by_year_pct": {
+    "2022": -1.7,
+    "2023": 51.7
+   }
+  },
+  "1 Donchian Ensemble": {
+   "return_pct": 17.15,
+   "cagr_pct": 8.25,
+   "vol_pct": 18.75,
+   "sharpe": 0.52,
+   "max_drawdown_pct": -24.24,
+   "exposure": 0.25,
+   "by_year_pct": {
+    "2022": -16.5,
+    "2023": 40.3
+   }
+  },
+  "2 Encoder Filter": {
+   "return_pct": 2.79,
+   "cagr_pct": 1.39,
+   "vol_pct": 6.65,
+   "sharpe": 0.24,
+   "max_drawdown_pct": -10.53,
+   "exposure": 0.08,
+   "by_year_pct": {
+    "2022": -9.5,
+    "2023": 13.6
+   }
+  },
+  "Average of existing + 1": {
+   "return_pct": 33.22,
+   "cagr_pct": 15.44,
+   "vol_pct": 19.46,
+   "sharpe": 0.84,
+   "max_drawdown_pct": -16.72,
+   "exposure": 0.27,
+   "by_year_pct": {
+    "2022": -9.2,
+    "2023": 46.8
+   }
+  }
+ },
+ "2024-2026": {
+  "BTC buy and hold": {
+   "return_pct": -4.12,
+   "cagr_pct": -1.41,
+   "vol_pct": 47.53,
+   "sharpe": 0.21,
+   "max_drawdown_pct": -64.97,
+   "exposure": 0.99,
+   "by_year_pct": {
+    "2024": 97.4,
+    "2025": -6.3,
+    "2026": -48.2
+   }
+  },
+  "Equal-weight top 20": {
+   "return_pct": -31.03,
+   "cagr_pct": -11.82,
+   "vol_pct": 63.69,
+   "sharpe": 0.12,
+   "max_drawdown_pct": -69.68,
+   "exposure": 0.95,
+   "by_year_pct": {
+    "2024": 66.8,
+    "2025": -41.6,
+    "2026": -29.2
+   }
+  },
+  "BTC+ETH Trend (existing)": {
+   "return_pct": 78.55,
+   "cagr_pct": 21.69,
+   "vol_pct": 26.83,
+   "sharpe": 0.86,
+   "max_drawdown_pct": -28.88,
+   "exposure": 0.33,
+   "by_year_pct": {
+    "2024": 32.5,
+    "2025": 19.6,
+    "2026": 12.6
+   }
+  },
+  "1 Donchian Ensemble": {
+   "return_pct": 50.54,
+   "cagr_pct": 14.85,
+   "vol_pct": 22.28,
+   "sharpe": 0.73,
+   "max_drawdown_pct": -28.83,
+   "exposure": 0.3,
+   "by_year_pct": {
+    "2024": 68.2,
+    "2025": -12.0,
+    "2026": 1.7
+   }
+  },
+  "2 Encoder Filter": {
+   "return_pct": -1.64,
+   "cagr_pct": -0.56,
+   "vol_pct": 9.02,
+   "sharpe": -0.02,
+   "max_drawdown_pct": -17.15,
+   "exposure": 0.13,
+   "by_year_pct": {
+    "2024": 7.0,
+    "2025": -8.5,
+    "2026": 0.4
+   }
+  },
+  "3 LLM Overseer": {
+   "return_pct": 24.11,
+   "cagr_pct": 7.59,
+   "vol_pct": 21.93,
+   "sharpe": 0.44,
+   "max_drawdown_pct": -24.45,
+   "exposure": 0.34,
+   "by_year_pct": {
+    "2024": 38.4,
+    "2025": -3.7,
+    "2026": -6.9
+   }
+  },
+  "(3 without the LLM)": {
+   "return_pct": 37.18,
+   "cagr_pct": 11.3,
+   "vol_pct": 24.1,
+   "sharpe": 0.56,
+   "max_drawdown_pct": -26.9,
+   "exposure": 0.37,
+   "by_year_pct": {
+    "2024": 54.3,
+    "2025": -5.7,
+    "2026": -5.6
+   }
+  },
+  "Average of existing + 1": {
+   "return_pct": 64.65,
+   "cagr_pct": 18.39,
+   "vol_pct": 22.94,
+   "sharpe": 0.85,
+   "max_drawdown_pct": -24.61,
+   "exposure": 0.31,
+   "by_year_pct": {
+    "2024": 48.8,
+    "2025": 3.0,
+    "2026": 7.4
+   }
+  },
+  "Average of 1-3": {
+   "return_pct": 23.68,
+   "cagr_pct": 7.46,
+   "vol_pct": 16.74,
+   "sharpe": 0.51,
+   "max_drawdown_pct": -22.71,
+   "exposure": 0.26,
+   "by_year_pct": {
+    "2024": 37.0,
+    "2025": -8.2,
+    "2026": -1.7
+   }
+  }
+ },
+ "Jul 2024-2026": {
+  "BTC buy and hold": {
+   "return_pct": -27.95,
+   "cagr_pct": -12.41,
+   "vol_pct": 46.17,
+   "sharpe": -0.06,
+   "max_drawdown_pct": -64.81,
+   "exposure": 0.98,
+   "by_year_pct": {
+    "2024": 47.8,
+    "2025": -6.3,
+    "2026": -48.0
+   }
+  },
+  "Equal-weight top 20": {
+   "return_pct": -33.92,
+   "cagr_pct": -15.42,
+   "vol_pct": 64.58,
+   "sharpe": 0.07,
+   "max_drawdown_pct": -69.82,
+   "exposure": 0.95,
+   "by_year_pct": {
+    "2024": 60.2,
+    "2025": -41.8,
+    "2026": -29.1
+   }
+  },
+  "BTC+ETH Trend (existing)": {
+   "return_pct": 48.86,
+   "cagr_pct": 17.45,
+   "vol_pct": 22.91,
+   "sharpe": 0.82,
+   "max_drawdown_pct": -20.97,
+   "exposure": 0.28,
+   "by_year_pct": {
+    "2024": 10.5,
+    "2025": 19.6,
+    "2026": 12.6
+   }
+  },
+  "1 Donchian Ensemble": {
+   "return_pct": 30.79,
+   "cagr_pct": 11.46,
+   "vol_pct": 21.1,
+   "sharpe": 0.62,
+   "max_drawdown_pct": -28.83,
+   "exposure": 0.28,
+   "by_year_pct": {
+    "2024": 46.1,
+    "2025": -12.0,
+    "2026": 1.7
+   }
+  },
+  "2 Encoder Filter": {
+   "return_pct": -5.44,
+   "cagr_pct": -2.24,
+   "vol_pct": 9.22,
+   "sharpe": -0.2,
+   "max_drawdown_pct": -17.15,
+   "exposure": 0.14,
+   "by_year_pct": {
+    "2024": 2.9,
+    "2025": -8.5,
+    "2026": 0.4
+   }
+  },
+  "3 LLM Overseer": {
+   "return_pct": 16.78,
+   "cagr_pct": 6.47,
+   "vol_pct": 20.6,
+   "sharpe": 0.41,
+   "max_drawdown_pct": -23.34,
+   "exposure": 0.32,
+   "by_year_pct": {
+    "2024": 30.2,
+    "2025": -3.7,
+    "2026": -6.9
+   }
+  },
+  "(3 without the LLM)": {
+   "return_pct": 24.45,
+   "cagr_pct": 9.24,
+   "vol_pct": 22.66,
+   "sharpe": 0.5,
+   "max_drawdown_pct": -26.34,
+   "exposure": 0.35,
+   "by_year_pct": {
+    "2024": 39.9,
+    "2025": -5.7,
+    "2026": -5.6
+   }
+  },
+  "Average of existing + 1": {
+   "return_pct": 39.88,
+   "cagr_pct": 14.53,
+   "vol_pct": 20.23,
+   "sharpe": 0.77,
+   "max_drawdown_pct": -20.38,
+   "exposure": 0.28,
+   "by_year_pct": {
+    "2024": 26.4,
+    "2025": 3.0,
+    "2026": 7.4
+   }
+  },
+  "Average of 1-3": {
+   "return_pct": 13.28,
+   "cagr_pct": 5.17,
+   "vol_pct": 16.02,
+   "sharpe": 0.39,
+   "max_drawdown_pct": -22.71,
+   "exposure": 0.25,
+   "by_year_pct": {
+    "2024": 25.5,
+    "2025": -8.2,
+    "2026": -1.7
+   }
+  },
+  "Kronos-small forecasts": {
+   "return_pct": -29.35,
+   "cagr_pct": -13.1,
+   "vol_pct": 31.69,
+   "sharpe": -0.28,
+   "max_drawdown_pct": -49.48,
+   "exposure": 0.48,
+   "by_year_pct": {
+    "2024": 19.9,
+    "2025": -12.8,
+    "2026": -32.4
+   }
+  }
+ }
+}

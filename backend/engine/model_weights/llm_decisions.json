@@ -1,0 +1,2327 @@
+{
+ "2024-01-07": {
+  "view": "The market is showing signs of overextension and crowded longs, with a high sentiment index and futures funding rate, suggesting a cautious approach to position sizing.",
+  "multipliers": {
+   "ADA/USDT": 0.8,
+   "MATIC/USDT": 0.8,
+   "AVAX/USDT": 1.2,
+   "SOL/USDT": 1.2,
+   "XRP/USDT": 1.0,
+   "DOGE/USDT": 1.0,
+   "ETH/USDT": 1.2,
+   "OP/USDT": 1.0,
+   "BNB/USDT": 1.2,
+   "BTC/USDT": 1.2
+  }
+ },
+ "2024-01-14": {
+  "view": "The market is showing signs of greed and crowded longs, with a high percentage of assets above their 100-day average and a sentiment index indicating complacency.",
+  "multipliers": {
+   "DOGE/USDT": 1.0,
+   "OP/USDT": 1.2,
+   "SOL/USDT": 1.2,
+   "BNB/USDT": 0.8,
+   "ADA/USDT": 0.8,
+   "AVAX/USDT": 1.2,
+   "ETH/USDT": 1.2,
+   "MATIC/USDT": 0.8,
+   "XRP/USDT": 1.0,
+   "BTC/USDT": 0.8
+  }
+ },
+ "2024-01-21": {
+  "view": "The market is showing signs of complacency with a high percentage of assets above their 100-day average and a sentiment index indicating greed, which warrants caution and slightly reduced position sizes for some assets.",
+  "multipliers": {
+   "BNB/USDT": 1.0,
+   "OP/USDT": 0.8,
+   "XRP/USDT": 1.0,
+   "ADA/USDT": 0.8,
+   "SOL/USDT": 1.0,
+   "MATIC/USDT": 1.0,
+   "AVAX/USDT": 0.8,
+   "BTC/USDT": 1.0,
+   "DOGE/USDT": 0.6,
+   "ETH/USDT": 1.2
+  }
+ },
+ "2024-01-28": {
+  "view": "The market is slightly bullish with a high percentage of assets above their 100-day average, but caution is warranted due to elevated futures funding and sentiment index readings.",
+  "multipliers": {
+   "XRP/USDT": 0.0,
+   "OP/USDT": 1.2,
+   "ADA/USDT": 1.1,
+   "SOL/USDT": 1.3,
+   "MATIC/USDT": 0.0,
+   "ETH/USDT": 1.0,
+   "DOGE/USDT": 1.0,
+   "AVAX/USDT": 1.4,
+   "BNB/USDT": 1.1,
+   "BTC/USDT": 1.2
+  }
+ },
+ "2024-02-04": {
+  "view": "The market is showing signs of greed with a high sentiment index and crowded longs, but the average trend score is moderate, suggesting a cautious approach.",
+  "multipliers": {
+   "DOGE/USDT": 1.0,
+   "BTC/USDT": 0.8,
+   "BNB/USDT": 0.8,
+   "XRP/USDT": 1.0,
+   "MATIC/USDT": 0.0,
+   "ETH/USDT": 0.8,
+   "AVAX/USDT": 1.2,
+   "LINK/USDT": 1.2,
+   "SOL/USDT": 1.2,
+   "OP/USDT": 1.0
+  }
+ },
+ "2024-02-11": {
+  "view": "The market is showing signs of greed with a high sentiment index and crowded longs, but the trend remains strong with 80% of assets above their 100-day average.",
+  "multipliers": {
+   "LINK/USDT": 1.2,
+   "XRP/USDT": 0.0,
+   "SOL/USDT": 1.2,
+   "BTC/USDT": 1.0,
+   "ETH/USDT": 0.8,
+   "MATIC/USDT": 0.0,
+   "OP/USDT": 1.2,
+   "AVAX/USDT": 1.2,
+   "DOGE/USDT": 0.0,
+   "BNB/USDT": 0.8
+  }
+ },
+ "2024-02-18": {
+  "view": "The market is showing signs of greed and crowded longs, with a high percentage of assets above their 100-day average and a sentiment index indicating extreme optimism.",
+  "multipliers": {
+   "OP/USDT": 0.8,
+   "DOGE/USDT": 0.5,
+   "MATIC/USDT": 1.2,
+   "AVAX/USDT": 0.9,
+   "XRP/USDT": 0.5,
+   "SOL/USDT": 1.0,
+   "BNB/USDT": 1.1,
+   "ETH/USDT": 1.1,
+   "BTC/USDT": 1.1,
+   "LINK/USDT": 1.0
+  }
+ },
+ "2024-02-25": {
+  "view": "The market is showing signs of greed and crowded longs, with a high sentiment index and futures funding above neutral, suggesting a potential need for caution.",
+  "multipliers": {
+   "SOL/USDT": 0.5,
+   "OP/USDT": 1.2,
+   "BTC/USDT": 1.0,
+   "MATIC/USDT": 0.5,
+   "BNB/USDT": 1.2,
+   "XRP/USDT": 0.0,
+   "DOGE/USDT": 0.5,
+   "LINK/USDT": 1.0,
+   "AVAX/USDT": 0.5,
+   "ETH/USDT": 1.2
+  }
+ },
+ "2024-03-03": {
+  "view": "The market is extremely bullish with high sentiment and crowded longs, suggesting a potential for mean reversion, but the strong trend scores and high percentage of assets above their 100-day average justify maintaining positions for now.",
+  "multipliers": {
+   "XRP/USDT": 0.0,
+   "ETH/USDT": 1.0,
+   "AVAX/USDT": 1.0,
+   "MATIC/USDT": 1.0,
+   "OP/USDT": 1.0,
+   "SOL/USDT": 1.0,
+   "BNB/USDT": 1.0,
+   "BTC/USDT": 1.0,
+   "LINK/USDT": 1.0,
+   "ADA/USDT": 1.0
+  }
+ },
+ "2024-03-10": {
+  "view": "The market is extremely bullish with all assets above their 100-day average and high sentiment, but crowded longs and high volatility warrant caution.",
+  "multipliers": {
+   "MATIC/USDT": 0.8,
+   "BNB/USDT": 1.2,
+   "BTC/USDT": 1.0,
+   "AVAX/USDT": 0.0,
+   "ADA/USDT": 0.8,
+   "OP/USDT": 0.9,
+   "SOL/USDT": 1.1,
+   "ETH/USDT": 1.1,
+   "XRP/USDT": 0.0,
+   "LINK/USDT": 0.9
+  }
+ },
+ "2024-03-17": {
+  "view": "The market is showing signs of excessive optimism and crowded long positions, with a high sentiment index and futures funding rate, suggesting a potential need for caution.",
+  "multipliers": {
+   "SOL/USDT": 0.8,
+   "ETH/USDT": 0.8,
+   "XRP/USDT": 1.0,
+   "ADA/USDT": 0.8,
+   "LINK/USDT": 0.8,
+   "BNB/USDT": 1.0,
+   "AVAX/USDT": 0.8,
+   "MATIC/USDT": 0.8,
+   "BTC/USDT": 0.9,
+   "OP/USDT": 0.8
+  }
+ },
+ "2024-03-24": {
+  "view": "The market is showing signs of greed and crowded longs, with a high sentiment index and futures funding, suggesting a potential need for caution.",
+  "multipliers": {
+   "MATIC/USDT": 0.8,
+   "LINK/USDT": 0.8,
+   "SOL/USDT": 1.2,
+   "BTC/USDT": 1.1,
+   "ADA/USDT": 0.8,
+   "OP/USDT": 0.8,
+   "AVAX/USDT": 1.2,
+   "XRP/USDT": 1.0,
+   "ETH/USDT": 0.9,
+   "BNB/USDT": 1.2
+  }
+ },
+ "2024-03-31": {
+  "view": "The market is overbought with high sentiment and crowded longs, suggesting a cautious approach to risk-taking.",
+  "multipliers": {
+   "BTC/USDT": 0.8,
+   "ARB/USDT": 0.0,
+   "DOGE/USDT": 1.2,
+   "BNB/USDT": 1.0,
+   "SHIB/USDT": 1.0,
+   "AVAX/USDT": 0.8,
+   "SOL/USDT": 1.2,
+   "ETH/USDT": 0.9,
+   "NEAR/USDT": 0.9,
+   "XRP/USDT": 1.0
+  }
+ },
+ "2024-04-07": {
+  "view": "The market is showing signs of overextension and greed, with a high percentage of assets above their 100-day average and a sentiment index indicating extreme greed, suggesting a cautious approach to position sizing.",
+  "multipliers": {
+   "AVAX/USDT": 0.8,
+   "DOGE/USDT": 1.2,
+   "NEAR/USDT": 1.1,
+   "ETH/USDT": 0.9,
+   "BTC/USDT": 0.9,
+   "SOL/USDT": 1.1,
+   "SHIB/USDT": 1.2,
+   "BNB/USDT": 1.0,
+   "ARB/USDT": 0.0,
+   "XRP/USDT": 0.0
+  }
+ },
+ "2024-04-14": {
+  "view": "The market is showing signs of greed and crowded longs, with a high sentiment index and futures funding, suggesting a cautious approach to risk-taking.",
+  "multipliers": {
+   "DOGE/USDT": 0.8,
+   "ARB/USDT": 1.0,
+   "XRP/USDT": 1.0,
+   "BNB/USDT": 1.2,
+   "NEAR/USDT": 0.8,
+   "SHIB/USDT": 1.0,
+   "AVAX/USDT": 1.0,
+   "SOL/USDT": 0.9,
+   "ETH/USDT": 0.9,
+   "BTC/USDT": 1.2
+  }
+ },
+ "2024-04-21": {
+  "view": "The market is showing signs of greed with a high sentiment index and crowded longs, but the trend scores are generally moderate, suggesting a cautious approach with minimal adjustments to position sizes.",
+  "multipliers": {
+   "BTC/USDT": 1.0,
+   "ARB/USDT": 0.0,
+   "SOL/USDT": 1.0,
+   "ETH/USDT": 1.0,
+   "SHIB/USDT": 1.2,
+   "DOGE/USDT": 1.0,
+   "BNB/USDT": 1.2,
+   "XRP/USDT": 0.0,
+   "AVAX/USDT": 0.0,
+   "NEAR/USDT": 1.2
+  }
+ },
+ "2024-04-28": {
+  "view": "The market is slightly bullish but showing signs of greed and crowded longs, warranting caution in scaling positions.",
+  "multipliers": {
+   "ETH/USDT": 0.8,
+   "SHIB/USDT": 1.0,
+   "XRP/USDT": 1.0,
+   "NEAR/USDT": 1.2,
+   "AVAX/USDT": 1.0,
+   "BNB/USDT": 1.2,
+   "ARB/USDT": 1.0,
+   "SOL/USDT": 0.8,
+   "BTC/USDT": 1.0,
+   "DOGE/USDT": 0.8
+  }
+ },
+ "2024-05-05": {
+  "view": "The market is slightly bullish but showing signs of greed and crowded longs, warranting caution.",
+  "multipliers": {
+   "SOL/USDT": 0.8,
+   "DOGE/USDT": 1.2,
+   "ARB/USDT": 0.0,
+   "AVAX/USDT": 1.0,
+   "XRP/USDT": 0.8,
+   "NEAR/USDT": 1.2,
+   "ETH/USDT": 0.9,
+   "BNB/USDT": 1.1,
+   "SHIB/USDT": 0.0,
+   "BTC/USDT": 1.1
+  }
+ },
+ "2024-05-12": {
+  "view": "The market is showing signs of caution with a low percentage of assets above their 100-day average and a sentiment index indicating moderate greed, suggesting a neutral to slightly risk-off tone.",
+  "multipliers": {
+   "AVAX/USDT": 1.0,
+   "ARB/USDT": 1.0,
+   "BTC/USDT": 0.8,
+   "BNB/USDT": 1.2,
+   "ETH/USDT": 0.8,
+   "NEAR/USDT": 1.2,
+   "XRP/USDT": 1.0,
+   "SOL/USDT": 0.8,
+   "DOGE/USDT": 1.0,
+   "SHIB/USDT": 1.0
+  }
+ },
+ "2024-05-19": {
+  "view": "The market is showing signs of greed with a high sentiment index and crowded longs, but the average trend score is relatively low, suggesting a cautious approach.",
+  "multipliers": {
+   "XRP/USDT": 1.0,
+   "BTC/USDT": 1.2,
+   "NEAR/USDT": 1.2,
+   "AVAX/USDT": 0.8,
+   "SHIB/USDT": 1.0,
+   "ETH/USDT": 0.8,
+   "DOGE/USDT": 0.8,
+   "BNB/USDT": 1.0,
+   "SOL/USDT": 1.2,
+   "ARB/USDT": 1.0
+  }
+ },
+ "2024-05-26": {
+  "view": "The market is showing signs of greed with a high sentiment index and crowded longs, but the trend scores and asset returns suggest a generally positive trend, so no major adjustments are needed.",
+  "multipliers": {
+   "NEAR/USDT": 1.0,
+   "BNB/USDT": 1.2,
+   "ETH/USDT": 1.2,
+   "SOL/USDT": 0.8,
+   "SHIB/USDT": 0.0,
+   "XRP/USDT": 0.8,
+   "ARB/USDT": 0.8,
+   "BTC/USDT": 1.0,
+   "AVAX/USDT": 0.8,
+   "DOGE/USDT": 1.0
+  }
+ },
+ "2024-06-02": {
+  "view": "The market is showing signs of greed with a high sentiment index and crowded longs, but the average trend score is relatively low, suggesting a cautious approach.",
+  "multipliers": {
+   "BNB/USDT": 1.0,
+   "NEAR/USDT": 0.5,
+   "XRP/USDT": 1.0,
+   "SHIB/USDT": 1.0,
+   "ARB/USDT": 0.5,
+   "ETH/USDT": 1.0,
+   "SOL/USDT": 0.5,
+   "PEPE/USDT": 1.2,
+   "DOGE/USDT": 1.0,
+   "BTC/USDT": 1.0
+  }
+ },
+ "2024-06-09": {
+  "view": "The market is showing signs of caution with a neutral share of assets above their 100-day average and a slightly elevated sentiment index, suggesting a balanced approach to position sizing.",
+  "multipliers": {
+   "NEAR/USDT": 0.0,
+   "ETH/USDT": 1.0,
+   "ARB/USDT": 1.0,
+   "PEPE/USDT": 1.2,
+   "SOL/USDT": 0.0,
+   "BNB/USDT": 1.2,
+   "XRP/USDT": 1.0,
+   "DOGE/USDT": 1.0,
+   "SHIB/USDT": 1.0,
+   "BTC/USDT": 1.0
+  }
+ },
+ "2024-06-16": {
+  "view": "The market is showing signs of caution with a low percentage of assets above their 100-day average and a high sentiment index indicating greed, suggesting a need for risk reduction in trend-following positions.",
+  "multipliers": {
+   "SOL/USDT": 0.8,
+   "DOGE/USDT": 1.0,
+   "XRP/USDT": 1.0,
+   "ARB/USDT": 1.0,
+   "NEAR/USDT": 0.8,
+   "PEPE/USDT": 1.2,
+   "ETH/USDT": 1.2,
+   "BTC/USDT": 1.0,
+   "BNB/USDT": 1.0,
+   "SHIB/USDT": 1.0
+  }
+ },
+ "2024-06-23": {
+  "view": "The market is bearish with a low percentage of assets above their 100-day average and a sentiment index indicating greed, suggesting a cautious approach to position sizing.",
+  "multipliers": {
+   "XRP/USDT": 1.0,
+   "PEPE/USDT": 0.8,
+   "BNB/USDT": 0.9,
+   "NEAR/USDT": 0.0,
+   "DOGE/USDT": 1.0,
+   "ETH/USDT": 0.9,
+   "ARB/USDT": 1.0,
+   "SHIB/USDT": 1.0,
+   "BTC/USDT": 1.0,
+   "SOL/USDT": 0.6
+  }
+ },
+ "2024-06-30": {
+  "view": "The market is bearish with a low percentage of assets above their 100-day average and a sentiment index indicating fear, suggesting a cautious approach to position sizing.",
+  "multipliers": {
+   "BTC/USDT": 0.8,
+   "ETH/USDT": 0.8,
+   "DOGE/USDT": 1.0,
+   "ARB/USDT": 1.0,
+   "BNB/USDT": 1.0,
+   "SHIB/USDT": 1.0,
+   "PEPE/USDT": 1.2,
+   "XRP/USDT": 0.6,
+   "AVAX/USDT": 1.0,
+   "SOL/USDT": 1.0
+  }
+ },
+ "2024-07-07": {
+  "view": "The market is bearish with low trend scores, high volatility, and extreme fear sentiment, suggesting a cautious approach to position sizing.",
+  "multipliers": {
+   "BNB/USDT": 0.8,
+   "PEPE/USDT": 1.0,
+   "SOL/USDT": 0.8,
+   "ARB/USDT": 1.0,
+   "AVAX/USDT": 1.0,
+   "BTC/USDT": 0.8,
+   "SHIB/USDT": 1.0,
+   "XRP/USDT": 1.0,
+   "DOGE/USDT": 1.0,
+   "ETH/USDT": 0.5
+  }
+ },
+ "2024-07-14": {
+  "view": "The market is bearish with a low share of assets above their 100-day average and a sentiment index indicating fear, suggesting a cautious approach to position sizing.",
+  "multipliers": {
+   "SHIB/USDT": 0.0,
+   "XRP/USDT": 1.2,
+   "AVAX/USDT": 0.0,
+   "SOL/USDT": 1.2,
+   "PEPE/USDT": 1.0,
+   "BTC/USDT": 1.2,
+   "BNB/USDT": 1.2,
+   "DOGE/USDT": 0.0,
+   "ETH/USDT": 1.0,
+   "ARB/USDT": 0.0
+  }
+ },
+ "2024-07-21": {
+  "view": "The market is showing signs of greed with a high sentiment index and crowded longs, but the trend scores and returns suggest a generally positive trend, so no major adjustments are needed.",
+  "multipliers": {
+   "AVAX/USDT": 0.8,
+   "BTC/USDT": 1.2,
+   "XRP/USDT": 1.1,
+   "BNB/USDT": 1.1,
+   "ARB/USDT": 0.0,
+   "DOGE/USDT": 0.9,
+   "ETH/USDT": 1.0,
+   "SOL/USDT": 1.3,
+   "SHIB/USDT": 0.0,
+   "PEPE/USDT": 1.0
+  }
+ },
+ "2024-07-28": {
+  "view": "The market is showing signs of caution with a low average trend score and a sentiment index indicating greed, suggesting a need for risk reduction in assets with weaker trends.",
+  "multipliers": {
+   "ARB/USDT": 1.0,
+   "BTC/USDT": 0.8,
+   "SOL/USDT": 1.2,
+   "PEPE/USDT": 0.2,
+   "ETH/USDT": 0.2,
+   "DOGE/USDT": 0.4,
+   "AVAX/USDT": 1.0,
+   "SHIB/USDT": 1.0,
+   "BNB/USDT": 0.8,
+   "XRP/USDT": 0.8
+  }
+ },
+ "2024-08-04": {
+  "view": "The market is bearish with a low percentage of assets above their 100-day average and a sentiment index indicating fear, suggesting a cautious approach to position sizing.",
+  "multipliers": {
+   "XRP/USDT": 1.0,
+   "AVAX/USDT": 1.0,
+   "DOGE/USDT": 1.0,
+   "ETH/USDT": 1.0,
+   "BNB/USDT": 0.8,
+   "PEPE/USDT": 1.0,
+   "BTC/USDT": 0.8,
+   "NEAR/USDT": 1.0,
+   "SOL/USDT": 0.8,
+   "SHIB/USDT": 1.0
+  }
+ },
+ "2024-08-11": {
+  "view": "The market is bearish with a low percentage of assets above their 100-day average and a sentiment index indicating fear, suggesting a cautious approach to position sizing.",
+  "multipliers": {
+   "BNB/USDT": 0.8,
+   "XRP/USDT": 1.0,
+   "SHIB/USDT": 1.0,
+   "AVAX/USDT": 1.0,
+   "BTC/USDT": 0.8,
+   "DOGE/USDT": 1.0,
+   "ETH/USDT": 1.0,
+   "SOL/USDT": 0.9,
+   "NEAR/USDT": 0.8,
+   "PEPE/USDT": 1.0
+  }
+ },
+ "2024-08-18": {
+  "view": "The market is bearish with a low percentage of assets above their 100-day average, negative futures funding, and a sentiment index indicating fear, suggesting a cautious approach to position sizing.",
+  "multipliers": {
+   "PEPE/USDT": 1.0,
+   "SOL/USDT": 0.5,
+   "NEAR/USDT": 1.0,
+   "SHIB/USDT": 1.0,
+   "ETH/USDT": 1.0,
+   "DOGE/USDT": 1.0,
+   "AVAX/USDT": 1.0,
+   "BNB/USDT": 1.2,
+   "BTC/USDT": 0.5,
+   "XRP/USDT": 1.0
+  }
+ },
+ "2024-08-25": {
+  "view": "The market is in a cautious state with a low percentage of assets above their 100-day average and negative futures funding, suggesting a need for risk reduction in trend-following positions.",
+  "multipliers": {
+   "XRP/USDT": 0.0,
+   "PEPE/USDT": 0.8,
+   "BNB/USDT": 1.0,
+   "SOL/USDT": 0.8,
+   "AVAX/USDT": 0.6,
+   "ETH/USDT": 0.6,
+   "SHIB/USDT": 0.6,
+   "NEAR/USDT": 0.8,
+   "DOGE/USDT": 0.6,
+   "BTC/USDT": 1.0
+  }
+ },
+ "2024-09-01": {
+  "view": "The market is bearish with a low percentage of assets above their 100-day average and a sentiment index indicating fear, suggesting a cautious approach to position sizing.",
+  "multipliers": {
+   "SOL/USDT": 0.8,
+   "XRP/USDT": 1.0,
+   "BTC/USDT": 0.8,
+   "AVAX/USDT": 1.0,
+   "BNB/USDT": 0.8,
+   "TRX/USDT": 1.2,
+   "DOGE/USDT": 1.0,
+   "ETH/USDT": 1.0,
+   "PEPE/USDT": 1.0,
+   "SUI/USDT": 1.0
+  }
+ },
+ "2024-09-08": {
+  "view": "The market is bearish with a low percentage of assets above their 100-day average and a sentiment index indicating fear, suggesting a cautious approach to position sizing.",
+  "multipliers": {
+   "DOGE/USDT": 1.0,
+   "SOL/USDT": 0.8,
+   "XRP/USDT": 1.0,
+   "AVAX/USDT": 0.8,
+   "TRX/USDT": 1.2,
+   "PEPE/USDT": 1.0,
+   "SUI/USDT": 1.2,
+   "ETH/USDT": 1.0,
+   "BNB/USDT": 0.8,
+   "BTC/USDT": 0.8
+  }
+ },
+ "2024-09-15": {
+  "view": "The market is in a cautious state with a low percentage of assets above their 100-day average and negative futures funding, suggesting a need for risk reduction in trend-following positions.",
+  "multipliers": {
+   "ETH/USDT": 1.0,
+   "BNB/USDT": 0.8,
+   "DOGE/USDT": 0.6,
+   "XRP/USDT": 1.0,
+   "AVAX/USDT": 0.6,
+   "SUI/USDT": 1.2,
+   "BTC/USDT": 0.8,
+   "SOL/USDT": 0.6,
+   "PEPE/USDT": 0.6,
+   "TRX/USDT": 1.0
+  }
+ },
+ "2024-09-22": {
+  "view": "The market is moderately bullish with a slight inclination towards greed, but not excessively so, suggesting a neutral stance with no strong reason to deviate from the trend scores.",
+  "multipliers": {
+   "SUI/USDT": 1.2,
+   "PEPE/USDT": 0.8,
+   "TRX/USDT": 1.0,
+   "ETH/USDT": 0.8,
+   "XRP/USDT": 0.8,
+   "SOL/USDT": 1.0,
+   "BNB/USDT": 1.0,
+   "DOGE/USDT": 0.8,
+   "AVAX/USDT": 1.0,
+   "BTC/USDT": 1.0
+  }
+ },
+ "2024-09-29": {
+  "view": "The market is showing signs of greed and crowded longs, with a high percentage of assets above their 100-day average and a sentiment index indicating greed, suggesting a cautious approach to risk-taking.",
+  "multipliers": {
+   "XRP/USDT": 0.8,
+   "PEPE/USDT": 0.9,
+   "BNB/USDT": 1.0,
+   "SOL/USDT": 0.9,
+   "DOGE/USDT": 0.8,
+   "ETH/USDT": 0.7,
+   "AVAX/USDT": 0.8,
+   "TRX/USDT": 1.2,
+   "BTC/USDT": 1.0,
+   "SUI/USDT": 1.1
+  }
+ },
+ "2024-10-06": {
+  "view": "The market is moderately bullish with a high percentage of assets above their 100-day average, but caution is warranted due to slightly elevated futures funding and neutral sentiment.",
+  "multipliers": {
+   "SUI/USDT": 1.2,
+   "PEPE/USDT": 0.0,
+   "ETH/USDT": 0.0,
+   "TRX/USDT": 1.1,
+   "XRP/USDT": 1.0,
+   "DOGE/USDT": 0.0,
+   "SOL/USDT": 0.8,
+   "BNB/USDT": 1.0,
+   "NEAR/USDT": 0.9,
+   "BTC/USDT": 1.0
+  }
+ },
+ "2024-10-13": {
+  "view": "The market is moderately bullish with a high percentage of assets above their 100-day average, but caution is warranted due to slightly elevated futures funding and neutral sentiment.",
+  "multipliers": {
+   "BTC/USDT": 0.8,
+   "BNB/USDT": 0.8,
+   "NEAR/USDT": 0.0,
+   "DOGE/USDT": 0.0,
+   "TRX/USDT": 1.2,
+   "SUI/USDT": 1.5,
+   "ETH/USDT": 0.8,
+   "SOL/USDT": 0.8,
+   "PEPE/USDT": 0.0,
+   "XRP/USDT": 0.8
+  }
+ },
+ "2024-10-20": {
+  "view": "The market is showing signs of greed and crowded longs, with a high sentiment index and futures funding above neutral, suggesting a cautious approach to risk-taking.",
+  "multipliers": {
+   "TRX/USDT": 0.8,
+   "PEPE/USDT": 0.0,
+   "XRP/USDT": 0.0,
+   "DOGE/USDT": 1.2,
+   "SOL/USDT": 1.1,
+   "NEAR/USDT": 0.0,
+   "BNB/USDT": 1.1,
+   "BTC/USDT": 1.1,
+   "ETH/USDT": 0.9,
+   "SUI/USDT": 1.2
+  }
+ },
+ "2024-10-27": {
+  "view": "The market is showing signs of greed with a high sentiment index and crowded longs, but the trend scores are relatively low, suggesting a cautious approach.",
+  "multipliers": {
+   "TRX/USDT": 1.2,
+   "SUI/USDT": 0.8,
+   "BTC/USDT": 0.8,
+   "SOL/USDT": 1.0,
+   "PEPE/USDT": 1.0,
+   "NEAR/USDT": 1.0,
+   "XRP/USDT": 1.0,
+   "BNB/USDT": 0.5,
+   "ETH/USDT": 1.0,
+   "DOGE/USDT": 1.1
+  }
+ },
+ "2024-11-03": {
+  "view": "The market is showing signs of greed with a high sentiment index and crowded longs, but the average trend score is relatively low, suggesting a cautious approach.",
+  "multipliers": {
+   "BNB/USDT": 0.8,
+   "SUI/USDT": 1.2,
+   "PEPE/USDT": 1.0,
+   "DOGE/USDT": 1.1,
+   "BTC/USDT": 1.0,
+   "APT/USDT": 0.9,
+   "SOL/USDT": 1.0,
+   "SHIB/USDT": 1.0,
+   "ETH/USDT": 1.0,
+   "XRP/USDT": 1.0
+  }
+ },
+ "2024-11-10": {
+  "view": "The market is showing signs of greed and crowded longs, with a high sentiment index and futures funding above neutral, suggesting a potential need for caution.",
+  "multipliers": {
+   "ETH/USDT": 0.8,
+   "SUI/USDT": 1.2,
+   "PEPE/USDT": 0.8,
+   "SHIB/USDT": 1.0,
+   "APT/USDT": 0.9,
+   "BTC/USDT": 1.0,
+   "XRP/USDT": 0.0,
+   "SOL/USDT": 1.1,
+   "DOGE/USDT": 1.3,
+   "BNB/USDT": 0.9
+  }
+ },
+ "2024-11-17": {
+  "view": "The market is extremely bullish with high sentiment and crowded longs, suggesting a potential for mean reversion, but for now, the strong trends warrant maintaining or slightly adjusting positions.",
+  "multipliers": {
+   "BTC/USDT": 1.0,
+   "XRP/USDT": 1.2,
+   "ETH/USDT": 0.0,
+   "SHIB/USDT": 0.0,
+   "DOGE/USDT": 1.2,
+   "SOL/USDT": 1.0,
+   "PEPE/USDT": 1.2,
+   "BNB/USDT": 0.0,
+   "APT/USDT": 0.0,
+   "SUI/USDT": 1.2
+  }
+ },
+ "2024-11-24": {
+  "view": "The market is showing signs of greed and crowded longs, with a high sentiment index and futures funding above neutral, suggesting a need for caution.",
+  "multipliers": {
+   "SOL/USDT": 0.8,
+   "DOGE/USDT": 0.9,
+   "XRP/USDT": 1.0,
+   "SHIB/USDT": 0.7,
+   "BNB/USDT": 0.9,
+   "SUI/USDT": 0.7,
+   "APT/USDT": 0.7,
+   "PEPE/USDT": 0.7,
+   "ETH/USDT": 0.0,
+   "BTC/USDT": 1.0
+  }
+ },
+ "2024-12-01": {
+  "view": "The market is extremely bullish with all assets above their 100-day average and high sentiment, but crowded longs and rising volatility may warrant caution.",
+  "multipliers": {
+   "PEPE/USDT": 0.8,
+   "BTC/USDT": 0.0,
+   "ADA/USDT": 1.2,
+   "XRP/USDT": 1.2,
+   "SOL/USDT": 0.0,
+   "SHIB/USDT": 0.8,
+   "BNB/USDT": 0.0,
+   "SUI/USDT": 0.8,
+   "DOGE/USDT": 1.0,
+   "ETH/USDT": 0.8
+  }
+ },
+ "2024-12-08": {
+  "view": "The market is extremely bullish with all assets above their 100-day average and high sentiment, but crowded longs and high volatility warrant caution.",
+  "multipliers": {
+   "XRP/USDT": 0.8,
+   "SHIB/USDT": 0.0,
+   "SUI/USDT": 1.2,
+   "BNB/USDT": 0.8,
+   "BTC/USDT": 0.8,
+   "ADA/USDT": 0.0,
+   "DOGE/USDT": 1.1,
+   "PEPE/USDT": 1.1,
+   "SOL/USDT": 0.0,
+   "ETH/USDT": 0.0
+  }
+ },
+ "2024-12-15": {
+  "view": "The market is showing signs of greed and crowded longs, with a high sentiment index and futures funding above neutral, suggesting a cautious approach to risk-taking.",
+  "multipliers": {
+   "SOL/USDT": 0.8,
+   "XRP/USDT": 1.2,
+   "SUI/USDT": 1.2,
+   "ADA/USDT": 1.0,
+   "PEPE/USDT": 1.0,
+   "DOGE/USDT": 0.8,
+   "SHIB/USDT": 0.8,
+   "BNB/USDT": 1.0,
+   "BTC/USDT": 1.2,
+   "ETH/USDT": 1.0
+  }
+ },
+ "2024-12-22": {
+  "view": "The market is showing signs of greed and crowded longs, with a high sentiment index and futures funding above neutral, suggesting a potential need for caution.",
+  "multipliers": {
+   "PEPE/USDT": 0.0,
+   "SHIB/USDT": 1.0,
+   "BTC/USDT": 1.2,
+   "BNB/USDT": 0.8,
+   "XRP/USDT": 1.2,
+   "DOGE/USDT": 1.0,
+   "SUI/USDT": 1.2,
+   "ETH/USDT": 0.8,
+   "SOL/USDT": 0.0,
+   "ADA/USDT": 1.0
+  }
+ },
+ "2024-12-29": {
+  "view": "The market is showing signs of greed and crowded longs, with a high sentiment index and positive futures funding, suggesting a cautious approach to risk-taking.",
+  "multipliers": {
+   "BNB/USDT": 0.8,
+   "ETH/USDT": 0.8,
+   "ADA/USDT": 1.2,
+   "SOL/USDT": 0.0,
+   "PEPE/USDT": 0.0,
+   "DOGE/USDT": 1.2,
+   "SHIB/USDT": 1.0,
+   "SUI/USDT": 1.2,
+   "XRP/USDT": 1.2,
+   "BTC/USDT": 0.8
+  }
+ },
+ "2025-01-05": {
+  "view": "The market is showing signs of greed and crowded longs, with a high sentiment index and positive futures funding, suggesting a potential need for caution.",
+  "multipliers": {
+   "SUI/USDT": 1.0,
+   "ADA/USDT": 1.0,
+   "TRX/USDT": 0.0,
+   "DOGE/USDT": 1.0,
+   "ETH/USDT": 1.0,
+   "XRP/USDT": 1.0,
+   "SOL/USDT": 0.0,
+   "PEPE/USDT": 1.0,
+   "BTC/USDT": 1.0,
+   "BNB/USDT": 1.0
+  }
+ },
+ "2025-01-12": {
+  "view": "The market is showing signs of overextension and greed, with a high percentage of assets above their 100-day average and a sentiment index indicating excessive optimism.",
+  "multipliers": {
+   "ADA/USDT": 0.8,
+   "SOL/USDT": 0.0,
+   "DOGE/USDT": 0.9,
+   "XRP/USDT": 1.2,
+   "TRX/USDT": 1.0,
+   "SUI/USDT": 1.1,
+   "ETH/USDT": 0.8,
+   "BTC/USDT": 1.0,
+   "PEPE/USDT": 0.8,
+   "BNB/USDT": 1.0
+  }
+ },
+ "2025-01-19": {
+  "view": "The market is showing signs of greed and crowded longs, with a high sentiment index and futures funding above neutral, suggesting a cautious approach to risk-taking.",
+  "multipliers": {
+   "SUI/USDT": 0.8,
+   "PEPE/USDT": 0.0,
+   "TRX/USDT": 1.0,
+   "ETH/USDT": 0.8,
+   "XRP/USDT": 1.2,
+   "DOGE/USDT": 1.0,
+   "BTC/USDT": 1.2,
+   "BNB/USDT": 0.8,
+   "SOL/USDT": 1.2,
+   "ADA/USDT": 1.0
+  }
+ },
+ "2025-01-26": {
+  "view": "The market is showing signs of greed with a high sentiment index and crowded longs, but the average trend score is relatively low, suggesting a cautious approach.",
+  "multipliers": {
+   "PEPE/USDT": 0.0,
+   "TRX/USDT": 0.0,
+   "SOL/USDT": 1.2,
+   "ETH/USDT": 0.0,
+   "DOGE/USDT": 1.0,
+   "BTC/USDT": 1.2,
+   "XRP/USDT": 1.5,
+   "ADA/USDT": 1.0,
+   "SUI/USDT": 1.0,
+   "BNB/USDT": 1.0
+  }
+ },
+ "2025-02-02": {
+  "view": "The market is bearish with a low percentage of assets above their 100-day average and a sentiment index indicating greed, suggesting a cautious approach to position sizing.",
+  "multipliers": {
+   "BNB/USDT": 0.8,
+   "SUI/USDT": 0.9,
+   "ADA/USDT": 1.1,
+   "SOL/USDT": 0.9,
+   "XRP/USDT": 1.2,
+   "TRX/USDT": 1.0,
+   "DOGE/USDT": 1.0,
+   "ETH/USDT": 1.0,
+   "PEPE/USDT": 1.0,
+   "BTC/USDT": 1.1
+  }
+ },
+ "2025-02-09": {
+  "view": "The market is bearish with a low percentage of assets above their 100-day average and a sentiment index indicating fear, suggesting a cautious approach to position sizing.",
+  "multipliers": {
+   "SUI/USDT": 0.8,
+   "SOL/USDT": 1.0,
+   "TRX/USDT": 0.8,
+   "ETH/USDT": 1.0,
+   "PEPE/USDT": 1.0,
+   "BTC/USDT": 1.2,
+   "DOGE/USDT": 1.0,
+   "XRP/USDT": 1.2,
+   "ADA/USDT": 1.0,
+   "BNB/USDT": 1.0
+  }
+ },
+ "2025-02-16": {
+  "view": "The market is in a cautious state with a low percentage of assets above their 100-day average and a sentiment index indicating moderate greed, suggesting a neutral to slightly risk-off tone.",
+  "multipliers": {
+   "ETH/USDT": 1.0,
+   "TRX/USDT": 1.0,
+   "PEPE/USDT": 0.8,
+   "SUI/USDT": 0.9,
+   "BTC/USDT": 1.0,
+   "SOL/USDT": 0.8,
+   "XRP/USDT": 1.2,
+   "DOGE/USDT": 0.9,
+   "BNB/USDT": 1.1,
+   "ADA/USDT": 0.8
+  }
+ },
+ "2025-02-23": {
+  "view": "The market is bearish with a low percentage of assets above their 100-day average and a low average trend score, suggesting a cautious approach to position sizing.",
+  "multipliers": {
+   "SUI/USDT": 0.8,
+   "BTC/USDT": 0.9,
+   "SOL/USDT": 1.0,
+   "BNB/USDT": 0.8,
+   "ADA/USDT": 1.0,
+   "PEPE/USDT": 1.0,
+   "ETH/USDT": 1.0,
+   "DOGE/USDT": 1.0,
+   "XRP/USDT": 1.2,
+   "TRX/USDT": 0.0
+  }
+ },
+ "2025-03-02": {
+  "view": "The market is bearish with a low percentage of assets above their 100-day average and a sentiment index indicating fear, suggesting a cautious approach to position sizing.",
+  "multipliers": {
+   "BNB/USDT": 0.5,
+   "SUI/USDT": 0.0,
+   "SOL/USDT": 0.5,
+   "BTC/USDT": 1.0,
+   "PEPE/USDT": 0.0,
+   "LTC/USDT": 1.0,
+   "ETH/USDT": 0.0,
+   "XRP/USDT": 1.2,
+   "TRX/USDT": 0.0,
+   "DOGE/USDT": 0.0
+  }
+ },
+ "2025-03-09": {
+  "view": "The market is bearish with a low sentiment index and a high percentage of assets below their 100-day average, suggesting a cautious approach to position sizing.",
+  "multipliers": {
+   "XRP/USDT": 0.5,
+   "SUI/USDT": 1.0,
+   "BTC/USDT": 0.5,
+   "ETH/USDT": 1.0,
+   "SOL/USDT": 1.0,
+   "PEPE/USDT": 1.0,
+   "LTC/USDT": 1.0,
+   "TRX/USDT": 1.0,
+   "BNB/USDT": 1.0,
+   "DOGE/USDT": 1.0
+  }
+ },
+ "2025-03-16": {
+  "view": "The market is bearish with a low sentiment index and a high percentage of assets below their 100-day average, suggesting a cautious approach to position sizing.",
+  "multipliers": {
+   "BTC/USDT": 1.0,
+   "DOGE/USDT": 1.0,
+   "XRP/USDT": 0.8,
+   "ETH/USDT": 1.0,
+   "BNB/USDT": 0.8,
+   "PEPE/USDT": 0.6,
+   "TRX/USDT": 1.0,
+   "SOL/USDT": 1.0,
+   "SUI/USDT": 1.0,
+   "LTC/USDT": 1.0
+  }
+ },
+ "2025-03-23": {
+  "view": "The market is bearish with a low sentiment index and a high percentage of assets below their 100-day average, suggesting a cautious approach to position sizing.",
+  "multipliers": {
+   "SUI/USDT": 1.0,
+   "PEPE/USDT": 1.0,
+   "LTC/USDT": 1.0,
+   "SOL/USDT": 1.0,
+   "ETH/USDT": 0.5,
+   "DOGE/USDT": 1.0,
+   "XRP/USDT": 1.2,
+   "BTC/USDT": 1.0,
+   "BNB/USDT": 0.8,
+   "TRX/USDT": 0.5
+  }
+ },
+ "2025-03-30": {
+  "view": "The market is bearish with a low sentiment index and a high percentage of assets below their 100-day average, suggesting a cautious approach to position sizing.",
+  "multipliers": {
+   "DOGE/USDT": 1.0,
+   "BTC/USDT": 1.0,
+   "XRP/USDT": 0.8,
+   "TRX/USDT": 0.8,
+   "PEPE/USDT": 1.0,
+   "BNB/USDT": 0.8,
+   "ETH/USDT": 1.0,
+   "SUI/USDT": 1.0,
+   "SOL/USDT": 1.0,
+   "LTC/USDT": 1.0
+  }
+ },
+ "2025-04-06": {
+  "view": "The market is bearish with a low sentiment index and most assets trading below their 100-day average, suggesting a cautious approach to position sizing.",
+  "multipliers": {
+   "TRX/USDT": 0.5,
+   "ETH/USDT": 1.0,
+   "XRP/USDT": 1.0,
+   "SOL/USDT": 1.0,
+   "BNB/USDT": 1.0,
+   "PEPE/USDT": 1.0,
+   "DOGE/USDT": 1.0,
+   "ADA/USDT": 1.0,
+   "BTC/USDT": 1.0,
+   "SUI/USDT": 1.0
+  }
+ },
+ "2025-04-13": {
+  "view": "The market is bearish with a low percentage of assets above their 100-day average and a sentiment index indicating fear, suggesting a cautious approach to position sizing.",
+  "multipliers": {
+   "BNB/USDT": 0.0,
+   "SUI/USDT": 0.8,
+   "ETH/USDT": 1.0,
+   "PEPE/USDT": 0.8,
+   "DOGE/USDT": 0.0,
+   "SOL/USDT": 1.2,
+   "XRP/USDT": 1.2,
+   "BTC/USDT": 1.0,
+   "ADA/USDT": 0.0,
+   "TRX/USDT": 1.5
+  }
+ },
+ "2025-04-20": {
+  "view": "The market is bearish with a low percentage of assets above their 100-day average and a sentiment index indicating fear, suggesting a cautious approach to position sizing.",
+  "multipliers": {
+   "BNB/USDT": 0.5,
+   "TRX/USDT": 0.8,
+   "ETH/USDT": 1.0,
+   "SUI/USDT": 0.5,
+   "DOGE/USDT": 1.0,
+   "BTC/USDT": 0.8,
+   "PEPE/USDT": 1.2,
+   "SOL/USDT": 1.2,
+   "ADA/USDT": 0.5,
+   "XRP/USDT": 0.8
+  }
+ },
+ "2025-04-27": {
+  "view": "The market is in a cautious state with a low percentage of assets above their 100-day average and a sentiment index indicating moderate greed, suggesting a neutral to slightly risk-off approach.",
+  "multipliers": {
+   "PEPE/USDT": 0.8,
+   "ETH/USDT": 0.8,
+   "DOGE/USDT": 0.8,
+   "XRP/USDT": 1.0,
+   "SUI/USDT": 1.2,
+   "ADA/USDT": 0.8,
+   "BNB/USDT": 0.0,
+   "TRX/USDT": 0.8,
+   "SOL/USDT": 0.8,
+   "BTC/USDT": 1.0
+  }
+ },
+ "2025-05-04": {
+  "view": "The market is in a cautious state with a low percentage of assets above their 100-day average and negative futures funding, suggesting a need for risk reduction in trend-following positions.",
+  "multipliers": {
+   "SUI/USDT": 0.8,
+   "DOGE/USDT": 0.0,
+   "PEPE/USDT": 0.8,
+   "TRX/USDT": 1.0,
+   "XRP/USDT": 0.0,
+   "SOL/USDT": 0.8,
+   "ADA/USDT": 0.0,
+   "ETH/USDT": 0.8,
+   "BTC/USDT": 1.2,
+   "BNB/USDT": 1.0
+  }
+ },
+ "2025-05-11": {
+  "view": "The market is showing signs of greed with a high sentiment index and crowded longs, but the trend scores are not extremely high, suggesting a cautious approach with minimal adjustments to position sizes.",
+  "multipliers": {
+   "ADA/USDT": 0.8,
+   "SUI/USDT": 1.2,
+   "BNB/USDT": 0.8,
+   "XRP/USDT": 0.8,
+   "ETH/USDT": 1.0,
+   "BTC/USDT": 1.0,
+   "PEPE/USDT": 1.2,
+   "SOL/USDT": 0.8,
+   "TRX/USDT": 1.0,
+   "DOGE/USDT": 1.0
+  }
+ },
+ "2025-05-18": {
+  "view": "The market is showing signs of greed with a high sentiment index and crowded longs, but the average trend score is below 0.5, indicating a cautious approach.",
+  "multipliers": {
+   "BNB/USDT": 0.8,
+   "XRP/USDT": 0.8,
+   "SUI/USDT": 1.2,
+   "ADA/USDT": 0.8,
+   "SOL/USDT": 0.8,
+   "DOGE/USDT": 1.0,
+   "PEPE/USDT": 1.2,
+   "ETH/USDT": 1.0,
+   "BTC/USDT": 1.2,
+   "TRX/USDT": 1.0
+  }
+ },
+ "2025-05-25": {
+  "view": "The market is showing signs of greed and crowded longs, with a high sentiment index and positive futures funding, suggesting a cautious approach to risk-taking.",
+  "multipliers": {
+   "XRP/USDT": 0.0,
+   "BTC/USDT": 1.2,
+   "TRX/USDT": 1.1,
+   "ETH/USDT": 0.8,
+   "SUI/USDT": 0.0,
+   "SOL/USDT": 0.9,
+   "BNB/USDT": 1.1,
+   "PEPE/USDT": 1.2,
+   "DOGE/USDT": 0.8,
+   "ADA/USDT": 0.0
+  }
+ },
+ "2025-06-01": {
+  "view": "The market is showing signs of caution with a high percentage of assets above their 100-day average and a sentiment index indicating greed, but the average trend score is low and futures funding is slightly elevated, suggesting a need for moderate risk-taking.",
+  "multipliers": {
+   "SUI/USDT": 0.8,
+   "BTC/USDT": 1.2,
+   "XRP/USDT": 1.0,
+   "BNB/USDT": 1.0,
+   "SOL/USDT": 0.8,
+   "TRX/USDT": 1.2,
+   "ADA/USDT": 1.0,
+   "PEPE/USDT": 1.0,
+   "DOGE/USDT": 1.0,
+   "ETH/USDT": 1.0
+  }
+ },
+ "2025-06-08": {
+  "view": "The market is showing signs of greed with a high sentiment index and crowded longs, but the average trend score is low, suggesting a cautious approach.",
+  "multipliers": {
+   "PEPE/USDT": 0.0,
+   "XRP/USDT": 0.8,
+   "ADA/USDT": 0.0,
+   "SOL/USDT": 1.0,
+   "SUI/USDT": 1.0,
+   "ETH/USDT": 0.8,
+   "DOGE/USDT": 1.0,
+   "BNB/USDT": 1.2,
+   "BTC/USDT": 1.2,
+   "TRX/USDT": 1.2
+  }
+ },
+ "2025-06-15": {
+  "view": "The market is showing signs of caution with a high sentiment index and crowded longs, but the trend scores are generally low, suggesting a neutral to slightly risk-off approach.",
+  "multipliers": {
+   "SOL/USDT": 1.0,
+   "BNB/USDT": 0.8,
+   "XRP/USDT": 1.0,
+   "DOGE/USDT": 1.0,
+   "PEPE/USDT": 0.0,
+   "ADA/USDT": 1.0,
+   "SUI/USDT": 1.0,
+   "BTC/USDT": 1.2,
+   "TRX/USDT": 1.0,
+   "ETH/USDT": 0.8
+  }
+ },
+ "2025-06-22": {
+  "view": "The market is bearish with a low percentage of assets above their 100-day average and a sentiment index indicating fear, suggesting a cautious approach to position sizing.",
+  "multipliers": {
+   "ETH/USDT": 0.8,
+   "SOL/USDT": 1.0,
+   "SUI/USDT": 1.0,
+   "XRP/USDT": 1.0,
+   "BNB/USDT": 1.0,
+   "DOGE/USDT": 1.0,
+   "PEPE/USDT": 1.0,
+   "TRX/USDT": 1.2,
+   "BTC/USDT": 1.2,
+   "ADA/USDT": 1.0
+  }
+ },
+ "2025-06-29": {
+  "view": "The market is slightly bullish but showing signs of greed and crowded longs, warranting caution in scaling positions.",
+  "multipliers": {
+   "TRX/USDT": 0.8,
+   "BTC/USDT": 1.2,
+   "DOGE/USDT": 0.8,
+   "XRP/USDT": 0.8,
+   "ETH/USDT": 1.0,
+   "BNB/USDT": 0.8,
+   "SUI/USDT": 0.8,
+   "SOL/USDT": 0.8,
+   "ADA/USDT": 0.0,
+   "PEPE/USDT": 0.8
+  }
+ },
+ "2025-07-06": {
+  "view": "The market is showing signs of optimism with a high percentage of assets above their 100-day average, but caution is warranted due to elevated sentiment and futures funding, suggesting crowded long positions.",
+  "multipliers": {
+   "DOGE/USDT": 1.0,
+   "BTC/USDT": 1.2,
+   "SOL/USDT": 0.0,
+   "BNB/USDT": 0.8,
+   "SUI/USDT": 0.0,
+   "ETH/USDT": 1.1,
+   "XRP/USDT": 1.0,
+   "UNI/USDT": 1.0,
+   "TRX/USDT": 1.2,
+   "PEPE/USDT": 1.0
+  }
+ },
+ "2025-07-13": {
+  "view": "The market is showing signs of greed and crowded longs, with a high sentiment index and positive futures funding, suggesting a cautious approach to risk-taking.",
+  "multipliers": {
+   "ETH/USDT": 0.8,
+   "XRP/USDT": 1.0,
+   "DOGE/USDT": 0.8,
+   "SOL/USDT": 0.8,
+   "TRX/USDT": 1.2,
+   "PEPE/USDT": 0.8,
+   "BTC/USDT": 1.2,
+   "UNI/USDT": 0.8,
+   "BNB/USDT": 1.0,
+   "SUI/USDT": 0.8
+  }
+ },
+ "2025-07-20": {
+  "view": "The market is showing signs of greed with a high sentiment index and crowded longs, but all assets are above their 100-day average, suggesting a strong trend.",
+  "multipliers": {
+   "BNB/USDT": 1.0,
+   "PEPE/USDT": 0.0,
+   "UNI/USDT": 1.2,
+   "XRP/USDT": 1.2,
+   "ETH/USDT": 1.2,
+   "SUI/USDT": 0.0,
+   "TRX/USDT": 0.8,
+   "BTC/USDT": 0.8,
+   "SOL/USDT": 0.0,
+   "DOGE/USDT": 1.2
+  }
+ },
+ "2025-07-27": {
+  "view": "The market is showing signs of greed with a high sentiment index and crowded longs, but all assets are above their 100-day average, suggesting a strong trend.",
+  "multipliers": {
+   "DOGE/USDT": 0.8,
+   "UNI/USDT": 1.2,
+   "XRP/USDT": 1.1,
+   "TRX/USDT": 0.9,
+   "SOL/USDT": 0.9,
+   "PEPE/USDT": 0.7,
+   "SUI/USDT": 1.2,
+   "BNB/USDT": 1.1,
+   "ETH/USDT": 1.3,
+   "BTC/USDT": 1.0
+  }
+ },
+ "2025-08-03": {
+  "view": "The market is showing signs of greed with a high percentage of assets above their 100-day average and a sentiment index of 53, but the average trend score is relatively low, suggesting a cautious approach.",
+  "multipliers": {
+   "SOL/USDT": 0.0,
+   "BNB/USDT": 1.2,
+   "ETH/USDT": 1.2,
+   "SUI/USDT": 0.0,
+   "XRP/USDT": 1.0,
+   "DOGE/USDT": 1.0,
+   "ADA/USDT": 1.0,
+   "BTC/USDT": 1.0,
+   "TRX/USDT": 1.2,
+   "PEPE/USDT": 1.0
+  }
+ },
+ "2025-08-10": {
+  "view": "The market is showing signs of greed with a high sentiment index and crowded longs, but all assets are above their 100-day average, suggesting a strong trend.",
+  "multipliers": {
+   "PEPE/USDT": 0.0,
+   "ETH/USDT": 1.2,
+   "BTC/USDT": 1.0,
+   "TRX/USDT": 1.0,
+   "BNB/USDT": 1.0,
+   "ADA/USDT": 0.0,
+   "DOGE/USDT": 0.0,
+   "SOL/USDT": 0.0,
+   "XRP/USDT": 1.0,
+   "SUI/USDT": 0.0
+  }
+ },
+ "2025-08-17": {
+  "view": "The market is showing signs of greed and crowded longs, with a high percentage of assets above their 100-day average and a sentiment index indicating excessive optimism.",
+  "multipliers": {
+   "SOL/USDT": 0.8,
+   "DOGE/USDT": 0.0,
+   "XRP/USDT": 0.8,
+   "TRX/USDT": 1.2,
+   "ADA/USDT": 1.2,
+   "SUI/USDT": 0.0,
+   "PEPE/USDT": 1.0,
+   "BNB/USDT": 1.2,
+   "ETH/USDT": 1.2,
+   "BTC/USDT": 1.0
+  }
+ },
+ "2025-08-24": {
+  "view": "The market is showing signs of overextension with a high percentage of assets above their 100-day average and elevated futures funding, suggesting a cautious approach to position sizing.",
+  "multipliers": {
+   "XRP/USDT": 0.8,
+   "PEPE/USDT": 1.0,
+   "SOL/USDT": 1.2,
+   "TRX/USDT": 1.2,
+   "ADA/USDT": 0.9,
+   "BNB/USDT": 1.1,
+   "DOGE/USDT": 0.0,
+   "BTC/USDT": 0.8,
+   "SUI/USDT": 0.7,
+   "ETH/USDT": 1.3
+  }
+ },
+ "2025-08-31": {
+  "view": "The market is showing signs of caution with a sentiment index indicating greed and crowded longs, suggesting a need to be selective with position sizing.",
+  "multipliers": {
+   "DOGE/USDT": 1.0,
+   "BTC/USDT": 0.8,
+   "ADA/USDT": 0.8,
+   "BNB/USDT": 1.2,
+   "XRP/USDT": 0.8,
+   "ETH/USDT": 1.2,
+   "SUI/USDT": 0.2,
+   "SOL/USDT": 1.2,
+   "LINK/USDT": 1.2,
+   "TRX/USDT": 1.0
+  }
+ },
+ "2025-09-07": {
+  "view": "The market is showing signs of overextension and crowded longs, with a high percentage of assets above their 100-day average and positive futures funding, suggesting a cautious approach to position sizing.",
+  "multipliers": {
+   "LINK/USDT": 0.8,
+   "TRX/USDT": 0.0,
+   "SUI/USDT": 0.8,
+   "BNB/USDT": 1.2,
+   "ETH/USDT": 1.0,
+   "XRP/USDT": 1.0,
+   "DOGE/USDT": 0.0,
+   "BTC/USDT": 0.8,
+   "SOL/USDT": 1.2,
+   "ADA/USDT": 0.8
+  }
+ },
+ "2025-09-14": {
+  "view": "The market is showing signs of greed with a high sentiment index and crowded longs, but the trend scores are generally strong, suggesting a neutral stance with no major adjustments needed.",
+  "multipliers": {
+   "XRP/USDT": 0.8,
+   "ETH/USDT": 1.2,
+   "DOGE/USDT": 1.2,
+   "BNB/USDT": 1.0,
+   "SOL/USDT": 1.2,
+   "SUI/USDT": 0.8,
+   "LINK/USDT": 1.0,
+   "BTC/USDT": 0.8,
+   "ADA/USDT": 0.8,
+   "TRX/USDT": 0.6
+  }
+ },
+ "2025-09-21": {
+  "view": "The market is showing signs of complacency with all assets above their 100-day average and a sentiment index near neutral, but the average trend score is moderate and futures funding is slightly elevated, suggesting a cautious approach.",
+  "multipliers": {
+   "BNB/USDT": 1.2,
+   "XRP/USDT": 0.0,
+   "TRX/USDT": 0.0,
+   "ADA/USDT": 0.0,
+   "ETH/USDT": 0.0,
+   "SUI/USDT": 0.0,
+   "SOL/USDT": 1.1,
+   "BTC/USDT": 0.8,
+   "LINK/USDT": 0.0,
+   "DOGE/USDT": 0.0
+  }
+ },
+ "2025-09-28": {
+  "view": "The market is showing signs of caution with a low sentiment index and high futures funding, suggesting crowded longs, but the majority of assets are still above their 100-day average.",
+  "multipliers": {
+   "SOL/USDT": 0.0,
+   "BTC/USDT": 1.0,
+   "DOGE/USDT": 0.0,
+   "XRP/USDT": 1.0,
+   "TRX/USDT": 1.0,
+   "SUI/USDT": 1.0,
+   "LINK/USDT": 1.0,
+   "ADA/USDT": 1.0,
+   "ETH/USDT": 1.2,
+   "BNB/USDT": 1.2
+  }
+ },
+ "2025-10-05": {
+  "view": "The market is showing signs of greed with a high sentiment index and crowded longs, but all assets are above their 100-day average, suggesting a strong trend.",
+  "multipliers": {
+   "TRX/USDT": 0.0,
+   "BNB/USDT": 1.2,
+   "DOGE/USDT": 0.0,
+   "AVAX/USDT": 0.0,
+   "SOL/USDT": 0.0,
+   "ETH/USDT": 1.1,
+   "SUI/USDT": 0.0,
+   "BTC/USDT": 1.0,
+   "XRP/USDT": 0.0,
+   "ADA/USDT": 0.0
+  }
+ },
+ "2025-10-12": {
+  "view": "The market is bearish with a low percentage of assets above their 100-day average and a sentiment index indicating fear, suggesting a cautious approach to position sizing.",
+  "multipliers": {
+   "SUI/USDT": 1.0,
+   "SOL/USDT": 1.0,
+   "BNB/USDT": 1.2,
+   "AVAX/USDT": 1.0,
+   "ADA/USDT": 1.0,
+   "XRP/USDT": 0.8,
+   "TRX/USDT": 0.8,
+   "ETH/USDT": 1.0,
+   "BTC/USDT": 0.8,
+   "DOGE/USDT": 1.0
+  }
+ },
+ "2025-10-19": {
+  "view": "The market is bearish with a low share of assets above their 100-day average, negative futures funding, and extreme fear sentiment, suggesting a cautious approach to position sizing.",
+  "multipliers": {
+   "BNB/USDT": 0.8,
+   "SUI/USDT": 1.0,
+   "DOGE/USDT": 1.0,
+   "XRP/USDT": 0.5,
+   "SOL/USDT": 1.0,
+   "BTC/USDT": 1.0,
+   "ETH/USDT": 1.2,
+   "AVAX/USDT": 1.0,
+   "TRX/USDT": 1.0,
+   "ADA/USDT": 1.0
+  }
+ },
+ "2025-10-26": {
+  "view": "The market is bearish with a low percentage of assets above their 100-day average and a sentiment index indicating fear, suggesting a cautious approach to position sizing.",
+  "multipliers": {
+   "AVAX/USDT": 0.0,
+   "DOGE/USDT": 0.0,
+   "XRP/USDT": 1.0,
+   "ADA/USDT": 0.0,
+   "TRX/USDT": 0.0,
+   "BNB/USDT": 1.2,
+   "SOL/USDT": 1.0,
+   "BTC/USDT": 1.2,
+   "SUI/USDT": 0.0,
+   "ETH/USDT": 1.2
+  }
+ },
+ "2025-11-02": {
+  "view": "The market is bearish with a low percentage of assets above their 100-day average and a sentiment index indicating fear, suggesting a cautious approach to position sizing.",
+  "multipliers": {
+   "ETH/USDT": 0.8,
+   "ZEC/USDT": 1.2,
+   "ADA/USDT": 1.0,
+   "BNB/USDT": 0.9,
+   "TRX/USDT": 0.8,
+   "SUI/USDT": 1.0,
+   "BTC/USDT": 0.9,
+   "XRP/USDT": 0.8,
+   "DOGE/USDT": 1.0,
+   "SOL/USDT": 1.0
+  }
+ },
+ "2025-11-09": {
+  "view": "The market is bearish with a low percentage of assets above their 100-day average and a sentiment index indicating fear, suggesting a cautious approach to position sizing.",
+  "multipliers": {
+   "TRX/USDT": 0.0,
+   "ETH/USDT": 0.8,
+   "BTC/USDT": 0.8,
+   "DOGE/USDT": 0.0,
+   "BNB/USDT": 1.2,
+   "ADA/USDT": 0.0,
+   "SUI/USDT": 0.0,
+   "SOL/USDT": 0.0,
+   "ZEC/USDT": 1.5,
+   "XRP/USDT": 0.5
+  }
+ },
+ "2025-11-16": {
+  "view": "The market is bearish with a low percentage of assets above their 100-day average and a low sentiment index, indicating fear and a potential for further decline.",
+  "multipliers": {
+   "BNB/USDT": 1.0,
+   "TRX/USDT": 1.0,
+   "SUI/USDT": 1.0,
+   "DOGE/USDT": 1.0,
+   "ETH/USDT": 1.0,
+   "ADA/USDT": 1.0,
+   "ZEC/USDT": 1.2,
+   "XRP/USDT": 1.0,
+   "SOL/USDT": 1.0,
+   "BTC/USDT": 1.0
+  }
+ },
+ "2025-11-23": {
+  "view": "The market is bearish with a low percentage of assets above their 100-day average and a low sentiment index, indicating fear and a potential for further decline.",
+  "multipliers": {
+   "BTC/USDT": 1.0,
+   "BNB/USDT": 1.0,
+   "DOGE/USDT": 1.0,
+   "TRX/USDT": 1.0,
+   "ZEC/USDT": 0.8,
+   "SOL/USDT": 1.0,
+   "SUI/USDT": 1.0,
+   "XRP/USDT": 1.0,
+   "ETH/USDT": 1.0,
+   "ADA/USDT": 1.0
+  }
+ },
+ "2025-11-30": {
+  "view": "The market is bearish with a low percentage of assets above their 100-day average and a sentiment index indicating fear, suggesting a cautious approach to position sizing.",
+  "multipliers": {
+   "TRX/USDT": 0.8,
+   "BNB/USDT": 1.0,
+   "SUI/USDT": 1.0,
+   "XRP/USDT": 1.0,
+   "ETH/USDT": 0.8,
+   "DOGE/USDT": 1.0,
+   "SOL/USDT": 1.0,
+   "ICP/USDT": 1.0,
+   "BTC/USDT": 0.8,
+   "ZEC/USDT": 1.2
+  }
+ },
+ "2025-12-07": {
+  "view": "The market is bearish with low sentiment and a high percentage of assets below their 100-day average, suggesting a cautious approach to position sizing.",
+  "multipliers": {
+   "ICP/USDT": 1.0,
+   "ETH/USDT": 0.8,
+   "TRX/USDT": 1.2,
+   "ZEC/USDT": 1.0,
+   "BTC/USDT": 1.0,
+   "DOGE/USDT": 1.0,
+   "SOL/USDT": 1.0,
+   "XRP/USDT": 1.0,
+   "SUI/USDT": 0.6,
+   "BNB/USDT": 0.6
+  }
+ },
+ "2025-12-14": {
+  "view": "The market is bearish with low sentiment and a high percentage of assets below their 100-day average, suggesting a cautious approach.",
+  "multipliers": {
+   "SOL/USDT": 1.0,
+   "SUI/USDT": 1.0,
+   "BNB/USDT": 1.0,
+   "ETH/USDT": 0.5,
+   "ZEC/USDT": 1.2,
+   "ICP/USDT": 1.0,
+   "TRX/USDT": 1.0,
+   "XRP/USDT": 1.0,
+   "DOGE/USDT": 1.0,
+   "BTC/USDT": 1.0
+  }
+ },
+ "2025-12-21": {
+  "view": "The market is bearish with a low percentage of assets above their 100-day average and a low sentiment index, suggesting a cautious approach to position sizing.",
+  "multipliers": {
+   "ICP/USDT": 1.0,
+   "XRP/USDT": 0.5,
+   "TRX/USDT": 1.2,
+   "SOL/USDT": 1.0,
+   "BNB/USDT": 0.8,
+   "DOGE/USDT": 0.5,
+   "BTC/USDT": 0.8,
+   "ZEC/USDT": 1.0,
+   "SUI/USDT": 1.0,
+   "ETH/USDT": 0.8
+  }
+ },
+ "2025-12-28": {
+  "view": "The market is bearish with a low percentage of assets above their 100-day average and a sentiment index indicating fear, suggesting a cautious approach to position sizing.",
+  "multipliers": {
+   "ICP/USDT": 0.0,
+   "DOGE/USDT": 1.0,
+   "ETH/USDT": 0.0,
+   "BNB/USDT": 1.0,
+   "SOL/USDT": 0.0,
+   "XRP/USDT": 0.0,
+   "TRX/USDT": 1.0,
+   "ZEC/USDT": 1.5,
+   "SUI/USDT": 0.0,
+   "BTC/USDT": 0.0
+  }
+ },
+ "2026-01-04": {
+  "view": "The market is bearish with a low percentage of assets above their 100-day average and a sentiment index indicating fear, suggesting a cautious approach to position sizing.",
+  "multipliers": {
+   "TRX/USDT": 0.8,
+   "BTC/USDT": 0.8,
+   "XRP/USDT": 0.6,
+   "BNB/USDT": 0.8,
+   "ZEC/USDT": 1.2,
+   "DOGE/USDT": 1.0,
+   "ADA/USDT": 0.8,
+   "SUI/USDT": 1.0,
+   "SOL/USDT": 0.8,
+   "ETH/USDT": 0.8
+  }
+ },
+ "2026-01-11": {
+  "view": "The market is bearish with a low percentage of assets above their 100-day average and a sentiment index indicating fear, suggesting a cautious approach to position sizing.",
+  "multipliers": {
+   "BTC/USDT": 0.0,
+   "ZEC/USDT": 1.0,
+   "SOL/USDT": 0.8,
+   "ETH/USDT": 1.0,
+   "SUI/USDT": 1.0,
+   "DOGE/USDT": 0.8,
+   "ADA/USDT": 0.8,
+   "XRP/USDT": 1.0,
+   "BNB/USDT": 1.0,
+   "TRX/USDT": 1.2
+  }
+ },
+ "2026-01-18": {
+  "view": "The market is bearish with a low share of assets above their 100-day average and a sentiment index indicating fear, suggesting a cautious approach to position sizing.",
+  "multipliers": {
+   "BNB/USDT": 0.8,
+   "BTC/USDT": 0.8,
+   "SOL/USDT": 0.7,
+   "SUI/USDT": 0.6,
+   "DOGE/USDT": 1.0,
+   "TRX/USDT": 1.2,
+   "XRP/USDT": 1.0,
+   "ZEC/USDT": 1.0,
+   "ETH/USDT": 0.9,
+   "ADA/USDT": 1.0
+  }
+ },
+ "2026-01-25": {
+  "view": "The market is bearish with a low percentage of assets above their 100-day average and a low sentiment index, indicating fear and a potential for further decline.",
+  "multipliers": {
+   "SOL/USDT": 1.0,
+   "ZEC/USDT": 1.0,
+   "DOGE/USDT": 1.0,
+   "BNB/USDT": 1.0,
+   "SUI/USDT": 1.0,
+   "ETH/USDT": 1.0,
+   "XRP/USDT": 1.0,
+   "BTC/USDT": 1.0,
+   "ADA/USDT": 1.0,
+   "TRX/USDT": 1.0
+  }
+ },
+ "2026-02-01": {
+  "view": "The market is bearish with all assets below their 100-day average and a low sentiment index, indicating extreme fear.",
+  "multipliers": {
+   "DOGE/USDT": 1.0,
+   "BNB/USDT": 1.0,
+   "ETH/USDT": 1.0,
+   "XRP/USDT": 1.0,
+   "TRX/USDT": 1.0,
+   "SOL/USDT": 1.0,
+   "BTC/USDT": 1.0,
+   "PEPE/USDT": 1.0,
+   "ZEC/USDT": 1.0,
+   "SUI/USDT": 1.0
+  }
+ },
+ "2026-02-08": {
+  "view": "The market is bearish with all assets below their 100-day average, low sentiment, and negative futures funding, indicating a high level of fear and potential for further declines.",
+  "multipliers": {
+   "BNB/USDT": 1.0,
+   "ETH/USDT": 1.0,
+   "SOL/USDT": 1.0,
+   "SUI/USDT": 1.0,
+   "DOGE/USDT": 1.0,
+   "BTC/USDT": 1.0,
+   "TRX/USDT": 1.0,
+   "ZEC/USDT": 1.0,
+   "PEPE/USDT": 1.0,
+   "XRP/USDT": 1.0
+  }
+ },
+ "2026-02-15": {
+  "view": "The market is bearish with a low sentiment index and a high percentage of assets below their 100-day average, suggesting a cautious approach to position sizing.",
+  "multipliers": {
+   "ETH/USDT": 1.0,
+   "BNB/USDT": 1.0,
+   "PEPE/USDT": 0.8,
+   "TRX/USDT": 1.0,
+   "DOGE/USDT": 0.8,
+   "BTC/USDT": 0.5,
+   "ZEC/USDT": 1.2,
+   "SUI/USDT": 0.8,
+   "XRP/USDT": 0.8,
+   "SOL/USDT": 0.8
+  }
+ },
+ "2026-02-22": {
+  "view": "The market is bearish with low sentiment and a high share of assets below their 100-day average, suggesting a cautious approach.",
+  "multipliers": {
+   "TRX/USDT": 0.5,
+   "BTC/USDT": 1.0,
+   "BNB/USDT": 1.0,
+   "SOL/USDT": 1.0,
+   "ETH/USDT": 1.0,
+   "XRP/USDT": 1.0,
+   "PEPE/USDT": 1.0,
+   "DOGE/USDT": 1.0,
+   "SUI/USDT": 1.0,
+   "ZEC/USDT": 1.0
+  }
+ },
+ "2026-03-01": {
+  "view": "The market is bearish with a low sentiment index and most assets trading below their 100-day average, suggesting a cautious approach to position sizing.",
+  "multipliers": {
+   "ETH/USDT": 1.0,
+   "BNB/USDT": 0.5,
+   "PEPE/USDT": 1.0,
+   "BTC/USDT": 1.0,
+   "SUI/USDT": 1.0,
+   "TRX/USDT": 1.0,
+   "DOGE/USDT": 1.0,
+   "SOL/USDT": 1.0,
+   "ZEC/USDT": 1.0,
+   "XRP/USDT": 1.0
+  }
+ },
+ "2026-03-08": {
+  "view": "The market is bearish with a low share of assets above their 100-day average and a sentiment index indicating extreme fear.",
+  "multipliers": {
+   "TRX/USDT": 1.0,
+   "BNB/USDT": 1.0,
+   "ETH/USDT": 1.0,
+   "XRP/USDT": 1.0,
+   "SOL/USDT": 1.0,
+   "ZEC/USDT": 1.0,
+   "PEPE/USDT": 1.0,
+   "BTC/USDT": 1.0,
+   "DOGE/USDT": 1.0,
+   "SUI/USDT": 1.0
+  }
+ },
+ "2026-03-15": {
+  "view": "The market is bearish with a low sentiment index and a high proportion of assets below their 100-day average, suggesting a cautious approach to position sizing.",
+  "multipliers": {
+   "SOL/USDT": 0.8,
+   "ETH/USDT": 0.8,
+   "PEPE/USDT": 0.0,
+   "DOGE/USDT": 0.0,
+   "BNB/USDT": 1.0,
+   "BTC/USDT": 1.0,
+   "SUI/USDT": 0.8,
+   "XRP/USDT": 0.8,
+   "TRX/USDT": 1.2,
+   "ZEC/USDT": 0.0
+  }
+ },
+ "2026-03-22": {
+  "view": "The market is bearish with a low percentage of assets above their 100-day average, negative futures funding, and extreme fear sentiment, suggesting a cautious approach.",
+  "multipliers": {
+   "SUI/USDT": 1.0,
+   "BNB/USDT": 1.0,
+   "ZEC/USDT": 1.0,
+   "BTC/USDT": 1.0,
+   "TRX/USDT": 0.8,
+   "XRP/USDT": 1.0,
+   "SOL/USDT": 1.0,
+   "ETH/USDT": 1.0,
+   "DOGE/USDT": 1.0,
+   "PEPE/USDT": 1.0
+  }
+ },
+ "2026-03-29": {
+  "view": "The market is bearish with a low percentage of assets above their 100-day average, negative futures funding, and extreme fear sentiment, suggesting a cautious approach.",
+  "multipliers": {
+   "ETH/USDT": 1.0,
+   "SOL/USDT": 1.0,
+   "SUI/USDT": 1.0,
+   "TRX/USDT": 1.2,
+   "BNB/USDT": 1.0,
+   "XRP/USDT": 1.0,
+   "BTC/USDT": 1.0,
+   "PEPE/USDT": 1.0,
+   "DOGE/USDT": 1.0,
+   "ZEC/USDT": 1.0
+  }
+ },
+ "2026-04-05": {
+  "view": "The market is bearish with a low percentage of assets above their 100-day average and a sentiment index indicating extreme fear, suggesting a cautious approach to position sizing.",
+  "multipliers": {
+   "PEPE/USDT": 0.8,
+   "TRX/USDT": 1.2,
+   "DOGE/USDT": 0.8,
+   "BTC/USDT": 0.8,
+   "ZEC/USDT": 1.0,
+   "BNB/USDT": 1.0,
+   "ETH/USDT": 1.0,
+   "SOL/USDT": 0.6,
+   "XRP/USDT": 1.0,
+   "ADA/USDT": 0.8
+  }
+ },
+ "2026-04-12": {
+  "view": "The market is bearish with a low percentage of assets above their 100-day average and a low sentiment index, indicating fear and a potential for mean reversion.",
+  "multipliers": {
+   "DOGE/USDT": 1.0,
+   "XRP/USDT": 1.0,
+   "SOL/USDT": 1.0,
+   "BTC/USDT": 0.8,
+   "ETH/USDT": 0.8,
+   "ZEC/USDT": 1.2,
+   "BNB/USDT": 1.0,
+   "ADA/USDT": 1.0,
+   "TRX/USDT": 1.2,
+   "PEPE/USDT": 1.0
+  }
+ },
+ "2026-04-19": {
+  "view": "The market is bearish with a low percentage of assets above their 100-day average and negative futures funding, suggesting a cautious approach to position sizing.",
+  "multipliers": {
+   "SOL/USDT": 1.0,
+   "ZEC/USDT": 0.8,
+   "XRP/USDT": 1.0,
+   "ETH/USDT": 0.8,
+   "PEPE/USDT": 0.8,
+   "ADA/USDT": 1.0,
+   "DOGE/USDT": 1.0,
+   "BNB/USDT": 0.5,
+   "BTC/USDT": 0.8,
+   "TRX/USDT": 1.2
+  }
+ },
+ "2026-04-26": {
+  "view": "The market is in a cautious state with a low sentiment index and negative futures funding, suggesting a potential for further declines, but the trend scores and recent returns of some assets warrant maintaining or slightly adjusting their positions.",
+  "multipliers": {
+   "BNB/USDT": 0.0,
+   "DOGE/USDT": 0.0,
+   "ZEC/USDT": 1.2,
+   "PEPE/USDT": 1.0,
+   "SOL/USDT": 0.0,
+   "ADA/USDT": 0.0,
+   "BTC/USDT": 1.2,
+   "XRP/USDT": 1.0,
+   "TRX/USDT": 1.0,
+   "ETH/USDT": 1.0
+  }
+ },
+ "2026-05-03": {
+  "view": "The market is moderately bullish with 60% of assets above their 100-day average, but caution is warranted due to negative futures funding and a sentiment index indicating greed.",
+  "multipliers": {
+   "TRX/USDT": 1.2,
+   "PEPE/USDT": 0.8,
+   "BTC/USDT": 1.0,
+   "DOGE/USDT": 1.0,
+   "BNB/USDT": 1.0,
+   "ETH/USDT": 0.8,
+   "SOL/USDT": 0.0,
+   "ADA/USDT": 0.0,
+   "ZEC/USDT": 1.2,
+   "XRP/USDT": 0.0
+  }
+ },
+ "2026-05-10": {
+  "view": "The market is showing signs of caution with a low sentiment index and negative futures funding, suggesting a potential correction, but all assets are above their 100-day average, indicating a strong trend.",
+  "multipliers": {
+   "ETH/USDT": 0.0,
+   "SOL/USDT": 1.2,
+   "DOGE/USDT": 1.1,
+   "XRP/USDT": 0.0,
+   "PEPE/USDT": 1.1,
+   "TRX/USDT": 1.3,
+   "BTC/USDT": 1.2,
+   "ADA/USDT": 0.8,
+   "ZEC/USDT": 1.5,
+   "BNB/USDT": 0.8
+  }
+ },
+ "2026-05-17": {
+  "view": "The market is slightly bullish but with signs of caution due to high futures funding and low sentiment index, suggesting a need for selective risk-taking.",
+  "multipliers": {
+   "TRX/USDT": 1.2,
+   "DOGE/USDT": 0.8,
+   "ADA/USDT": 1.0,
+   "SOL/USDT": 1.0,
+   "XRP/USDT": 1.0,
+   "BTC/USDT": 0.8,
+   "PEPE/USDT": 1.0,
+   "ETH/USDT": 1.0,
+   "BNB/USDT": 0.8,
+   "ZEC/USDT": 1.2
+  }
+ },
+ "2026-05-24": {
+  "view": "The market is moderately bearish with a low sentiment index and a high percentage of assets below their 365-day highs, but crowded longs and low average trend score suggest caution.",
+  "multipliers": {
+   "DOGE/USDT": 1.0,
+   "TRX/USDT": 1.2,
+   "XRP/USDT": 1.0,
+   "BTC/USDT": 0.8,
+   "ETH/USDT": 1.0,
+   "BNB/USDT": 0.8,
+   "SOL/USDT": 1.0,
+   "ZEC/USDT": 1.2,
+   "PEPE/USDT": 1.0,
+   "ADA/USDT": 1.0
+  }
+ },
+ "2026-05-31": {
+  "view": "The market is slightly bullish but with signs of caution due to high futures funding and low sentiment index, suggesting a need for moderate risk-taking.",
+  "multipliers": {
+   "TRX/USDT": 0.8,
+   "BTC/USDT": 1.0,
+   "XRP/USDT": 0.5,
+   "SUI/USDT": 1.0,
+   "ZEC/USDT": 1.2,
+   "NEAR/USDT": 1.2,
+   "SOL/USDT": 1.0,
+   "ETH/USDT": 1.0,
+   "BNB/USDT": 1.0,
+   "DOGE/USDT": 1.0
+  }
+ },
+ "2026-06-07": {
+  "view": "The market is bearish with a low percentage of assets above their 100-day average and a low sentiment index, indicating fear and a potential for further decline.",
+  "multipliers": {
+   "SOL/USDT": 1.0,
+   "BNB/USDT": 1.0,
+   "SUI/USDT": 1.0,
+   "BTC/USDT": 1.0,
+   "NEAR/USDT": 1.0,
+   "ETH/USDT": 1.0,
+   "DOGE/USDT": 1.0,
+   "TRX/USDT": 0.5,
+   "ZEC/USDT": 1.0,
+   "XRP/USDT": 1.0
+  }
+ },
+ "2026-06-14": {
+  "view": "The market is bearish with a low percentage of assets above their 100-day average and a sentiment index indicating fear, suggesting a cautious approach to position sizing.",
+  "multipliers": {
+   "ZEC/USDT": 0.8,
+   "BNB/USDT": 0.8,
+   "SUI/USDT": 0.8,
+   "NEAR/USDT": 1.2,
+   "BTC/USDT": 0.8,
+   "TRX/USDT": 0.0,
+   "ETH/USDT": 0.8,
+   "SOL/USDT": 0.8,
+   "DOGE/USDT": 0.8,
+   "XRP/USDT": 0.8
+  }
+ },
+ "2026-06-21": {
+  "view": "The market is bearish with a low percentage of assets above their 100-day average and a sentiment index indicating extreme fear, suggesting a cautious approach to position sizing.",
+  "multipliers": {
+   "SUI/USDT": 1.0,
+   "ETH/USDT": 1.0,
+   "BNB/USDT": 1.0,
+   "XRP/USDT": 1.0,
+   "BTC/USDT": 1.0,
+   "NEAR/USDT": 1.0,
+   "SOL/USDT": 0.5,
+   "TRX/USDT": 1.2,
+   "DOGE/USDT": 1.0,
+   "ZEC/USDT": 1.0
+  }
+ },
+ "2026-06-28": {
+  "view": "The market is bearish with a low percentage of assets above their 100-day average and a sentiment index indicating extreme fear, suggesting a cautious approach to position sizing.",
+  "multipliers": {
+   "NEAR/USDT": 1.0,
+   "TRX/USDT": 1.0,
+   "BTC/USDT": 1.0,
+   "ETH/USDT": 1.0,
+   "SUI/USDT": 1.0,
+   "BNB/USDT": 1.0,
+   "DOGE/USDT": 1.0,
+   "XRP/USDT": 1.0,
+   "SOL/USDT": 1.0,
+   "ZEC/USDT": 1.0
+  }
+ },
+ "2026-07-05": {
+  "view": "The market is in a cautious state with a low share of assets above their 100-day average and a sentiment index indicating fear, suggesting a need for risk reduction.",
+  "multipliers": {
+   "ZEC/USDT": 0.8,
+   "TRX/USDT": 0.8,
+   "DOGE/USDT": 0.8,
+   "NEAR/USDT": 0.8,
+   "XRP/USDT": 0.8,
+   "SOL/USDT": 1.2,
+   "ETH/USDT": 0.8,
+   "SUI/USDT": 0.8,
+   "BNB/USDT": 0.8,
+   "BTC/USDT": 0.8
+  }
+ },
+ "2026-07-12": {
+  "view": "The market is bearish with a low percentage of assets above their 100-day average and a sentiment index indicating fear, suggesting a cautious approach to position sizing.",
+  "multipliers": {
+   "ETH/USDT": 0.8,
+   "TRX/USDT": 0.8,
+   "BNB/USDT": 1.0,
+   "ZEC/USDT": 1.2,
+   "DOGE/USDT": 1.0,
+   "XRP/USDT": 1.0,
+   "NEAR/USDT": 1.0,
+   "BTC/USDT": 0.8,
+   "SOL/USDT": 0.8,
+   "SUI/USDT": 1.0
+  }
+ },
+ "2026-07-19": {
+  "view": "The market is bearish with a low percentage of assets above their 100-day average and a sentiment index indicating fear, suggesting a cautious approach to position sizing.",
+  "multipliers": {
+   "ZEC/USDT": 0.8,
+   "BNB/USDT": 1.0,
+   "TRX/USDT": 0.8,
+   "DOGE/USDT": 1.0,
+   "ETH/USDT": 0.8,
+   "SUI/USDT": 0.8,
+   "NEAR/USDT": 1.0,
+   "XRP/USDT": 1.0,
+   "SOL/USDT": 1.0,
+   "BTC/USDT": 0.8
+  }
+ },
+ "2026-07-26": {
+  "view": "The market is bearish with a low percentage of assets above their 100-day average and a sentiment index indicating fear, suggesting a cautious approach to position sizing.",
+  "multipliers": {
+   "SOL/USDT": 1.0,
+   "DOGE/USDT": 0.5,
+   "SUI/USDT": 1.0,
+   "BNB/USDT": 0.8,
+   "ZEC/USDT": 0.5,
+   "ETH/USDT": 1.2,
+   "XRP/USDT": 1.0,
+   "NEAR/USDT": 1.0,
+   "BTC/USDT": 0.8,
+   "TRX/USDT": 1.2
+  }
+ },
+ "2026-08-02": {
+  "view": "The market is bearish with a low sentiment index and a high percentage of assets below their 100-day average, suggesting a cautious approach to position sizing.",
+  "multipliers": {
+   "BTC/USDT": 1.0,
+   "XRP/USDT": 0.8,
+   "SOL/USDT": 1.0,
+   "DOGE/USDT": 0.8,
+   "BNB/USDT": 1.0,
+   "ADA/USDT": 1.2,
+   "ETH/USDT": 0.8,
+   "ZEC/USDT": 1.2,
+   "NEAR/USDT": 1.0,
+   "TRX/USDT": 1.0
+  }
+ },
+ "2026-08-09": {
+  "view": "The market is bearish with a low share of assets above their 100-day average and a sentiment index indicating fear, suggesting a cautious approach to position sizing.",
+  "multipliers": {
+   "ADA/USDT": 0.8,
+   "XRP/USDT": 1.0,
+   "DOGE/USDT": 1.0,
+   "ZEC/USDT": 1.2,
+   "NEAR/USDT": 1.0,
+   "TRX/USDT": 1.2,
+   "BTC/USDT": 1.0,
+   "ETH/USDT": 1.0,
+   "SOL/USDT": 1.0,
+   "BNB/USDT": 1.0
+  }
+ },
+ "2026-08-16": {
+  "view": "The market is bearish with a low percentage of assets above their 100-day average and a sentiment index indicating fear, suggesting a cautious approach to position sizing.",
+  "multipliers": {
+   "BTC/USDT": 1.0,
+   "TRX/USDT": 0.8,
+   "NEAR/USDT": 1.0,
+   "BNB/USDT": 0.8,
+   "ADA/USDT": 0.5,
+   "ETH/USDT": 1.0,
+   "XRP/USDT": 1.0,
+   "SOL/USDT": 0.5,
+   "ZEC/USDT": 1.0,
+   "DOGE/USDT": 1.0
+  }
+ },
+ "2026-08-23": {
+  "view": "The market is showing signs of greed with a high sentiment index and crowded longs, but all assets are above their 100-day average, suggesting a strong trend that warrants caution but not drastic action.",
+  "multipliers": {
+   "TRX/USDT": 0.8,
+   "NEAR/USDT": 0.8,
+   "ZEC/USDT": 1.2,
+   "DOGE/USDT": 0.8,
+   "SOL/USDT": 1.0,
+   "XRP/USDT": 1.2,
+   "BNB/USDT": 0.8,
+   "BTC/USDT": 1.0,
+   "ETH/USDT": 1.2,
+   "ADA/USDT": 0.8
+  }
+ },
+ "2026-08-30": {
+  "view": "The market is showing signs of greed and crowded longs, with a high percentage of assets above their 100-day average and a sentiment index indicating excessive optimism.",
+  "multipliers": {
+   "TRX/USDT": 0.0,
+   "XRP/USDT": 0.8,
+   "NEAR/USDT": 0.0,
+   "ADA/USDT": 0.0,
+   "BTC/USDT": 1.0,
+   "BNB/USDT": 0.8,
+   "SOL/USDT": 1.2,
+   "ZEC/USDT": 1.2,
+   "DOGE/USDT": 0.6,
+   "ETH/USDT": 1.0
+  }
+ },
+ "2026-09-06": {
+  "view": "The market is showing signs of greed and crowded longs, with a high sentiment index and positive futures funding, suggesting a cautious approach to risk-taking.",
+  "multipliers": {
+   "BNB/USDT": 0.8,
+   "ZEC/USDT": 1.2,
+   "SOL/USDT": 0.9,
+   "DOGE/USDT": 0.8,
+   "ADA/USDT": 0.5,
+   "UNI/USDT": 1.1,
+   "ETH/USDT": 0.9,
+   "XRP/USDT": 0.8,
+   "BTC/USDT": 0.9,
+   "TRX/USDT": 0.0
+  }
+ },
+ "2026-09-13": {
+  "view": "The market is showing signs of greed and crowded longs, with a high sentiment index and positive futures funding, suggesting a cautious approach to risk-taking.",
+  "multipliers": {
+   "SOL/USDT": 0.8,
+   "BTC/USDT": 0.9,
+   "ETH/USDT": 1.1,
+   "UNI/USDT": 1.2,
+   "TRX/USDT": 0.0,
+   "BNB/USDT": 0.9,
+   "ADA/USDT": 0.0,
+   "ZEC/USDT": 1.3,
+   "XRP/USDT": 0.8,
+   "DOGE/USDT": 0.0
+  }
+ },
+ "2026-09-20": {
+  "view": "The market is showing signs of greed and crowded longs, with a high sentiment index and futures funding above neutral, suggesting a cautious approach to position sizing.",
+  "multipliers": {
+   "XRP/USDT": 0.8,
+   "ADA/USDT": 0.8,
+   "BTC/USDT": 1.0,
+   "TRX/USDT": 0.0,
+   "ETH/USDT": 1.2,
+   "SOL/USDT": 1.2,
+   "BNB/USDT": 1.1,
+   "UNI/USDT": 1.1,
+   "DOGE/USDT": 0.0,
+   "ZEC/USDT": 1.1
+  }
+ },
+ "2026-09-27": {
+  "view": "The market is showing signs of greed and crowded longs, with a high sentiment index and positive futures funding, but no significant adjustments are made due to the overall trend scores and asset-specific data not indicating extreme conditions.",
+  "multipliers": {
+   "ETH/USDT": 0.8,
+   "ADA/USDT": 1.0,
+   "DOGE/USDT": 0.8,
+   "BNB/USDT": 1.0,
+   "BTC/USDT": 1.0,
+   "SOL/USDT": 1.2,
+   "ZEC/USDT": 1.2,
+   "UNI/USDT": 1.2,
+   "XRP/USDT": 0.8,
+   "TRX/USDT": 1.0
+  }
+ },
+ "2026-10-04": {
+  "view": "The market is showing signs of greed with a high sentiment index and crowded longs, but all assets are above their 100-day average, suggesting a strong trend.",
+  "multipliers": {
+   "DOGE/USDT": 0.8,
+   "ZEC/USDT": 1.2,
+   "UNI/USDT": 1.2,
+   "ETH/USDT": 1.0,
+   "NEAR/USDT": 1.2,
+   "SUI/USDT": 1.0,
+   "BNB/USDT": 1.0,
+   "SOL/USDT": 1.0,
+   "BTC/USDT": 1.0,
+   "XRP/USDT": 1.0
+  }
+ },
+ "2026-10-11": {
+  "view": "The market is showing signs of greed with a high sentiment index and crowded longs, but the average trend score is moderate and volatility is high, suggesting a cautious approach.",
+  "multipliers": {
+   "BNB/USDT": 0.8,
+   "DOGE/USDT": 1.0,
+   "UNI/USDT": 1.2,
+   "SUI/USDT": 1.2,
+   "NEAR/USDT": 1.2,
+   "XRP/USDT": 0.8,
+   "BTC/USDT": 1.0,
+   "SOL/USDT": 0.8,
+   "ZEC/USDT": 1.2,
+   "ETH/USDT": 0.8
+  }
+ },
+ "2026-10-18": {
+  "view": "The market is showing signs of overextension with a high percentage of assets above their 100-day average and elevated futures funding, suggesting a cautious approach to position sizing.",
+  "multipliers": {
+   "UNI/USDT": 0.8,
+   "XRP/USDT": 0.8,
+   "BNB/USDT": 1.0,
+   "BTC/USDT": 1.0,
+   "ZEC/USDT": 0.8,
+   "NEAR/USDT": 1.2,
+   "SOL/USDT": 1.0,
+   "DOGE/USDT": 1.0,
+   "ETH/USDT": 0.8,
+   "SUI/USDT": 1.0
+  }
+ },
+ "2026-10-25": {
+  "view": "The market is showing signs of overextension and crowded longs, with a high percentage of assets above their 100-day average and a sentiment index indicating greed, suggesting a cautious approach to position sizing.",
+  "multipliers": {
+   "UNI/USDT": 0.8,
+   "DOGE/USDT": 1.0,
+   "BNB/USDT": 1.0,
+   "BTC/USDT": 1.0,
+   "NEAR/USDT": 1.2,
+   "XRP/USDT": 1.0,
+   "ETH/USDT": 1.0,
+   "SOL/USDT": 1.0,
+   "SUI/USDT": 1.0,
+   "ZEC/USDT": 1.2
+  }
+ },
+ "2026-11-01": {
+  "view": "The market is slightly bullish but with signs of caution due to high futures funding and low sentiment index, suggesting a need for selective risk-taking.",
+  "multipliers": {
+   "XRP/USDT": 1.0,
+   "SUI/USDT": 1.0,
+   "ETH/USDT": 0.8,
+   "BNB/USDT": 0.9,
+   "ZEC/USDT": 1.2,
+   "UNI/USDT": 1.1,
+   "BTC/USDT": 0.9,
+   "SOL/USDT": 0.8,
+   "NEAR/USDT": 1.2,
+   "DOGE/USDT": 1.0
+  }
+ },
+ "2026-11-08": {
+  "view": "The market is bearish with a low share of assets above their 100-day average and a low sentiment index, suggesting a cautious approach to position sizing.",
+  "multipliers": {
+   "BTC/USDT": 0.8,
+   "UNI/USDT": 1.2,
+   "BNB/USDT": 0.8,
+   "XRP/USDT": 1.0,
+   "NEAR/USDT": 1.2,
+   "ZEC/USDT": 1.5,
+   "ETH/USDT": 1.0,
+   "SOL/USDT": 1.0,
+   "DOGE/USDT": 1.0,
+   "SUI/USDT": 1.0
+  }
+ },
+ "2026-11-15": {
+  "view": "The market is bearish with all assets below their 100-day average and a low sentiment index, indicating extreme fear.",
+  "multipliers": {
+   "ZEC/USDT": 1.0,
+   "SUI/USDT": 1.0,
+   "UNI/USDT": 1.0,
+   "NEAR/USDT": 1.0,
+   "XRP/USDT": 1.0,
+   "ETH/USDT": 1.0,
+   "SOL/USDT": 1.0,
+   "BNB/USDT": 1.0,
+   "DOGE/USDT": 1.0,
+   "BTC/USDT": 1.0
+  }
+ },
+ "2026-11-22": {
+  "view": "The market is bearish with all assets below their 100-day average and a low sentiment index, indicating extreme fear.",
+  "multipliers": {
+   "DOGE/USDT": 1.0,
+   "BTC/USDT": 1.0,
+   "ETH/USDT": 1.0,
+   "XRP/USDT": 1.0,
+   "NEAR/USDT": 1.0,
+   "ZEC/USDT": 1.0,
+   "BNB/USDT": 1.0,
+   "SOL/USDT": 1.0,
+   "SUI/USDT": 1.0,
+   "UNI/USDT": 1.0
+  }
+ },
+ "2026-11-29": {
+  "view": "The market is bearish with a low sentiment index and most assets trading below their 100-day average, suggesting a cautious approach to position sizing.",
+  "multipliers": {
+   "ETH/USDT": 1.0,
+   "DOGE/USDT": 0.8,
+   "UNI/USDT": 1.0,
+   "ZEC/USDT": 1.0,
+   "NEAR/USDT": 1.0,
+   "SUI/USDT": 1.0,
+   "BNB/USDT": 0.8,
+   "BTC/USDT": 1.0,
+   "XRP/USDT": 0.8,
+   "SOL/USDT": 1.0
+  }
+ },
+ "2026-12-06": {
+  "view": "The market is bearish with low sentiment and a high share of assets below their 100-day average, suggesting a cautious approach.",
+  "multipliers": {
+   "BTC/USDT": 1.0,
+   "NEAR/USDT": 1.0,
+   "SOL/USDT": 1.0,
+   "DOGE/USDT": 1.0,
+   "UNI/USDT": 1.0,
+   "XRP/USDT": 1.0,
+   "ZEC/USDT": 0.5,
+   "PEPE/USDT": 0.5,
+   "BNB/USDT": 1.0,
+   "ETH/USDT": 1.0
+  }
+ },
+ "2026-12-13": {
+  "view": "The market is bearish with low sentiment and most assets below their 100-day average, suggesting a cautious approach to risk-taking.",
+  "multipliers": {
+   "BNB/USDT": 1.0,
+   "BTC/USDT": 1.0,
+   "UNI/USDT": 0.5,
+   "PEPE/USDT": 1.2,
+   "ETH/USDT": 1.0,
+   "DOGE/USDT": 1.0,
+   "ZEC/USDT": 1.0,
+   "NEAR/USDT": 1.0,
+   "SOL/USDT": 1.0,
+   "XRP/USDT": 1.0
+  }
+ },
+ "2026-12-20": {
+  "view": "The market is bearish with a low sentiment index and a high percentage of assets below their 100-day average, suggesting a cautious approach to position sizing.",
+  "multipliers": {
+   "PEPE/USDT": 0.8,
+   "XRP/USDT": 0.8,
+   "UNI/USDT": 0.8,
+   "BNB/USDT": 0.8,
+   "ZEC/USDT": 0.0,
+   "NEAR/USDT": 1.0,
+   "BTC/USDT": 0.0,
+   "ETH/USDT": 0.8,
+   "DOGE/USDT": 0.8,
+   "SOL/USDT": 0.8
+  }
+ }
+}

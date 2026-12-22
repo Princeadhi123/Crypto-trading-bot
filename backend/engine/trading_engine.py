@@ -13,7 +13,11 @@ from engine.risk_manager import RiskManager
 from engine.entry_signal import EntrySignal
 from engine.strategy_performance_tracker import StrategyPerformanceTracker
 from engine.twap_executor import TwapExecutor
+from engine.portfolio_execution import PortfolioExecutionMixin
 from engine.strategies.btc_trend_strategy import BtcTrendStrategy
+from engine.strategies.donchian_strategy import DonchianEnsembleStrategy
+from engine.strategies.encoder_strategy import EncoderFilterStrategy
+from engine.strategies.llm_strategy import LLMOverseerStrategy
 
 logger = logging.getLogger(__name__)
 
@@ -25,6 +29,10 @@ BTC_USDT = "BTC/USDT"
 # Each runs on its own closed-candle feed with its own entry/exit rules.
 STRATEGY_REGISTRY = {
     "btc_trend": BtcTrendStrategy(),     # daily BTC+ETH trend filter — whole-portfolio allocation
+    # Target-weight strategies over the ~20 most traded coins (engine/portfolio_execution.py)
+    "donchian": DonchianEnsembleStrategy(),   # nine breakout models averaged
+    "encoder": EncoderFilterStrategy(),    # Transformer encoder trained on after-cost Sharpe
+    "llm_overseer": LLMOverseerStrategy(),    # Llama 3.3 70B scales the trend positions weekly
 }
 STRATEGY_LABELS = {key: strategy.name for key, strategy in STRATEGY_REGISTRY.items()}
 STRATEGY_NAMES = set(STRATEGY_LABELS.values())
@@ -69,7 +77,7 @@ class ActivePosition:
         return (self.unrealized_pnl / cost) * 100
 
 
-class TradingEngine:
+class TradingEngine(PortfolioExecutionMixin):
     def __init__(self):
         self.is_running = False
         self.paper_trading = True
@@ -96,6 +104,7 @@ class TradingEngine:
         # Public (keyless) exchange client for market data — lets paper trading run
         # on REAL candles without API keys
         self._public_data_exchange: Optional[ccxt.Exchange] = None
+        self._init_portfolio_state()
 
     def set_broadcast_callback(self, callback):
         self._broadcast_callback = callback
@@ -621,10 +630,14 @@ class TradingEngine:
         })
 
     async def _run_trend_cycle(self):
-        """Runs the strategy (daily BTC+ETH Trend): manages
-        their open positions (trail / trend exit) and
-        opens new ones. Closed candles only, so decisions change at most once per
-        candle of the strategy's timeframe."""
+        """Trades the active strategies on closed candles only, so decisions change at
+        most once per day. As soon as a portfolio strategy is active, all active
+        strategies are blended into one set of target weights; otherwise BTC+ETH
+        Trend manages its own two positions."""
+        members = self._portfolio_members(STRATEGY_REGISTRY)
+        if members:
+            await self._run_portfolio_cycle(members)
+            return
         stop_updates: list[tuple[int, float]] = []
         for key, label in STRATEGY_LABELS.items():
             strategy = STRATEGY_REGISTRY.get(key)
@@ -793,6 +806,7 @@ class TradingEngine:
                                       if s in STRATEGY_REGISTRY]
         # market_prices is kept current by the background _live_price_refresh_loop in main.py
         self.ohlcv_cache.clear()
+        self._init_portfolio_state()
         self.risk_manager = RiskManager(
             max_portfolio_risk_percent=settings.get("max_portfolio_risk_percent", 2.0),
             max_drawdown_percent=settings.get("max_drawdown_percent", 10.0),
@@ -805,6 +819,9 @@ class TradingEngine:
                     self.paper_trading, self.active_symbols, self.active_strategy_names)
 
     async def _cancel_engine_tasks(self):
+        if self._portfolio_task:
+            self._portfolio_task.cancel()
+            self._portfolio_task = None
         if self._main_loop_task:
             self._main_loop_task.cancel()
             try:

@@ -11,6 +11,9 @@ const AVAILABLE_SYMBOLS = [
 
 const AVAILABLE_STRATEGIES = [
   { id: 'btc_trend', label: 'BTC+ETH Trend (1d, recommended)' },
+  { id: 'donchian', label: 'Donchian Ensemble (1d, top 20 coins)' },
+  { id: 'llm_overseer', label: 'LLM Overseer (1d, experimental)' },
+  { id: 'encoder', label: 'Encoder Filter (1d, experimental)' },
 ]
 
 function SliderField({ label, value, min, max, step = 0.1, unit = '%', onChange, description }) {

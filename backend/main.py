@@ -86,8 +86,9 @@ async def _live_price_refresh_loop():
     try:
         while True:
             try:
-                tickers = await public_exchange.fetch_tickers(PRICE_SYMBOLS)
-                fresh = {sym: float(tickers[sym]["last"]) for sym in PRICE_SYMBOLS if sym in tickers and tickers[sym]["last"]}
+                symbols = sorted(set(PRICE_SYMBOLS) | trading_engine.price_symbols())
+                tickers = await public_exchange.fetch_tickers(symbols)
+                fresh = {sym: float(tickers[sym]["last"]) for sym in symbols if sym in tickers and tickers[sym]["last"]}
                 if fresh:
                     trading_engine.market_prices.update(fresh)
                     logger.debug("Prices refreshed: BTC=%.2f ETH=%.2f", fresh.get("BTC/USDT", 0), fresh.get("ETH/USDT", 0))

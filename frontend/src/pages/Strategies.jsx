@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react'
-import { TrendingUp, BarChart2, Activity, ToggleLeft, ToggleRight, Cpu } from 'lucide-react'
+import { TrendingUp, BarChart2, Activity, ToggleLeft, ToggleRight, Cpu, Layers, Brain, Filter } from 'lucide-react'
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts'
 import { botApi } from '../api'
 import { PageHeader, EmptyState, SkeletonCard } from '../components/ui'
@@ -12,6 +12,66 @@ const strategyDescriptions = {
     timeframe: '1d',
     type: 'Trend / Allocation',
   },
+  donchian: {
+    icon: Layers,
+    color: 'emerald',
+    description: 'Donchian Ensemble — Nine breakout rules (5 to 360 days) vote on each of the 20 most traded coins, and calmer coins get larger positions. Replicates a 2025 Swiss Finance Institute paper. Backtest 2024–2026 after costs: +51%, max drawdown −29%, against +79% for BTC+ETH Trend. Most of the gain came in 2024; 2025 lost 12%. Set max drawdown to 50% in Settings so a normal dip does not halt it.',
+    timeframe: '1d',
+    type: 'Trend / Portfolio',
+  },
+  llm_overseer: {
+    icon: Brain,
+    color: 'purple',
+    description: 'LLM Overseer — The same breakout rules on the 10 most traded coins, with Llama 3.3 70B (via Snowflake) scaling each position once a week. Backtest 2024–2026 after costs: +24%, max drawdown −24%. Without the LLM the same rules made +37%, so its advice has not paid off so far. Paper trading only.',
+    timeframe: '1d, reviewed weekly',
+    type: 'Decoder LLM / Experimental',
+  },
+  encoder: {
+    icon: Filter,
+    color: 'yellow',
+    description: 'Encoder Filter — A small Transformer, retrained for each year on earlier data only, that may shrink the breakout positions. Backtest 2024–2026 after costs: −2%, max drawdown −17%. It lowers risk but removes the profit too. Kept for research; paper trading only.',
+    timeframe: '1d',
+    type: 'Transformer encoder / Experimental',
+  },
+}
+
+function PortfolioPlan({ plan }) {
+  const targets = Object.entries(plan?.targets || {})
+  const invested = targets.reduce((sum, [, weight]) => sum + weight, 0)
+  return (
+    <div className="card space-y-3">
+      <h2 className="text-[13px] font-semibold flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
+        <Layers size={14} style={{ color: '#4ade80' }} /> Target portfolio
+      </h2>
+      {plan?.candle ? (
+        <>
+          <p className="text-xs text-slate-400">
+            From the {plan.candle} close, {plan.coins_checked} coins checked: {(invested * 100).toFixed(0)}% invested,
+            the rest in USDT.
+          </p>
+          {targets.map(([symbol, weight]) => (
+            <div key={symbol} className="flex items-center gap-3 text-xs">
+              <span className="text-slate-300 font-medium" style={{ width: 90 }}>{symbol}</span>
+              <div className="flex-1 h-1.5 rounded-full overflow-hidden" style={{ backgroundColor: 'rgba(100,116,139,0.2)' }}>
+                <div className="h-full rounded-full" style={{ width: `${Math.min(weight * 250, 100)}%`, backgroundColor: '#22c55e' }} />
+              </div>
+              <span className="font-mono text-slate-300" style={{ width: 52, textAlign: 'right' }}>{(weight * 100).toFixed(1)}%</span>
+            </div>
+          ))}
+          {!targets.length && <p className="text-xs text-slate-400">No coin is in an uptrend, so everything stays in USDT.</p>}
+        </>
+      ) : (
+        <p className="text-xs text-slate-400">
+          Start the bot with Donchian Ensemble, LLM Overseer or Encoder Filter selected in Settings to see today&apos;s targets.
+        </p>
+      )}
+      {plan?.llm?.view && (
+        <p className="text-xs text-slate-400 pt-2" style={{ borderTop: '1px solid var(--border)' }}>
+          <b className="text-slate-300">LLM view, {plan.llm.date}:</b> {plan.llm.view}
+        </p>
+      )}
+    </div>
+  )
 }
 
 const colorStyles = {
@@ -26,19 +86,22 @@ export default function Strategies({ wsEvents }) {
   const [strategies, setStrategies] = useState([])
   const [performance, setPerformance] = useState([])
   const [livePerf, setLivePerf] = useState([])
+  const [plan, setPlan] = useState(null)
   const [loading, setLoading] = useState(true)
   const [hasLoadedOnce, setHasLoadedOnce] = useState(false)
 
   const fetchData = async () => {
     try {
-      const [strategiesRes, perfRes, livePerfRes] = await Promise.all([
+      const [strategiesRes, perfRes, livePerfRes, planRes] = await Promise.all([
         botApi.getStrategies(),
         botApi.getStrategyPerformance(),
         botApi.getLivePerformance(),
+        botApi.getPortfolioPlan(),
       ])
       setStrategies(strategiesRes.data)
       setPerformance(perfRes.data)
       setLivePerf(livePerfRes.data)
+      setPlan(planRes.data)
     } catch (e) {
       console.error(e)
     } finally {
@@ -132,14 +195,16 @@ export default function Strategies({ wsEvents }) {
                 </button>
               </div>
               <p className="text-xs text-slate-400 leading-relaxed mb-3">{info.description}</p>
-              <div className={`flex items-center gap-1.5 text-xs font-medium ${strategy.enabled ? 'text-emerald-400' : 'text-slate-500'}`}>
-                <div className={`w-1.5 h-1.5 rounded-full ${strategy.enabled ? 'bg-emerald-400 pulse-dot' : 'bg-slate-600'}`} />
-                {strategy.enabled ? 'Active — scanning for signals' : 'Disabled'}
+              <div className={`flex items-center gap-1.5 text-xs font-medium ${strategy.enabled && strategy.selected ? 'text-emerald-400' : 'text-slate-500'}`}>
+                <div className={`w-1.5 h-1.5 rounded-full ${strategy.enabled && strategy.selected ? 'bg-emerald-400 pulse-dot' : 'bg-slate-600'}`} />
+                {!strategy.selected ? 'Off — select it in Settings to trade it' : strategy.enabled ? 'Active — scanning for signals' : 'Paused'}
               </div>
             </div>
           )
         })}
       </div>
+
+      <PortfolioPlan plan={plan} />
 
       {performance.length > 0 && (
         <div className="card">
