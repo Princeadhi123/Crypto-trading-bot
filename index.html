@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Crypto strategy results</title>
+<meta name="description" content="Interactive backtest results for the CryptoBot Pro trading strategies, 2022 to 2026, after trading costs.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0a0d18);--ink:light-dark(#191919,#efefef);--soft:light-dark(#5c5c5c,#a6a6a6);
+--zone:light-dark(#eef2ff,#131a30);--line:light-dark(#dfe3ee,#29314a);--strip:light-dark(#1240e0,#16309a);--accent:light-dark(#1240e0,#8fa8ff);
+--trend:light-dark(#257de0,#338ced);--donchian:light-dark(#f47230,#e76624);--llm:light-dark(#00b894,#00a888);--encoder:light-dark(#f2a600,#d28e05);
+--half:light-dark(#ee7fac,#e24d8b);--nollm:light-dark(#008a17,#0aac23);--btc:light-dark(#858585,#929292)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,3.5vw,48px) max(5vw,16px)}.in{max-width:1240px;margin:auto}
+h1,h2,h3{font-family:"Space Grotesk",Inter,system-ui,sans-serif;font-weight:600;line-height:1.1;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,4.6vw,50px)}h2{font-size:28px;margin-bottom:20px}h3{font-size:19px;margin-bottom:8px}
+p{margin:0;max-width:70ch}a{color:var(--accent)}
+.strip{background:var(--strip);color:#fff}.strip p{margin-top:12px;font-size:17px}.strip a{color:#fff}
+.controls{display:flex;flex-wrap:wrap;gap:14px 26px;align-items:end;margin-bottom:18px}
+fieldset{border:0;padding:0;margin:0}legend,.lab{font-size:13px;color:var(--soft);padding:0;margin-bottom:5px;display:block}
+.seg{display:flex;flex-wrap:wrap;gap:2px;background:var(--zone);padding:3px;border-radius:8px}
+.seg label{position:relative;cursor:pointer}.seg input{position:absolute;inset:0;opacity:0;cursor:pointer;margin:0;width:100%;height:100%}
+.seg span{display:flex;align-items:center;min-height:38px;padding:0 14px;border-radius:6px;font-size:15px;font-weight:500;white-space:nowrap}
+.seg input:checked+span{background:var(--strip);color:#fff}.seg input:focus-visible+span,button:focus-visible,#chart:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+#amount{font:inherit;width:130px;height:44px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+.plot{position:relative}#chart{display:block;width:100%;height:clamp(300px,48vh,460px);touch-action:pan-y;border-radius:4px}
+#chart text{font:13px Inter,system-ui,sans-serif;fill:var(--soft)}#chart .name{fill:var(--ink);font-weight:500}
+#tip{position:absolute;top:8px;pointer-events:none;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:14px;box-shadow:0 6px 20px #0002;white-space:nowrap}
+#tip[hidden]{display:none}#tip div{display:flex;align-items:center;gap:8px}#tip i,td i{width:16px;height:3px;border-radius:2px;flex:none;display:inline-block}#tip b{margin-left:auto;padding-left:14px;font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto;margin-top:20px}table{border-collapse:collapse;width:100%}
+th,td{text-align:right;padding:9px 10px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}th{font-size:13px;font-weight:500;color:var(--soft)}
+th:first-child,td:first-child{text-align:left}td label{display:flex;align-items:center;gap:10px;min-height:28px;cursor:pointer}td input{width:18px;height:18px;accent-color:var(--strip);flex:none;margin:0}
+tr.off td:not(:first-child),tr.na{color:var(--soft)}.note{font-size:14px;color:var(--soft);margin-top:14px}
+.zone{background:var(--zone)}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:28px 36px}.grid p{font-size:15.5px}
+ul{margin:0;padding-left:20px;max-width:80ch}li{margin-bottom:8px}
+@media(max-width:600px){th,td{padding:9px 5px;font-size:13.5px}td label{gap:7px}.wide{display:none}td i{display:inline-block;width:10px}}
+</style>
+</head>
+<body>
+<header class="strip band"><div class="in">
+<h1>The simple trend rule beat all three new ideas</h1>
+<p>Three strategies from recent research, including a Transformer and an LLM, tested against the bot's existing Bitcoin and Ethereum rule on January 2024 to December 2026. Every result is a backtest after trading costs.</p>
+</div></header>
+
+<main>
+<section class="band" aria-label="Results explorer"><div class="in">
+<div class="controls">
+<fieldset><legend>Period</legend><div class="seg" id="period"></div></fieldset>
+<fieldset><legend>Show</legend><div class="seg" id="view"></div></fieldset>
+<fieldset><legend>Trading costs</legend><div class="seg" id="cost"></div></fieldset>
+<div><label class="lab" for="amount">Starting amount ($)</label><input id="amount" type="number" inputmode="numeric" min="1" max="100000000" value="10000"></div>
+</div>
+<div class="plot"><svg id="chart" tabindex="0" role="img" aria-label="Line chart of the selected strategies. Use the left and right arrow keys to read values."></svg><div id="tip" hidden></div></div>
+<div class="scroll"><table><thead><tr><th>Strategy</th><th>Return</th><th class="wide">Ends with</th><th>Worst drop</th><th>Sharpe</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p class="note" id="note"></p>
+</div></section>
+
+<section class="band zone"><div class="in"><h2>What each strategy does</h2><div class="grid">
+<div><h3>BTC+ETH Trend (default)</h3><p>Holds Bitcoin and Ethereum only while each is above its 50, 100 and 200-day averages. Otherwise it waits in USDT.</p></div>
+<div><h3>Donchian Ensemble</h3><p>Nine breakout rules, from 5 to 360 days, vote on each of the 20 most traded coins. Calmer coins get larger positions. Based on <a href="https://concretumgroup.com/catching-crypto-trends-a-tactical-approach-for-bitcoin-and-altcoins/">Catching Crypto Trends</a>.</p></div>
+<div><h3>LLM Overseer</h3><p>The breakout rules on 10 coins, with Llama 3.3 70B scaling each position weekly. It never sees coin names or dates. The same rules earned more without it.</p></div>
+<div><h3>Encoder Filter</h3><p>A small Transformer that may shrink breakout positions, retrained for each year on earlier data only. It cut the risk, and the profit with it.</p></div>
+</div></div></section>
+
+<section class="band"><div class="in"><h2>Read this before trusting the numbers</h2><ul>
+<li>These are backtests, not real trades. Past results do not predict future profit.</li>
+<li>Three years is a short test. The gap between Donchian and the trend rule could be luck.</li>
+<li>The trend rule was chosen after comparing several rules on this same market history, so its own result may be flattering.</li>
+<li>Most of Donchian's gain came in 2024. Pick single years above to see how uneven the results are.</li>
+<li>Normal costs are a 0.10% fee plus 0.05% slippage on every trade.</li>
+</ul><p style="margin-top:22px"><a href="https://github.com/Princeadhi123/Crypto-trading-bot">Code and setup on GitHub</a> · <a href="https://github.com/Princeadhi123/Crypto-trading-bot/blob/master/backend/research/README.md">Full method and limits</a></p>
+<p class="note">For information only. This is not investment advice.</p></div></section>
+</main>
+
+<script src="data.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id), NS='http://www.w3.org/2000/svg';
+const S=[['trend','BTC+ETH Trend',1],['donchian','Donchian Ensemble',1],['llm','LLM Overseer',1],['encoder','Encoder Filter',1],['half','Half trend, half Donchian',0],['nollm','LLM Overseer without the LLM',0],['btc','Hold Bitcoin',1]];
+const on=new Set(S.filter(s=>s[2]).map(s=>s[0]));
+const st={period:'all',view:'value',cost:'1',amount:10000};
+const opts={period:[['all','2024–2026'],['2024','2024'],['2025','2025'],['2026','2026'],['old','2022–2023']],view:[['value','Account value'],['drop','Drop from peak']],cost:[['1','Normal'],['2','Double']]};
+const pct=(v,d=1)=>(v<0?'−':v>0?'+':'')+Math.abs(v).toFixed(d)+'%', usd=v=>'$'+Math.round(v).toLocaleString('en-US');
+const day=d=>new Date(d+'T00:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
+let now=null, geo=null;
+
+function slice(){
+  const run=RESULTS[st.period==='old'?'2022-2023':'2024-2026'], y=st.period;
+  let a=0,b=run.dates.length-1;
+  if(/^\d+$/.test(y)){a=Math.max(0,run.dates.findIndex(d=>d.startsWith(y))-1);b=run.dates.findLastIndex(d=>d.startsWith(y))}
+  const out={dates:run.dates.slice(a,b+1),s:{}};
+  for(const [k] of S){const raw=run.series[st.cost][k];if(!raw)continue;
+    const v=raw.slice(a,b+1).map(x=>x/raw[a]);let peak=0,worst=0;const drop=v.map(x=>{peak=Math.max(peak,x);const d=x/peak-1;worst=Math.min(worst,d);return d*100});
+    const r=v.slice(1).map((x,i)=>x/v[i]-1),m=r.reduce((p,x)=>p+x,0)/r.length,sd=Math.sqrt(r.reduce((p,x)=>p+(x-m)**2,0)/(r.length-1));
+    out.s[k]={v,drop,ret:(v.at(-1)-1)*100,worst:worst*100,sharpe:m/sd*Math.sqrt(365)}}
+  return out}
+const el=(n,at,txt)=>{const e=document.createElementNS(NS,n);for(const k in at)e.setAttribute(k,at[k]);if(txt!=null)e.textContent=txt;return e};
+const val=(k,i)=>st.view==='value'?now.s[k].v[i]*st.amount:now.s[k].drop[i];
+const fmt=v=>st.view==='value'?usd(v):pct(v);
+const compact=v=>st.view==='drop'?(v?'−'+Math.abs(v):0)+'%':v>=1e6?'$'+ +(v/1e6).toFixed(2)+'M':v>=1e4?'$'+ +(v/1e3).toFixed(1)+'K':'$'+ +v.toFixed(2);
+const nice=x=>{const p=10**Math.floor(Math.log10(x));return [1,2,2.5,5,10].find(m=>m*p>=x)*p};
+
+function draw(){
+  const svg=$('chart'),W=svg.clientWidth,H=svg.clientHeight;if(!W)return;svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.replaceChildren();
+  const keys=S.map(s=>s[0]).filter(k=>on.has(k)&&now.s[k]),named=W>720,L=58,R=named?190:12,T=12,B=28,n=now.dates.length;
+  let lo=1/0,hi=-1/0;for(const k of keys)for(let i=0;i<n;i++){const v=val(k,i);lo=Math.min(lo,v);hi=Math.max(hi,v)}
+  if(!keys.length){svg.append(el('text',{x:W/2,y:H/2,'text-anchor':'middle'},'Tick a strategy below to show it'));geo=null;return}
+  if(st.view==='drop')hi=0;const step=nice((hi-lo||1)/5);lo=Math.floor(lo/step)*step;hi=Math.ceil(hi/step)*step;if(hi===lo)hi+=step;
+  const x=i=>L+(W-L-R)*i/(n-1),y=v=>T+(H-T-B)*(hi-v)/(hi-lo);
+  for(let v=lo;v<=hi+step/2;v+=step){svg.append(el('line',{x1:L,x2:W-R,y1:y(v),y2:y(v),stroke:'var(--line)'}),el('text',{x:L-8,y:y(v)+4,'text-anchor':'end'},compact(Math.round(v*1e6)/1e6)))}
+  const months=Math.ceil(n/30.4),each=[1,2,3,6,12].find(m=>months/m*62<W-L-R)||12;let last=-99;
+  now.dates.forEach((d,i)=>{if(d.endsWith('-01')&&(+d.slice(5,7)-1)%each===0&&x(i)-last>50&&x(i)<W-R-22){last=x(i);svg.append(el('text',{x:x(i),y:H-8,'text-anchor':i?'middle':'start'},new Date(d).toLocaleDateString('en-GB',{month:'short',year:'2-digit',timeZone:'UTC'})))}});
+  if(st.view==='value'&&st.amount>=lo&&st.amount<=hi)svg.append(el('line',{x1:L,x2:W-R,y1:y(st.amount),y2:y(st.amount),stroke:'var(--soft)','stroke-width':1.5,'stroke-dasharray':'6 4'}));
+  for(const k of [...keys].reverse())svg.append(el('polyline',{points:now.s[k].v.map((_,i)=>x(i).toFixed(1)+','+y(val(k,i)).toFixed(1)).join(' '),fill:'none',stroke:`var(--${k})`,'stroke-width':2,'stroke-linejoin':'round'}));
+  if(named){const e=keys.map(k=>({k,y:y(val(k,n-1))})).sort((a,b)=>a.y-b.y);e.forEach(o=>o.t=o.y);
+    for(let r=0;r<80;r++){for(let i=0;i<e.length-1;i++){const o=19-(e[i+1].t-e[i].t);if(o>0){e[i].t-=o/2;e[i+1].t+=o/2}}const over=e.at(-1).t-(H-B);if(over>0)e.at(-1).t-=over;if(e[0].t<T+4)e[0].t=T+4}
+    const short={half:'Half and half',nollm:'Without the LLM'};
+    for(const o of e)svg.append(el('path',{d:`M${W-R+3},${o.y} L${W-R+14},${o.t} H${W-R+24}`,fill:'none',stroke:`var(--${o.k})`,'stroke-width':2}),el('text',{x:W-R+30,y:o.t+4,class:'name'},short[o.k]||S.find(s=>s[0]===o.k)[1]))}
+  const cross=el('g',{});svg.append(cross);geo={x,y,L,R,W,n,keys,cross,i:n-1}}
+
+function point(i){
+  if(!geo)return;i=Math.max(0,Math.min(geo.n-1,i));geo.i=i;const px=geo.x(i);geo.cross.replaceChildren(el('line',{x1:px,x2:px,y1:12,y2:$('chart').clientHeight-28,stroke:'var(--soft)'}));
+  for(const k of geo.keys)geo.cross.append(el('circle',{cx:px,cy:geo.y(val(k,i)),r:4.5,fill:`var(--${k})`,stroke:'var(--bg)','stroke-width':2}));
+  const tip=$('tip');tip.replaceChildren();const h=document.createElement('strong');h.textContent=day(now.dates[i]);tip.append(h);
+  for(const k of [...geo.keys].sort((a,b)=>val(b,i)-val(a,i))){const d=document.createElement('div'),c=document.createElement('i'),b=document.createElement('b');c.style.background=`var(--${k})`;b.textContent=fmt(val(k,i));d.append(c,S.find(s=>s[0]===k)[1],b);tip.append(d)}
+  tip.hidden=false;const w=tip.offsetWidth;tip.style.left=Math.max(0,px+w+16>geo.W?px-w-14:px+14)+'px'}
+const hide=()=>{$('tip').hidden=true;geo?.cross.replaceChildren()};
+
+function rows(){
+  $('rows').replaceChildren(...S.map(([k,name])=>{const m=now.s[k],tr=document.createElement('tr'),td=document.createElement('td'),lab=document.createElement('label'),cb=document.createElement('input'),sw=document.createElement('i');
+    cb.type='checkbox';cb.id='s-'+k;cb.checked=on.has(k)&&!!m;cb.disabled=!m;cb.onchange=()=>{cb.checked?on.add(k):on.delete(k);tr.className=cb.checked?'':'off';hide();draw()};
+    sw.style.background=`var(--${k})`;lab.append(cb,sw,name);td.append(lab);tr.append(td);tr.className=!m?'na':on.has(k)?'':'off';
+    const cells=m?[[pct(m.ret)],[usd(m.v.at(-1)*st.amount),'wide'],[pct(m.worst)],[m.sharpe.toFixed(2).replace('-','−')]]:[['not tested'],['','wide'],[''],['']];
+    for(const [t,c] of cells){const e=document.createElement('td');e.textContent=t;if(c)e.className=c;tr.append(e)}return tr}))
+  $('note').textContent=`${day(now.dates[0])} to ${day(now.dates.at(-1))}. Sharpe is return compared with its ups and downs; higher is better.`+(st.period==='old'?' The LLM is not tested before 2024, because that period was in its training data.':'')}
+function update(){now=slice();hide();rows();draw()}
+
+for(const g in opts)$(g).append(...opts[g].map(([v,t])=>{const l=document.createElement('label'),i=document.createElement('input'),s=document.createElement('span');i.type='radio';i.name=g;i.id=g+'-'+v;i.value=v;i.checked=st[g]===v;i.onchange=()=>{st[g]=v;update()};s.textContent=t;l.append(i,s);return l}));
+$('amount').oninput=e=>{const v=+e.target.value;if(v>0&&v<=1e8){st.amount=v;update()}};
+const c=$('chart'),at=e=>{if(!geo)return;const b=c.getBoundingClientRect();point(Math.round((e.clientX-b.left-geo.L)/(geo.W-geo.L-geo.R)*(geo.n-1)))};
+c.onpointermove=at;c.onpointerdown=at;c.onpointerleave=hide;c.onblur=hide;
+c.onkeydown=e=>{const d={ArrowLeft:-7,ArrowRight:7,Home:-1e9,End:1e9}[e.key];if(d&&geo){e.preventDefault();point(geo.i+d)}};
+update();const ro=new ResizeObserver(()=>{hide();draw()});ro.observe(c);
+}
+</script>
+</body>
+</html>
