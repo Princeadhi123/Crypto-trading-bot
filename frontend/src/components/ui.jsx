@@ -273,3 +273,12 @@ export function ChartTooltip({ active, payload, label, formatter }) {
     </div>
   )
 }
+
+/** Several strategies trading as one portfolio are stored as "A + B + C". */
+export const strategyLabel = (name) => {
+  const parts = (name || '').split(' + ')
+  return parts.length > 1 ? `${parts.length} strategies combined` : parts[0]
+}
+
+/** Trend positions have no profit target; the backend stores 10x the entry price for them. */
+export const hasPriceTarget = (position) => position.take_profit_price < position.entry_price * 5

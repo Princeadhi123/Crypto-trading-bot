@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react'
 import { History, ChevronLeft, ChevronRight, Search, Filter } from 'lucide-react'
 import { botApi } from '../api'
-import { PageHeader, EmptyState, fmtPrice, fmtCurrency, fmtPct } from '../components/ui'
+import { PageHeader, EmptyState, fmtPrice, fmtCurrency, fmtPct, strategyLabel } from '../components/ui'
 
 function TradeRow({ trade }) {
   const pnl = trade.profit_loss
@@ -11,7 +11,7 @@ function TradeRow({ trade }) {
     <tr>
       <td>
         <div className="font-semibold" style={{ color: 'var(--text-primary)', fontSize: 13 }}>{trade.symbol}</div>
-        <div className="text-[10px] mt-0.5 truncate max-w-[120px]" style={{ color: 'var(--text-muted)' }}>{trade.strategy?.split('+')[0].trim()}</div>
+        <div className="text-[10px] mt-0.5 truncate max-w-[120px]" title={trade.strategy} style={{ color: 'var(--text-muted)' }}>{strategyLabel(trade.strategy)}</div>
       </td>
       <td><span className={`badge badge-${trade.side.toLowerCase()}`}>{trade.side}</span></td>
       <td className="mono" style={{ color: 'var(--text-secondary)', fontSize: 12 }}>{fmtPrice(trade.entry_price)}</td>

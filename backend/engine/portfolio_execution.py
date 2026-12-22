@@ -70,7 +70,8 @@ class PortfolioExecutionMixin:
         except Exception:
             logger.exception("Portfolio targets failed, retrying in %ds", RETRY_SECONDS)
             targets = None
-        if targets is None or self.portfolio_plan.get("key") != key:
+        if (targets is None or self.portfolio_plan.get("key") != key
+                or not await self._refresh_trade_prices(targets)):
             self._portfolio_retry_at = loop.time() + RETRY_SECONDS
             return
         await self._rebalance_to(targets, " + ".join(s.name for s in members.values()),
@@ -92,8 +93,6 @@ class PortfolioExecutionMixin:
         for key, strategy in members.items():
             per_strategy[key] = await asyncio.to_thread(strategy.target_weights, frames)
         blend = {s: sum(w.get(s, 0.0) for w in per_strategy.values()) / len(per_strategy) for s in frames}
-        for symbol, frame in frames.items():
-            self.market_prices.setdefault(symbol, float(frame["close"].iloc[-1]))
         self.portfolio_plan = {
             "key": (candle, tuple(sorted(members))), "candle": str(candle),
             "computed_at": datetime.now(timezone.utc).isoformat(), "coins_checked": len(frames),
@@ -103,6 +102,28 @@ class PortfolioExecutionMixin:
         logger.info("Portfolio targets for %s: %.0f%% invested in %d coins", candle,
                     100 * sum(blend.values()), len(self.portfolio_plan["targets"]))
         return blend
+
+    async def _refresh_trade_prices(self, targets: dict[str, float]) -> bool:
+        """Get the price of every coin about to be traded now. False if that failed: do not trade."""
+        symbols = sorted({s for s, w in targets.items() if w > 0} | set(self.active_positions))
+        if not symbols:
+            return True
+        try:
+            tickers = await self._get_data_exchange().fetch_tickers(symbols)
+        except Exception as exc:
+            logger.warning("Portfolio: no live prices (%s), not trading, retrying in %ds", exc, RETRY_SECONDS)
+            return False
+        for symbol in symbols:
+            last = (tickers.get(symbol) or {}).get("last")
+            position = self.active_positions.get(symbol)
+            if last:
+                self.market_prices[symbol] = float(last)
+                if position:
+                    position.current_price = float(last)
+            elif position is None:
+                self.market_prices.pop(symbol, None)          # unknown price: skip this buy
+                logger.warning("Portfolio: no live price for %s, skipping it", symbol)
+        return True
 
     async def _rebalance_to(self, targets: dict[str, float], label: str, threshold: float):
         value = self._compute_portfolio_value()

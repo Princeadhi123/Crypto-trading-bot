@@ -9,7 +9,7 @@ import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContai
 import { botApi } from '../api'
 import {
   StatCard, EmptyState,
-  ChartTooltip, fmtCurrency, fmtPct, fmtPrice, fmtNumber
+  ChartTooltip, fmtCurrency, fmtPct, fmtPrice, fmtNumber, strategyLabel, hasPriceTarget
 } from '../components/ui'
 
 const DASHBOARD_PRICES_STORAGE_KEY = 'dashboard_market_prices'
@@ -562,11 +562,13 @@ export default function Dashboard({ wsEvents }) {
                     <div className="grid grid-cols-3 gap-2 text-[11px]" style={{ color: 'var(--text-muted)' }}>
                       <div>Entry <div className="font-medium mono mt-0.5" style={{ color: 'var(--text-secondary)' }}>{fmtPrice(pos.entry_price)}</div></div>
                       <div>Current <div className="font-medium mono mt-0.5" style={{ color: 'var(--text-primary)' }}>{fmtPrice(pos.current_price)}</div></div>
-                      <div>Strategy <div className="font-medium mt-0.5 truncate" style={{ color: 'var(--text-secondary)', fontSize: 10 }}>{pos.strategy.split('+')[0].trim()}</div></div>
+                      <div title={pos.strategy}>Strategy <div className="font-medium mt-0.5 truncate" style={{ color: 'var(--text-secondary)', fontSize: 10 }}>{strategyLabel(pos.strategy)}</div></div>
                     </div>
                     <div className="flex gap-4 mt-2.5 text-[10px]">
                       <span style={{ color: 'var(--text-muted)' }}>SL: <span style={{ color: '#f87171' }}>{fmtPrice(pos.stop_loss_price)}</span></span>
-                      <span style={{ color: 'var(--text-muted)' }}>TP: <span style={{ color: '#34d399' }}>{fmtPrice(pos.take_profit_price)}</span></span>
+                      <span style={{ color: 'var(--text-muted)' }}>{hasPriceTarget(pos)
+                        ? <>TP: <span style={{ color: '#34d399' }}>{fmtPrice(pos.take_profit_price)}</span></>
+                        : 'Sells when the trend ends'}</span>
                       {pos.trailing_stop_activated && (
                         <span className="badge badge-hft" style={{ fontSize: 9 }}>Trail Active</span>
                       )}
@@ -600,19 +602,13 @@ export default function Dashboard({ wsEvents }) {
                       <span className="text-[13px] font-semibold" style={{ color: 'var(--text-primary)' }}>
                         {signal.symbol}
                       </span>
-                      <div className="flex items-center gap-1">
-                        <Zap size={9} style={{ color: '#f59e0b' }} />
-                        <span className="text-[10px] font-bold" style={{ color: '#f59e0b' }}>
-                          {(signal.strength * 100).toFixed(0)}%
-                        </span>
-                      </div>
                     </div>
                     <div className="flex items-center justify-between mt-0.5">
                       <span className="text-[11px] mono" style={{ color: 'var(--text-muted)' }}>
                         {fmtPrice(Number(signal.price))}
                       </span>
-                      <span className="text-[10px] truncate max-w-[100px]" style={{ color: 'var(--text-muted)' }}>
-                        {signal.strategy?.split('+')[0].trim()}
+                      <span className="text-[10px] truncate max-w-[140px]" title={signal.strategy} style={{ color: 'var(--text-muted)' }}>
+                        {strategyLabel(signal.strategy)}
                       </span>
                     </div>
                   </div>

@@ -2,6 +2,12 @@
 
 Newest first. Older entries describe strategies and features that have since been removed.
 
+## Dec 22, 2026 — Correct buy prices
+
+- Portfolio strategies fetch the live price of every coin right before trading. Before this, coins bought just
+  after pressing Start could be recorded at the previous day's close. Without live prices, the bot waits.
+- Dashboard: combined strategies are labelled as such, and the fixed "100%" and 10x take-profit placeholders are gone.
+
 ## Dec 22, 2026 — Live prices
 
 - Prices come from Binance's live stream, about one update per second, instead of a request every 4 seconds.

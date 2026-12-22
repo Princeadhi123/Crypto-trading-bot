@@ -1,10 +1,11 @@
 """Paper execution against a temporary database."""
 import asyncio
+from datetime import datetime, timedelta, timezone
 
 import pytest
 from sqlalchemy import select
 
-from engine.trading_engine import TradingEngine
+from engine.trading_engine import STRATEGY_REGISTRY, TradingEngine
 from models.database import AsyncSessionLocal, BotSettings, TradeRecord, init_database
 
 BTC, ETH = "BTC/USDT", "ETH/USDT"
@@ -68,6 +69,43 @@ def test_circuit_breaker_blocks_buys_but_not_exits():
         engine.market_prices[BTC] = engine.active_positions[BTC].current_price = 80.0
         await engine._rebalance_to({BTC: 0.0, ETH: 0.9}, "x", 0.2)
         assert not engine.active_positions and engine.risk_manager.circuit_breaker_active
+    asyncio.run(scenario())
+
+
+class FakeMarket:
+    def __init__(self, prices):
+        self.prices = prices
+
+    async def fetch_tickers(self, symbols):
+        if self.prices is None:
+            raise ConnectionError("offline")
+        return {s: {"last": self.prices[s]} for s in symbols if s in self.prices}
+
+
+async def _cycle_with_targets(engine, targets):
+    """One pass of the daily cycle with finished target weights."""
+    members = {"donchian": STRATEGY_REGISTRY["donchian"]}
+    candle = (datetime.now(timezone.utc) - timedelta(days=1)).date()
+    engine.portfolio_plan = {"key": (candle, ("donchian",))}
+    engine._portfolio_task = asyncio.create_task(asyncio.sleep(0, targets))
+    await asyncio.sleep(0.01)
+    await engine._run_portfolio_cycle(members)
+
+
+def test_trades_use_the_live_price_not_an_old_one(monkeypatch):
+    async def scenario():
+        engine = await _engine()                                                    # old prices: BTC 100, ETH 10
+        market = FakeMarket(None)
+        monkeypatch.setattr(engine, "_get_data_exchange", lambda: market)
+        await _cycle_with_targets(engine, {BTC: 0.5, ETH: 0.3})
+        assert not engine.active_positions and engine._portfolio_key is None        # no prices: wait, then retry
+
+        market.prices = {BTC: 80.0}                                                 # ETH has no price: skip it
+        await _cycle_with_targets(engine, {BTC: 0.5, ETH: 0.3})
+        assert set(engine.active_positions) == {BTC} and engine._portfolio_key is not None
+        assert engine.active_positions[BTC].entry_price == 80.0
+        assert [t.entry_price for t in await _rows("open")] == [80.0]
+        assert engine._compute_portfolio_value() == pytest.approx(10_000)
     asyncio.run(scenario())
 
 
