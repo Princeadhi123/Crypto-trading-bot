@@ -2,6 +2,12 @@
 
 Newest first. Older entries describe strategies and features that have since been removed.
 
+## Dec 23, 2026 — Two small fixes
+
+- Two backtests at the same time no longer fail after someone has logged in to the server. To get this, copy
+  `deploy/cryptobot.service` to the server again (the commands are at the top of the file).
+- LLM Overseer: the running bot now lists the coins in the same order as the backtests did, so it asks exactly the same question.
+
 ## Dec 23, 2026 — Better LLMs and a better encoder
 
 - LLM Overseer: a panel of five open-weight models replaces Llama 3.3 70B. Kimi K3.1 Pro, GLM-5.3, Gemma 4 31B, Mistral Large 3

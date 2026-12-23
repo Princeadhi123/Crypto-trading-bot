@@ -127,6 +127,15 @@ def test_llm_prompt_hides_names_dates_and_prices(panel):
         assert secret not in prompt
 
 
+def test_llm_question_does_not_depend_on_the_order_of_the_coins(panel):
+    """The running bot and the stored history list the coins in different orders."""
+    date = panel["close"].index[700]
+
+    def question(p):
+        return llm_strategy.build_prompt(date, p, donchian_score(p["close"]), llm_strategy.universe_mask(p, 10), None)
+    assert question(panel) == question({field: frame[frame.columns[::-1]] for field, frame in panel.items()})
+
+
 def test_llm_reply_is_bounded_and_ignores_flat_coins():
     labels, score = {"A1": "BTC/USDT", "A2": "ETH/USDT"}, pd.Series({"BTC/USDT": 0.5, "ETH/USDT": 0.0})
     parsed = llm_strategy.parse_reply('ok {"view": "v", "multipliers": {"A1": 9, "A2": 0}}', labels, score)

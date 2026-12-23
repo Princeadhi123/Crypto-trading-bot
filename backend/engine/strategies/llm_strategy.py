@@ -69,7 +69,7 @@ def build_prompt(date: pd.Timestamp, panel: Panel, score: pd.DataFrame, mask: pd
                  context: Optional[pd.DataFrame]) -> tuple[str, dict[str, str]]:
     """Anonymised snapshot at the close of `date`. Returns (prompt, {label: symbol})."""
     close = panel["close"].loc[:date]
-    symbols = list(mask.columns[mask.loc[date]])
+    symbols = sorted(mask.columns[mask.loc[date]])         # the running bot must ask exactly what the backtests asked
     random.Random(date.toordinal()).shuffle(symbols)       # labels must not reveal size ranking
     labels = {f"A{i + 1}": s for i, s in enumerate(symbols)}
     vol = realized_vol(close.tail(120), 90).iloc[-1] * 100

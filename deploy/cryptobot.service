@@ -15,6 +15,9 @@ Restart=always
 RestartSec=3
 KillMode=mixed
 TimeoutStopSec=60
+# Ubuntu deletes a user's files in the shared /dev/shm when their last SSH login ends. Backtests
+# need theirs: without a private folder, two backtests at once could fail after a login
+TemporaryFileSystem=/dev/shm:mode=1777
 
 # If the bot is ever broken into, these keep the intruder away from the rest of the server
 NoNewPrivileges=true
