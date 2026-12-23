@@ -2,6 +2,11 @@
 
 Newest first. Older entries describe strategies and features that have since been removed.
 
+## Dec 23, 2026 — What BTC+ETH Trend Mix combines
+
+- The dashboard, the results page and the READMEs now name its two rules, what it holds in each case, and why it was chosen over the
+  50-day rule alone: that one earned more over most periods, but its largest drop was bigger in every period.
+
 ## Dec 23, 2026 — New optional strategy: BTC+ETH Trend Mix
 
 - Half of the money follows BTC+ETH Trend, half holds each coin while it is above its 50-day average. It is off until you select it in

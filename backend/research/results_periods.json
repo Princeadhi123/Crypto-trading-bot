@@ -5,7 +5,7 @@
 "13y":{"return_pct":85381.6,"drop_pct":-41.2,"sharpe":1.49,"trades":192},
 "by_year_pct":{"2014":-16.2,"2015":32.5,"2016":61.2,"2017":1774.1,"2018":-1.0,"2019":68.5,"2020":170.0,"2021":104.0,"2022":-1.7,"2023":52.0,"2024":40.4,"2025":19.6,"2026":12.6},
 "all":{"return_pct":2802463.1,"drop_pct":-48.9,"sharpe":1.68,"trades":251}},
-"trend_mix":{"name":"BTC+ETH Trend Mix","how":"Half of the money follows BTC+ETH Trend. The other half holds a coin while its price is above its average of the last 50 days.","coins":"Bitcoin + Ethereum","1y":{"return_pct":15.9,"drop_pct":-10.1,"sharpe":0.84,"trades":14},
+"trend_mix":{"name":"BTC+ETH Trend Mix","how":"Two rules combined, with half of the money each: BTC+ETH Trend (price above its 50, 100 and 200-day averages) and the 50-day rule (price above its 50-day average).","coins":"Bitcoin + Ethereum","1y":{"return_pct":15.9,"drop_pct":-10.1,"sharpe":0.84,"trades":14},
 "5y":{"return_pct":185.3,"drop_pct":-29.6,"sharpe":0.88,"trades":106},
 "10y":{"return_pct":64290.4,"drop_pct":-41.7,"sharpe":1.67,"trades":228},
 "13y":{"return_pct":193656.8,"drop_pct":-41.7,"sharpe":1.59,"trades":297},

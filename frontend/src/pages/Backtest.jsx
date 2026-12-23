@@ -22,7 +22,7 @@ const ALL_STRATEGIES = [
 // These two trade only Bitcoin and Ethereum
 const PAIR_STRATEGIES = {
   btc_trend: 'Only Bitcoin and Ethereum, half each',
-  trend_mix: 'Only Bitcoin and Ethereum, half each. Buys back sooner after a fall',
+  trend_mix: 'Only Bitcoin and Ethereum, half each. Combines BTC+ETH Trend with the 50-day rule',
 }
 // Every strategy is defined on daily candles
 const TIMEFRAMES = ['1d']

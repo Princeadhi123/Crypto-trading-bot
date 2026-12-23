@@ -99,7 +99,7 @@ STRATEGIES = {
             {"close": p["close"][PAIR]}).reindex(columns=p["close"].columns, fill_value=0.0)),
     "trend_mix": (
         "BTC+ETH Trend Mix",
-        "Half of the money follows BTC+ETH Trend. The other half holds a coin while its price is above its average of the last 50 days.",
+        "Two rules combined, with half of the money each: BTC+ETH Trend (price above its 50, 100 and 200-day averages) and the 50-day rule (price above its 50-day average).",
         lambda p: TrendMixStrategy().weights_history(p)),
     "donchian": (
         "Donchian Ensemble",

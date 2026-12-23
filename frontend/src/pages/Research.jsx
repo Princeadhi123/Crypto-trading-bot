@@ -32,6 +32,21 @@ const LLM_ROWS = [
   ['Kronos, a ready-made price forecaster (never added)', '−29%', '+31%'],
 ]
 
+const MIX_PARTS = [
+  ['Half of the money', 'BTC+ETH Trend', 'Holds a coin only while its price is above its 50, 100 and 200-day averages.', 'Careful: it stays out of most crashes, but comes back late.'],
+  ['The other half', 'The 50-day rule', 'Holds a coin while its price is above its 50-day average.', 'Fast: it comes back early, but is fooled more often by short rises.'],
+]
+const MIX_STATES = [
+  ['Above all three averages', 'both rules say yes, so it holds the full share.'],
+  ['Above its 50-day average, but not all three', 'only the 50-day rule says yes, so it holds half of the share.'],
+  ['Below its 50-day average', 'both rules say no, so it holds cash.'],
+]
+const MIX_REASONS = [
+  'Alone, it earned more than the mix in four of the five periods. But its largest drop was bigger in all five: 40% against 30% over 5 years, and 55% against 42% over 10 and 13 years.',
+  'Bad years hurt much more: in 2022 the 50-day rule lost 40%, the mix 22% and BTC+ETH Trend 2%.',
+  'Over the last five years the extra risk did not pay: +177%, against +185% for the mix.',
+  'So the mix gives up some profit for much smaller drops.',
+]
 // From backend/research/trend_mix.py
 const MIX_TESTS = [
   ['Is 50 days just a lucky number?', 'Passed. 40 days beat BTC+ETH Trend in 4 of the 5 periods and 60 days in 3. From 70 days on, the lead is mostly gone.'],
@@ -266,8 +281,26 @@ export default function Research() {
       </Section>
 
       <Section title="The newest idea: half and half"
-        intro="The 50-day rule looked best, but its drops were large. BTC+ETH Trend Mix gives half of the money to each rule. A coin above all three averages gets its full share, one above only its 50-day average gets half of it, and one below its 50-day average is sold.">
+        intro="BTC+ETH Trend Mix combines two rules. Each one gets half of the money and decides on its own, for Bitcoin and Ethereum separately.">
+        <div className="grid gap-3 md:grid-cols-2 max-w-4xl mb-5">
+          {MIX_PARTS.map(([half, name, rule, character]) => (
+            <div key={half} className="rounded-lg p-3 text-[13px] leading-relaxed" style={{ border: '1px solid var(--border)' }}>
+              <div className="text-[11px] text-slate-400">{half}</div>
+              <div className="font-semibold" style={{ color: 'var(--text-primary)' }}>{name}</div>
+              <p className="mt-1 text-slate-300">{rule}</p>
+              <p className="mt-1 text-slate-400">{character}</p>
+            </div>
+          ))}
+        </div>
+        <h3 className="text-[13px] font-semibold mb-2" style={{ color: 'var(--text-primary)' }}>What that means for each coin</h3>
+        <ul className="list-disc pl-5 mb-5 space-y-1.5 text-[13px] leading-relaxed max-w-3xl text-slate-400">
+          {MIX_STATES.map(([when, holds]) => <li key={when}><b className="font-semibold text-slate-300">{when}:</b> {holds}</li>)}
+        </ul>
         <PeriodTable keys={['btc_trend', 'sma50', 'trend_mix']} />
+        <h3 className="text-[13px] font-semibold mt-6 mb-2" style={{ color: 'var(--text-primary)' }}>Why not simply the 50-day rule?</h3>
+        <ul className="list-disc pl-5 space-y-1.5 text-[13px] leading-relaxed max-w-3xl text-slate-400">
+          {MIX_REASONS.map(text => <li key={text}>{text}</li>)}
+        </ul>
         <h3 className="text-[13px] font-semibold mt-6 mb-2" style={{ color: 'var(--text-primary)' }}>Three tests, with the pass marks set before looking</h3>
         <ul className="list-disc pl-5 space-y-1.5 text-[13px] leading-relaxed max-w-3xl text-slate-400">
           {MIX_TESTS.map(([test, result]) => <li key={test}><b className="font-semibold text-slate-300">{test}</b> {result}</li>)}

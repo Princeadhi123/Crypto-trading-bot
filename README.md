@@ -45,7 +45,7 @@ Growth up to 22 December 2026. x507 means $10,000 became $5.07 million.
 | Hold Bitcoin | -46% | -6% | x53.8 | x70.7 | **x598,000** |
 
 - **BTC+ETH Trend beat Donchian and both AI strategies in every period.**
-- **BTC+ETH Trend Mix is new and optional.** Half of the money follows BTC+ETH Trend and half a faster 50-day rule. It earned slightly more so far, but the last five years are a tie, it lost 22% in 2022 against 2%, and it was chosen after seeing these same years.
+- **BTC+ETH Trend Mix is new and optional.** It combines two rules, with half of the money each: BTC+ETH Trend, and a faster rule that holds a coin while it is above its 50-day average. The 50-day rule alone earned more over most periods but fell much further: 40% against 30% over five years. Compared with BTC+ETH Trend, the mix earned slightly more so far, but the last five years are a tie, it lost 22% in 2022 against 2%, and it was chosen after seeing these same years.
 - **Holding Bitcoin only wins if you started very early.** Counted until today, it is mostly ahead for start dates before August 2012. BTC+ETH Trend is ahead for 164 of 186 start months. Holding also fell by up to 93% on the way, and nobody could really have earned the 2010 result, because the market was tiny. In single good years, such as 2023 and 2024, holding still won.
 - **No other single trend rule won in every period.** Fifteen were tested, such as "the price is above its 50-day average", "the price is at a 20-day high" and "move into the 3 strongest coins". Six earned more over 13 years, and all six did worse in the last five.
 - **One-minute trading, machine-learning filters and 4-hour trend following** were tried earlier and removed.
@@ -123,7 +123,7 @@ Choose which strategies trade under **Settings → Active Strategies**. The swit
 | Strategy | What it does | Coins |
 |---|---|---|
 | **BTC+ETH Trend** | Holds each coin while its close is above its 50, 100 and 200-day averages, otherwise USDT | BTC and ETH, 47.5% each |
-| **BTC+ETH Trend Mix** | Half of the money follows BTC+ETH Trend; the other half holds each coin while it is above its 50-day average | BTC and ETH, up to 47.5% each |
+| **BTC+ETH Trend Mix** | Two rules combined, half of the money each: BTC+ETH Trend, and the 50-day rule (hold a coin while it is above its 50-day average) | BTC and ETH, up to 47.5% each |
 | **Donchian Ensemble** | Nine breakout rules (5 to 360 days) vote on each coin; calmer coins get larger positions | 20 most traded |
 | **LLM Overseer** | The breakout rules, scaled once a week by the average vote of five open-weight LLMs through Snowflake: Kimi K3.1 Pro, GLM-5.3, Gemma 4 31B, Mistral Large 3 and Qwen3-Next 80B | 10 most traded |
 | **Encoder Filter** | The breakout rules, each position resized between 0 and 1.5 times by a small Transformer | 20 most traded |

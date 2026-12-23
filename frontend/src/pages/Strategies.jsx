@@ -15,7 +15,7 @@ const strategyDescriptions = {
   trend_mix: {
     icon: Blend,
     color: 'teal',
-    description: 'BTC+ETH Trend Mix — Half of the money follows BTC+ETH Trend. The other half holds a coin while its price is above its average of the last 50 days, so it buys back sooner after a fall. Backtest after costs: 5 years +185%, max drawdown −30%, against +183% and −29% for BTC+ETH Trend; 10 years ×644 against ×507, with a larger drop (−42% against −35%). In 2022 it lost 22%, and BTC+ETH Trend 2%. New: it was chosen after seeing these same years, so its results may be flattering.',
+    description: 'BTC+ETH Trend Mix — Two rules combined, with half of the money each. The first is BTC+ETH Trend: hold a coin only while it is above its 50, 100 and 200-day averages. The second is the 50-day rule: hold it while it is above its 50-day average. The second buys back sooner after a fall, but alone it dropped 40% over 5 years, which is why only half of the money follows it. Backtest after costs: 5 years +185%, max drawdown −30%, against +183% and −29% for BTC+ETH Trend; 10 years ×644 against ×507, with a larger drop (−42% against −35%). In 2022 it lost 22%, and BTC+ETH Trend 2%. New: it was chosen after seeing these same years, so its results may be flattering.',
     timeframe: '1d',
     type: 'Trend / Allocation',
   },

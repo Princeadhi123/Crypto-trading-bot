@@ -104,8 +104,23 @@ choosing the luckiest, so the default stays.
 
 ### Half and half
 
-The 50-day rule looked best, but fell much further. BTC+ETH Trend Mix (`trend_mix_strategy.py`) gives half of the money to each. Its
-results are in the first table above. `python -m research.trend_mix` repeats three tests, with pass marks set before the results were seen:
+BTC+ETH Trend Mix (`trend_mix_strategy.py`) combines two rules. Each gets half of the money and decides on its own, per coin:
+
+1. **BTC+ETH Trend:** hold a coin only while it is above its 50, 100 and 200-day averages. Careful, but late to come back.
+2. **The 50-day rule:** hold a coin while it is above its 50-day average. Early to come back, but fooled more often by short rises.
+
+So a coin above all three averages gets its full share, one above its 50-day average but not all three gets half of it, and one below its 50-day
+average is sold.
+
+Why not the 50-day rule alone? It earned more than the mix in four of the five periods, but its largest drop was bigger in all five:
+
+| | 1 year | 5 years | 10 years | 13 years | Since July 2010 | 2022 |
+|---|---|---|---|---|---|---|
+| BTC+ETH Trend | +13%, -8% | +183%, -29% | x507, -35% | x855, -41% | x28,000, -49% | -2% |
+| 50-day rule | +19%, -19% | +177%, -40% | x744, -55% | x3,760, -55% | x403,000, -49% | -40% |
+| The mix | +16%, -10% | +185%, -30% | x644, -42% | x1,940, -42% | x140,000, -43% | -22% |
+
+`python -m research.trend_mix` repeats three tests, with pass marks set before the results were seen:
 
 | Test | Pass mark | Result |
 |---|---|---|
