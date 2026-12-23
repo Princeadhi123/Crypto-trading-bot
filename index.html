@@ -39,7 +39,7 @@ tr.off td:not(:first-child),tr.na{color:var(--soft)}.note{font-size:14px;color:v
 .long td:not(:first-child){white-space:nowrap;font-weight:500}.long small{display:block;font-size:12.5px;font-weight:400;color:var(--soft)}.long td:first-child{font-weight:600}.long td:first-child small{max-width:52ch;line-height:1.45;margin-top:2px}.coins{display:inline-block;margin-left:4px;padding:1px 8px;border:1px solid var(--line);border-radius:99px;font-size:12px;font-weight:500;color:var(--soft)}.long tr.me td:first-child{color:var(--accent)}
 .up{color:light-dark(#008a17,#3ecf5a);font-size:.75em}.key{display:flex;gap:20px;font-size:14px;margin-top:18px}.key span{display:flex;align-items:center;gap:8px}
 #starts{display:block;width:100%;height:clamp(280px,42vh,400px);touch-action:pan-y;border-radius:4px}#starts text{font:13px Inter,system-ui,sans-serif;fill:var(--soft)}#starts:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:28px 56px;margin-top:32px}.pair td.lost{color:var(--soft)}.pair td.won{font-weight:600}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:28px 56px;margin-top:32px}#mix .in>h3{margin-top:28px}.pair td.lost{color:var(--soft)}.pair td.won{font-weight:600}
 ul{margin:0;padding-left:20px;max-width:80ch}li{margin-bottom:8px}
 @media(max-width:600px){.long thead{display:none}.long,.long tbody{display:block}.long tr{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:14px 0;border-bottom:1px solid var(--line)}.long td{padding:0!important;border:0;text-align:left}.long td:first-child{grid-column:1/-1;font-weight:600;font-size:15px}.long td[data-l]::before{content:attr(data-l);display:block;font-size:12px;font-weight:400;color:var(--soft)}th,td{padding:9px 5px;font-size:13.5px}td label{gap:7px}.wide{display:none}td i{display:inline-block;width:10px}}
 </style>
@@ -66,7 +66,7 @@ ul{margin:0;padding-left:20px;max-width:80ch}li{margin-bottom:8px}
 
 <section class="band zone"><div class="in"><h2>What each strategy does</h2><div class="grid">
 <div><h3>BTC+ETH Trend (default)</h3><p>Holds Bitcoin and Ethereum only while each is above its 50, 100 and 200-day averages. Otherwise it waits in USDT.</p></div>
-<div><h3>BTC+ETH Trend Mix (new, optional)</h3><p>Half of the money follows BTC+ETH Trend. The other half holds a coin while it is above its 50-day average, so it buys back sooner after a fall. See <a href="#mix">how it was tested</a>.</p></div>
+<div><h3>BTC+ETH Trend Mix (new, optional)</h3><p>Two rules combined, with half of the money each: BTC+ETH Trend, and the faster 50-day rule, which holds a coin while it is above its 50-day average. See <a href="#mix">why and how it was tested</a>.</p></div>
 <div><h3>Donchian Ensemble</h3><p>Nine breakout rules, from 5 to 360 days, vote on each of the 20 most traded coins. Calmer coins get larger positions. Based on <a href="https://concretumgroup.com/catching-crypto-trends-a-tactical-approach-for-bitcoin-and-altcoins/">Catching Crypto Trends</a>.</p></div>
 <div><h3>LLM Overseer</h3><p>The breakout rules on 10 coins, with five open-weight LLMs voting on the size of each position weekly. They never see coin names or dates. The same rules earned slightly more without them.</p></div>
 <div><h3>Encoder Filter</h3><p>A small Transformer that resizes breakout positions, retrained for each year on earlier data only. The same rules earned more without it.</p></div>
@@ -95,8 +95,21 @@ ul{margin:0;padding-left:20px;max-width:80ch}li{margin-bottom:8px}
 </div></section>
 
 <section class="band zone" id="mix"><div class="in"><h2>The newest idea: half and half</h2>
-<p>The 50-day rule looked best, but its drops were large. BTC+ETH Trend Mix gives half of the money to each rule. A coin above all three averages gets its full share, one above only its 50-day average gets half of it, and one below its 50-day average is sold.</p>
+<p>BTC+ETH Trend Mix combines two rules. Each one gets half of the money and decides on its own, for Bitcoin and Ethereum separately.</p>
+<div class="pair"><div><h3>Half of the money: BTC+ETH Trend</h3><p>Holds a coin only while its price is above its 50, 100 and 200-day averages. Careful: it stays out of most crashes, but comes back late.</p></div>
+<div><h3>The other half: the 50-day rule</h3><p>Holds a coin while its price is above its 50-day average. Fast: it comes back early, but is fooled more often by short rises.</p></div></div>
+<h3>What that means for each coin</h3><ul>
+<li><b>Above all three averages:</b> both rules say yes, so it holds the full share.</li>
+<li><b>Above its 50-day average, but not all three:</b> only the 50-day rule says yes, so it holds half of the share.</li>
+<li><b>Below its 50-day average:</b> both rules say no, so it holds cash.</li>
+</ul>
 <div class="scroll"><table class="long" id="t-mix"></table></div>
+<h3>Why not simply the 50-day rule?</h3><ul>
+<li>Alone, it earned more than the mix in four of the five periods. But its largest drop was bigger in all five: 40% against 30% over 5 years, and 55% against 42% over 10 and 13 years.</li>
+<li>Bad years hurt much more: in 2022 the 50-day rule lost 40%, the mix 22% and BTC+ETH Trend 2%.</li>
+<li>Over the last five years the extra risk did not pay: +177%, against +185% for the mix.</li>
+<li>So the mix gives up some profit for much smaller drops.</li>
+</ul>
 <div class="pair"><div><h3>Three tests, with the pass marks set before looking</h3><ul>
 <li><b>Is 50 days just a lucky number?</b> Passed. 40 days beat BTC+ETH Trend in 4 of the 5 periods and 60 days in 3. From 70 days on, the lead is mostly gone.</li>
 <li><b>Does it survive higher costs?</b> Passed. With doubled and even tripled trading costs, the 50-day rule still won 4 of 5.</li>
