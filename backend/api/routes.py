@@ -491,8 +491,8 @@ async def get_backtest_job(job_id: str):
 @router.post("/backtest/apply/{job_id}", responses={404: {"description": "Job not found"}, 400: {"description": "Job not completed"}})
 async def apply_backtest_winner(request: Request, job_id: str, session: SessionDep):
     """
-    Apply the best-performing configuration from a 'compare' backtest to the
-    live/paper settings: enables the winning strategy set for paper trading.
+    Apply the best strategy of a backtest to the live/paper settings: enables the
+    winning strategy set for paper trading.
     """
     rate_limit(request, max_calls=5, window_secs=60)
     job = backtest_manager.get(job_id)
@@ -500,15 +500,8 @@ async def apply_backtest_winner(request: Request, job_id: str, session: SessionD
         raise HTTPException(status_code=404, detail="Job not found")
     if job["status"] != "completed" or not job.get("result"):
         raise HTTPException(status_code=400, detail="Job not completed")
-    result = job["result"]
-    if result.get("mode") == "compare":
-        best = result.get("best")
-        if best == "combined" or best not in STRATEGY_REGISTRY:
-            winning_strategies = job["config"]["strategies"]
-        else:
-            winning_strategies = [best]
-    else:
-        winning_strategies = job["config"]["strategies"]
+    best = job["result"]["best"]
+    winning_strategies = [best] if best in STRATEGY_REGISTRY else job["config"]["strategies"]
     settings = await _get_or_create_settings(session)
     settings.active_strategies = ",".join(winning_strategies)
     await session.commit()

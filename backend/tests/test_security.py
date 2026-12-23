@@ -135,6 +135,19 @@ def test_saving_settings_keeps_the_traded_balance(client):
     assert trading_engine.paper_balance == 5000.0
 
 
+def test_deploy_uses_the_best_strategy_and_never_buy_and_hold(client):
+    headers = _login(client)
+    before = client.get("/api/settings", headers=headers).json()
+    try:
+        for best, active in (("donchian", ["donchian"]), ("combined", ["btc_trend", "donchian"])):
+            routes.backtest_manager.jobs["done"] = {
+                "status": "completed", "config": {"strategies": ["btc_trend", "donchian"]}, "result": {"winner": "hold_btc", "best": best}}
+            assert client.post("/api/backtest/apply/done", headers=headers).json()["active_strategies"] == active
+    finally:
+        del routes.backtest_manager.jobs["done"]
+        client.put("/api/settings", json=before, headers=headers)
+
+
 def test_paused_strategy_stays_paused_after_a_restart(client):
     headers = _login(client)
     try:

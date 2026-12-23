@@ -10,6 +10,7 @@ SAME strategy objects and RiskManager the live engine uses:
 
 Modes: "solo" runs the selected strategies together in one portfolio;
 "compare" runs each selected strategy on its own (plus combined if several).
+Both are ranked against buying Bitcoin on the first day and keeping it.
 
 Outputs: equity curve, trade list, and a metrics report
 (Sharpe, Sortino, max drawdown, profit factor, per-strategy breakdown).
@@ -21,7 +22,7 @@ import multiprocessing
 import time
 import uuid
 from concurrent.futures import ProcessPoolExecutor
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timezone
 from typing import Any, Optional
 
@@ -37,6 +38,7 @@ logger = logging.getLogger(__name__)
 
 WINDOW_CANDLES = 1000         # lookback fed to strategies (matches live OHLCV_LIMIT)
 MIN_UNSEEN_DAYS = 365         # a strategy needs this many days its models cannot know to win a comparison
+HOLD = "hold_btc"             # the run that buys Bitcoin on the first day and keeps it
 CANDLES_PER_YEAR = {"1m": 525600, "5m": 105120, "15m": 35040, "1h": 8760, "4h": 2190, "1d": 365}
 
 
@@ -413,38 +415,24 @@ def _make_job_risk_manager(config: BacktestConfig, risk_kwargs: Optional[dict]) 
     return risk_manager
 
 
-def _run_comparison(job: Any, backtester: Backtester, config: BacktestConfig,
-                    data: dict[str, pd.DataFrame], risk_kwargs: Optional[dict]):
-    runs = [(name, [name]) for name in config.strategies]
-    if len(config.strategies) > 1:
-        runs.append(("combined", config.strategies))
-    total_runs = len(runs)
+def _run_candle_job(job: Any, registry: dict, config: BacktestConfig, risk_kwargs: Optional[dict]):
+    """BTC+ETH Trend alone on Binance prices: candle by candle, with the live engine's risk rules."""
+    data = _fetch_job_data(config, registry)
+    if not data:
+        raise ValueError("No historical data fetched")
+    job["status"] = "running"
 
-    def _progress_for(run_index: int):
-        def _cb(fraction: float):
-            # Monotonic across sub-runs so the UI progress bar doesn't loop
-            job["progress"] = round((run_index + fraction) / total_runs, 3)
-        return _cb
-
-    results = {}
-    for run_index, (name, strategies) in enumerate(runs):
-        cfg = BacktestConfig(**{**vars(config), "mode": "solo", "strategies": strategies})
-        results[name] = backtester.run(cfg, data, strategies, _progress_for(run_index),
-                                       risk_manager=_make_job_risk_manager(config, risk_kwargs))
-    comparison = [{"name": key, **value["metrics"]} for key, value in results.items()]
-    comparison.sort(key=lambda result: result["total_return_pct"], reverse=True)
-    job["result"] = {
-        "mode": "compare", "comparison": comparison, "runs": results,
-        "best": comparison[0]["name"] if comparison else None,
-    }
-
-
-def _run_single(job: Any, backtester: Backtester, config: BacktestConfig,
-                data: dict[str, pd.DataFrame], risk_kwargs: Optional[dict]):
-    def _progress(fraction: float):
+    def progress(fraction: float):
         job["progress"] = round(fraction, 3)
-    job["result"] = backtester.run(config, data, config.strategies, _progress,
-                                   risk_manager=_make_job_risk_manager(config, risk_kwargs))
+    report = Backtester(registry).run(config, data, config.strategies, progress,
+                                      risk_manager=_make_job_risk_manager(config, risk_kwargs))
+    bitcoin = data.get("BTC/USDT")
+    if bitcoin is None:                                   # not picked on the page, but needed for the comparison
+        bitcoin = Backtester.fetch_history_sync("BTC/USDT", config.timeframe, config.days + 2)
+    closed = {name: table.iloc[:-1] for name, table in panel_from_frames({"BTC/USDT": bitcoin}).items()}
+    hold = _hold_bitcoin(config, closed, pd.Timestamp(report["equity_curve"][0]["timestamp"]))
+    name = config.strategies[0] if len(config.strategies) == 1 else "combined"
+    job["result"] = _leaderboard({name: report, HOLD: hold}, {name, HOLD})
 
 
 def _run_portfolio_job(job: Any, registry: dict, config: BacktestConfig, risk_kwargs: Optional[dict]):
@@ -452,6 +440,8 @@ def _run_portfolio_job(job: Any, registry: dict, config: BacktestConfig, risk_kw
     from engine.candles import download_universe
 
     panel = panel_from_frames(download_universe())
+    if "BTC/USDT" not in panel["close"]:
+        raise ValueError("Bitcoin's prices could not be downloaded. Please try again.")
     begin = max(panel["close"].index[-1] - pd.Timedelta(days=config.days), early_history.FIRST_PRICE)
     early = early_history.load_early_panel() if begin < early_history.BINANCE_ERA else None
     volume_share = early_history.MAX_VOLUME_SHARE if early else None
@@ -470,65 +460,80 @@ def _run_portfolio_job(job: Any, registry: dict, config: BacktestConfig, risk_kw
         if early:                                         # recent years stay the same however long the test is
             weights[key] = early_history.join(weights_for(key, early), weights[key]).fillna(0.0)
         job["progress"] = round((index + 1) / (len(config.strategies) + 1), 3)
-    runs = {key: [key] for key in config.strategies} if config.mode == "compare" else {}
-    if config.mode != "compare" or len(config.strategies) > 1:
+    alone = config.mode == "compare" or len(config.strategies) == 1
+    runs = {key: [key] for key in config.strategies} if alone else {}
+    if len(config.strategies) > 1:
         runs["combined"] = config.strategies
     if early:
         panel = {name: early_history.join(early[name], panel[name]) for name in panel}
-    job["hold_btc_pct"] = _hold_bitcoin(panel, begin, config, volume_share)
-    judged, unseen = _judged_runs(runs, registry, begin, panel["close"].index[-1])
+    judged, partly_known, unseen = _judged_runs({**runs, HOLD: []}, registry, begin, panel["close"].index[-1])
+    whole_market = replace(config, symbols=[f"top coins of {panel['close'].shape[1]}"])
     results = {}
     for name, keys in runs.items():
-        label = " + ".join(registry[k].name for k in keys)
-        run = simulate(sum(weights[k] for k in keys) / len(keys), panel, begin, initial=config.initial_balance,
-                       fee_rate=config.fee_rate, slippage_bps=config.slippage_bps, label=label,
-                       max_drawdown_pct=(risk_kwargs or {}).get("max_drawdown_percent", 100.0),
-                       max_volume_share=volume_share)
-        curve = [{"timestamp": str(t), "equity": round(v, 2)} for t, v in run.equity.items()]
-        report = Backtester(registry)._build_report(config, run.trades, curve, keys)
-        report["config"].update(symbols=[f"top coins of {panel['close'].shape[1]}"], days=len(curve))
-        report["metrics"]["halted_on"] = str(run.halted_on.date()) if run.halted_on is not None else None
-        if unseen and name in judged:                     # the part no judged model could know in advance
-            known = run.equity[:unseen - pd.Timedelta(days=1)]
-            report["metrics"]["unseen_return_pct"] = round((run.equity.iloc[-1] / known.iloc[-1] - 1) * 100, 2)
-        results[name] = report
-    if config.mode != "compare":
-        job["result"] = results["combined"]
-        return
-    comparison = sorted(({"name": k, **v["metrics"]} for k, v in results.items()),
-                        key=lambda r: r["total_return_pct"], reverse=True)
-    # Never pick the winner on years a model may have known
-    best = max((r for r in comparison if r["name"] in judged),
-               key=lambda r: r.get("unseen_return_pct", r["total_return_pct"]))
-    job["result"] = {"mode": "compare", "comparison": comparison, "runs": results, "best": best["name"]}
+        results[name] = _simulated_report(
+            whole_market, panel, sum(weights[k] for k in keys) / len(keys), begin, keys,
+            " + ".join(registry[k].name for k in keys), unseen if name in judged else None,
+            max_drawdown_pct=(risk_kwargs or {}).get("max_drawdown_percent", 100.0), max_volume_share=volume_share)
+    results[HOLD] = _hold_bitcoin(config, panel, begin, unseen, volume_share)
+    job["result"] = _leaderboard(results, judged, partly_known)
 
 
-def _hold_bitcoin(panel: dict, begin: pd.Timestamp, config: BacktestConfig,
-                  volume_share: Optional[float] = None) -> Optional[float]:
-    """Return of simply buying Bitcoin on the first day and keeping it, after the same costs."""
-    if "BTC/USDT" not in panel["close"]:
-        return None
+def _simulated_report(config: BacktestConfig, panel: dict, weights: pd.DataFrame, begin: pd.Timestamp, keys: list[str],
+                      label: str, unseen: Optional[pd.Timestamp] = None, **rules) -> dict:
+    """One run of the day-by-day simulator, as a report for the page."""
+    run = simulate(weights, panel, begin, initial=config.initial_balance, fee_rate=config.fee_rate,
+                   slippage_bps=config.slippage_bps, label=label, **rules)
+    curve = [{"timestamp": str(t), "equity": round(v, 2)} for t, v in run.equity.items()]
+    report = Backtester({})._build_report(replace(config, days=len(curve)), run.trades, curve, keys)
+    report["metrics"]["halted_on"] = str(run.halted_on.date()) if run.halted_on is not None else None
+    if unseen:                                            # the part no judged model could know in advance
+        known = run.equity[:unseen - pd.Timedelta(days=1)]
+        report["metrics"]["unseen_return_pct"] = round((run.equity.iloc[-1] / known.iloc[-1] - 1) * 100, 2)
+    return report
+
+
+def _hold_bitcoin(config: BacktestConfig, panel: dict, begin: pd.Timestamp, unseen: Optional[pd.Timestamp] = None,
+                  volume_share: Optional[float] = None) -> dict:
+    """Buying Bitcoin on the first day and keeping it, after the same costs. No stop and no drawdown limit."""
     everything = pd.DataFrame({"BTC/USDT": 1.0}, index=panel["close"].index)
-    run = simulate(everything, panel, begin, initial=config.initial_balance, fee_rate=config.fee_rate,
-                   slippage_bps=config.slippage_bps, threshold=0.02, stop_pct=0, max_volume_share=volume_share)
-    return round((run.equity.iloc[-1] / config.initial_balance - 1) * 100, 2)
+    report = _simulated_report(replace(config, symbols=["BTC/USDT"]), panel, everything, begin, [], "Buy and hold BTC",
+                               unseen, threshold=0.02, stop_pct=0, max_volume_share=volume_share)
+    report["metrics"].update(win_rate=None, profit_factor=None)      # say nothing about a single trade
+    return report
+
+
+def _leaderboard(results: dict[str, dict], judged: set[str], partly_known: frozenset = frozenset()) -> dict:
+    """All runs, ranked by return. The `winner` can be buy and hold; `best` is the strategy to deploy.
+    Runs outside `judged` cannot win, and are only deployed if there is no other strategy."""
+    rows = sorted(({"name": name, **report["metrics"]} for name, report in results.items()),
+                  key=lambda row: row["total_return_pct"], reverse=True)
+
+    def top(names: set[str]) -> str:
+        """The highest return. A run with a model must also be ahead in the years its models cannot know."""
+        candidates = [row for row in rows if row["name"] in names]
+        ahead = max(candidates, key=lambda row: row.get("unseen_return_pct", 0.0))["name"]
+        return next(row["name"] for row in candidates if row["name"] not in partly_known or row["name"] == ahead)
+    strategies = set(results) - {HOLD}
+    return {"comparison": rows, "runs": results, "winner": top(judged), "best": top(judged & strategies or strategies)}
 
 
 def _judged_runs(runs: dict[str, list[str]], registry: dict, begin: pd.Timestamp,
-                 end: pd.Timestamp) -> tuple[set[str], Optional[pd.Timestamp]]:
-    """Which runs may win a comparison, and from which day on they are compared (None: all of it).
-    A run whose models can already know all but the last MIN_UNSEEN_DAYS days cannot win."""
+                 end: pd.Timestamp) -> tuple[set[str], set[str], Optional[pd.Timestamp]]:
+    """Which runs may win a comparison, which of those have models that may know its first part,
+    and from which day on no such model can. A run whose models can already know all but the last
+    MIN_UNSEEN_DAYS days cannot win."""
     since = {}
     for name, keys in runs.items():
         days = [registry[k].unseen_since() for k in keys if hasattr(registry[k], "unseen_since")]
         since[name] = max([d for d in days if d is not None and d > begin], default=None)
-    judged = {n for n, d in since.items() if d is None or (end - d).days >= MIN_UNSEEN_DAYS} or set(runs)
-    return judged, max([since[n] for n in judged if since[n] is not None], default=None)
+    judged = {n for n, d in since.items() if d is None or (end - d).days >= MIN_UNSEEN_DAYS}
+    partly_known = {n for n in judged if since[n] is not None}
+    return judged, partly_known, max([since[n] for n in partly_known], default=None)
 
 
 def _tested_period(result: dict, registry: dict, config: BacktestConfig) -> Optional[dict]:
     """The dates really tested, and which of them a trained model may already know."""
-    report = next(iter(result["runs"].values())) if "runs" in result else result
+    report = next(iter(result["runs"].values()))
     if not report["equity_curve"]:
         return None
     start, end = (pd.Timestamp(report["equity_curve"][i]["timestamp"]).normalize() for i in (0, -1))
@@ -549,28 +554,12 @@ def _execute_backtest_job(job: Any, registry: dict, config: BacktestConfig, risk
     worker process so the CPU-heavy loop can't stall the API server.
     `job` is a multiprocessing.Manager dict proxy (or a plain dict in tests)."""
     try:
-        backtester = Backtester(registry)
         job["status"] = "fetching_data"
         before_binance = pd.Timestamp.now() - pd.Timedelta(days=config.days) < early_history.BINANCE_ERA
-        if before_binance or any(getattr(registry[k], "is_portfolio", False) for k in config.strategies):
-            _run_portfolio_job(job, registry, config, risk_kwargs)
-            job["period"] = _tested_period(job["result"], registry, config)
-            job["status"] = "completed"
-            job["progress"] = 1.0
-            job["finished_at"] = datetime.now(timezone.utc).isoformat()
-            return
-        data = _fetch_job_data(config, registry)
-        if not data:
-            job["status"] = "failed"
-            job["error"] = "No historical data fetched"
-            return
-        job["status"] = "running"
-        runner = _run_comparison if config.mode == "compare" else _run_single
-        runner(job, backtester, config, data, risk_kwargs)
+        portfolio = any(getattr(registry[k], "is_portfolio", False) for k in config.strategies)
+        run_job = _run_portfolio_job if before_binance or portfolio else _run_candle_job
+        run_job(job, registry, config, risk_kwargs)
         job["period"] = _tested_period(job["result"], registry, config)
-        if job["period"]:
-            closed = {name: table.iloc[:-1] for name, table in panel_from_frames(data).items()}
-            job["hold_btc_pct"] = _hold_bitcoin(closed, pd.Timestamp(job["period"]["start"]), config)
         job["status"] = "completed"
         job["progress"] = 1.0
         job["finished_at"] = datetime.now(timezone.utc).isoformat()
@@ -611,7 +600,7 @@ class BacktestJobManager:
         job_proxy = BacktestJobManager._manager.dict({
             "id": job_id, "status": "queued", "progress": 0.0,
             "started_at": datetime.now(timezone.utc).isoformat(),
-            "config": vars(config), "period": None, "hold_btc_pct": None, "result": None, "error": None,
+            "config": vars(config), "period": None, "result": None, "error": None,
         })
         self.jobs[job_id] = job_proxy
         # Mirror the exact risk parameters currently configured on the Settings

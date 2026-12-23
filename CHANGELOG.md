@@ -2,6 +2,14 @@
 
 Newest first. Older entries describe strategies and features that have since been removed.
 
+## Dec 23, 2026 — Buy and hold in the leaderboard
+
+- Backtesting Lab: buying Bitcoin on the first day and keeping it is now a row in the leaderboard and can win the trophy.
+  "Deploy" always uses the best strategy, because the bot has no buy-and-hold mode. Tests of a single strategy show the leaderboard too.
+- New test periods: 10 and 13 years instead of 8.
+- A strategy without AI is now compared over the whole test. Before, only the years the encoder could not know counted for everyone.
+- Returns above 10,000% are shown as a multiple in every row, not only in some.
+
 ## Dec 23, 2026 — Two small fixes
 
 - Two backtests at the same time no longer fail after someone has logged in to the server. To get this, copy

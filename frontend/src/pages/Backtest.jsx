@@ -27,8 +27,13 @@ const maxDaysFor = () => 8000          // the API limit; longer than any price h
 const daysSinceFirstPrice = () => Math.floor((Date.now() - Date.parse(`${FIRST_PRICE}T00:00:00Z`)) / 86400000) - 1
 const PERIODS = [
   { label: '1 year', days: () => 365 }, { label: '5 years', days: () => 1825 },
-  { label: '8 years', days: () => 2920 }, { label: 'Since Bitcoin began', days: daysSinceFirstPrice },
+  { label: '10 years', days: () => 3650 }, { label: '13 years', days: () => 4745 },
+  { label: 'Since Bitcoin began', days: daysSinceFirstPrice },
 ]
+// The leaderboard's row for buying Bitcoin on the first day and keeping it
+const HOLD = 'hold_btc'
+const runName = (name) => name === HOLD ? 'Buy & hold BTC' : name
+const percent = (value) => value == null ? '–' : `${value}%`
 
 const card = { backgroundColor: 'var(--bg-surface)', border: '1px solid var(--border)' }
 
@@ -45,9 +50,12 @@ function MetricTile({ label, value, positive }) {
 const fmtDay = (day) => new Date(`${day}T00:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
 const dayOnly = (timestamp) => String(timestamp).slice(0, 10)
 
-// Very large returns read better as a multiple: +2,800,000% is ×28,001
-const signed = (pct) => pct >= 10000
-  ? `×${Math.round(1 + pct / 100).toLocaleString()}` : `${pct >= 0 ? '+' : ''}${pct}%`
+const signed = (pct) => `${pct >= 0 ? '+' : ''}${pct}%`
+// Very large returns read better as a multiple of the money: +2,800,000% is ×28,001
+const times = (pct) => {
+  const multiple = 1 + pct / 100
+  return `×${multiple >= 100 ? Math.round(multiple).toLocaleString() : multiple.toPrecision(3)}`
+}
 const money = (value) => (value < 0 ? '-$' : '$') + Math.abs(value).toLocaleString(
   undefined, Math.abs(value) >= 1e6 ? { notation: 'compact', maximumFractionDigits: 2 } : undefined)
 
@@ -62,7 +70,7 @@ function logAxis(curve) {
 }
 
 /** The dates a run really covered, and what to keep in mind about the early ones. */
-function TestedPeriod({ period, holdBtcPct, strategies }) {
+function TestedPeriod({ period, strategies }) {
   const noSmallMarkets = strategies.filter(s => s !== 'btc_trend').map(s => ALL_STRATEGIES.find(a => a.id === s)?.label)
   return (
     <div className="rounded-xl p-3 text-[12px] space-y-1" style={card}>
@@ -79,12 +87,6 @@ function TestedPeriod({ period, holdBtcPct, strategies }) {
           {period.start === FIRST_PRICE
             ? `Bitcoin had no market price before ${fmtDay(FIRST_PRICE)}, so the test starts there.`
             : 'there is no earlier price history for this test.'}
-        </div>
-      )}
-      {holdBtcPct != null && (
-        <div className="text-slate-400">
-          Just buying Bitcoin at the start and keeping it:{' '}
-          <span className="font-semibold" style={{ color: 'var(--text-primary)' }}>{signed(holdBtcPct)}</span>
         </div>
       )}
       {period.start < BINANCE_ERA && (
@@ -127,7 +129,7 @@ export default function Backtest() {
   const [running, setRunning] = useState(false)
   const [error, setError] = useState(null)
   const [applied, setApplied] = useState(false)
-  const [selectedRun, setSelectedRun] = useState(null) // drill into compare run
+  const [selectedRun, setSelectedRun] = useState(null) // the run shown in detail
   const pollRef = useRef(null)
 
   const fetchJobs = async () => {
@@ -191,10 +193,11 @@ export default function Backtest() {
     setList(list.includes(item) ? list.filter(x => x !== item) : [...list, item])
 
   const result = job?.result
-  const isCompare = result?.mode === 'compare'
-  const activeReport = isCompare
-    ? (selectedRun ? result.runs[selectedRun] : null)
-    : result
+  const shownRun = selectedRun || result?.best
+  const activeReport = result?.runs[shownRun]
+  // One format for all runs, so that they can be compared
+  const asMultiple = result?.comparison.some(row => row.total_return_pct >= 10000)
+  const fmtReturn = asMultiple ? times : signed
 
   return (
     <div className="p-6 space-y-5">
@@ -320,10 +323,10 @@ export default function Backtest() {
         )}
       </div>
 
-      {job?.period && <TestedPeriod period={job.period} holdBtcPct={job.hold_btc_pct} strategies={job.config?.strategies || []} />}
+      {job?.period && <TestedPeriod period={job.period} strategies={job.config?.strategies || []} />}
 
-      {/* ── Compare leaderboard ──────────────────────────────── */}
-      {isCompare && (
+      {/* ── Leaderboard ──────────────────────────────────────── */}
+      {result && (
         <div className="rounded-xl p-4" style={card}>
           <div className="flex items-center justify-between mb-3">
             <div className="flex items-center gap-2">
@@ -334,14 +337,15 @@ export default function Backtest() {
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12px] font-semibold disabled:opacity-60"
               style={{ backgroundColor: 'rgba(34,197,94,0.15)', border: '1px solid rgba(34,197,94,0.4)', color: '#4ade80' }}>
               {applied ? <CheckCircle2 size={13} /> : <Zap size={13} />}
-              {applied ? 'Applied to Paper Trading' : `Deploy Winner (${result.best})`}
+              {applied ? 'Applied to Paper Trading'
+                : `${result.winner === result.best ? 'Deploy Winner' : 'Deploy best strategy'} (${result.best})`}
             </button>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-[12px]">
               <thead>
                 <tr className="text-slate-500 text-left">
-                  {['#', 'Configuration', 'Return %', 'Coins', 'Win Rate', 'Trades', 'Sharpe', 'Max DD %', 'Profit Factor', ''].map(h => (
+                  {['#', 'Configuration', asMultiple ? 'Return (× your money)' : 'Return %', 'Coins', 'Win Rate', 'Trades', 'Sharpe', 'Max DD %', 'Profit Factor', ''].map(h => (
                     <th key={h} className="py-2 pr-4 font-medium">{h}</th>
                   ))}
                 </tr>
@@ -349,20 +353,21 @@ export default function Backtest() {
               <tbody>
                 {result.comparison.map((row, i) => (
                   <tr key={row.name} className="border-t" style={{ borderColor: 'rgba(100,116,139,0.1)' }}>
-                    <td className="py-2 pr-4">{row.name === result.best ? '🏆' : i + 1}</td>
+                    <td className="py-2 pr-4">{row.name === result.winner ? '🏆' : i + 1}</td>
                     <td className="py-2 pr-4 font-semibold capitalize" style={{ color: 'var(--text-primary)' }}>
-                      {row.name}
+                      {runName(row.name)}
+                      {row.name === HOLD && <div className="text-[10px] font-normal normal-case text-slate-500">bought on the first day and kept</div>}
                       {row.halted_on && <div className="text-[10px] font-normal normal-case" style={{ color: '#fbbf24' }}>stopped buying {fmtDay(row.halted_on)}</div>}
                     </td>
                     <td className="py-2 pr-4 font-bold" style={{ color: row.total_return_pct >= 0 ? '#4ade80' : '#f87171' }}>
-                      {signed(row.total_return_pct)}
+                      {fmtReturn(row.total_return_pct)}
                     </td>
                     <td className="py-2 pr-4">{row.coins}</td>
-                    <td className="py-2 pr-4">{row.win_rate}%</td>
+                    <td className="py-2 pr-4">{percent(row.win_rate)}</td>
                     <td className="py-2 pr-4">{row.total_trades}</td>
                     <td className="py-2 pr-4">{row.sharpe_ratio}</td>
                     <td className="py-2 pr-4 text-red-400">{row.max_drawdown_pct}%</td>
-                    <td className="py-2 pr-4">{row.profit_factor ?? '∞'}</td>
+                    <td className="py-2 pr-4">{row.name === HOLD ? '–' : row.profit_factor ?? '∞'}</td>
                     <td className="py-2">
                       <button onClick={() => setSelectedRun(row.name)}
                         className="flex items-center gap-1 text-[11px]" style={{ color: '#60a5fa' }}>
@@ -374,10 +379,16 @@ export default function Backtest() {
               </tbody>
             </table>
           </div>
-          {result.best !== result.comparison[0].name && (
+          {result.winner === HOLD && (
+            <div className="text-[11px] mt-2 text-slate-400">
+              Buy &amp; hold wins this period. Its largest drop was {Math.abs(result.runs[HOLD].metrics.max_drawdown_pct)}%,
+              against {Math.abs(result.runs[result.best].metrics.max_drawdown_pct)}% for {result.best}. The bot has no
+              buy-and-hold mode, so the button deploys the best strategy.
+            </div>
+          )}
+          {result.winner !== result.comparison[0].name && (
             <div className="text-[11px] mt-2" style={{ color: '#fbbf24' }}>
-              The trophy is not on the highest return: an AI model may already know this period.
-              Only results that no model could know in advance count.
+              The highest return does not get the trophy here: its AI models may already know this period.
             </div>
           )}
         </div>
@@ -386,11 +397,9 @@ export default function Backtest() {
       {/* ── Single run report ────────────────────────────────── */}
       {activeReport && (
         <>
-          {isCompare && (
-            <div className="text-[12px] text-slate-500 capitalize">
-              Detail view: <span className="font-semibold" style={{ color: 'var(--text-primary)' }}>{selectedRun}</span>
-            </div>
-          )}
+          <div className="text-[12px] text-slate-500 capitalize">
+            Detail view: <span className="font-semibold" style={{ color: 'var(--text-primary)' }}>{runName(shownRun)}</span>
+          </div>
           {activeReport.metrics.halted_on && (
             <div className="text-[12px]" style={{ color: '#fbbf24' }}>
               This run reached your max drawdown limit on {fmtDay(activeReport.metrics.halted_on)} and stopped buying. Raise the
@@ -399,8 +408,9 @@ export default function Backtest() {
           )}
           <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-3">
             <MetricTile label="Final Equity" value={money(activeReport.metrics.final_equity)} />
-            <MetricTile label="Total Return" value={signed(activeReport.metrics.total_return_pct)} positive={activeReport.metrics.total_return_pct >= 0} />
-            <MetricTile label="Win Rate" value={`${activeReport.metrics.win_rate}%`} positive={activeReport.metrics.win_rate >= 50} />
+            <MetricTile label="Total Return" value={fmtReturn(activeReport.metrics.total_return_pct)} positive={activeReport.metrics.total_return_pct >= 0} />
+            <MetricTile label="Win Rate" value={percent(activeReport.metrics.win_rate)}
+              positive={shownRun === HOLD ? undefined : activeReport.metrics.win_rate >= 50} />
             <MetricTile label="Sharpe" value={activeReport.metrics.sharpe_ratio} positive={activeReport.metrics.sharpe_ratio > 1} />
             <MetricTile label="Max Drawdown" value={`${activeReport.metrics.max_drawdown_pct}%`} positive={false} />
             <MetricTile label="Trades / Fees" value={`${activeReport.metrics.total_trades} / ${money(activeReport.metrics.total_fees)}`} />

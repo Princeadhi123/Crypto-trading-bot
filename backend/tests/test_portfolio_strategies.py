@@ -209,7 +209,10 @@ def test_backtest_covers_the_requested_days(monkeypatch):
         assert job["status"] == "completed", job.get("error")
         period = job["period"]
         assert abs(period["days"] - days) <= 1 and not period["short"] and period["end"] == "2026-12-22"
-        assert job["result"]["trades"][0]["opened_at"][:10] == period["start"]      # it can buy on day one
+        runs = job["result"]["runs"]
+        assert runs["btc_trend"]["trades"][0]["opened_at"][:10] == period["start"]  # it can buy on day one
+        hold = [point["timestamp"][:10] for point in runs["hold_btc"]["equity_curve"]]
+        assert (hold[0], hold[-1]) == (period["start"], period["end"])              # buy and hold: the same days
 
 
 def test_llm_has_a_decision_for_every_week_of_the_longest_backtest():
@@ -217,6 +220,20 @@ def test_llm_has_a_decision_for_every_week_of_the_longest_backtest():
     first = pd.Timestamp("2026-12-20") - pd.Timedelta(days=2920)
     missing = [d for d in pd.date_range(first, "2026-12-20", freq="W-SUN") if f"{d:%Y-%m-%d}" not in decisions]
     assert not missing
+
+
+def test_a_model_wins_only_if_it_is_also_ahead_in_the_years_it_cannot_know():
+    from engine.backtester import _leaderboard
+
+    def board(encoder, may_win=("encoder", "donchian", "hold_btc")):
+        returns = {"encoder": encoder, "donchian": (500, 20), "hold_btc": (700, 5)}
+        reports = {name: {"metrics": {"total_return_pct": total, "unseen_return_pct": unseen}} for name, (total, unseen) in returns.items()}
+        result = _leaderboard(reports, set(may_win), {"encoder"} & set(may_win))
+        return result["winner"], result["best"]
+    assert board((900, 30)) == ("encoder", "encoder")
+    assert board((900, 10)) == ("hold_btc", "donchian")                        # good only in years it may know
+    assert board((900, 30), may_win=("donchian", "hold_btc")) == ("hold_btc", "donchian")
+    assert board((400, 30)) == ("hold_btc", "donchian")
 
 
 def test_backtest_marks_years_a_model_may_know_and_picks_the_winner_without_them(panel, monkeypatch):
@@ -242,15 +259,42 @@ def test_backtest_marks_years_a_model_may_know_and_picks_the_winner_without_them
         curve = {p["timestamp"][:10]: p["equity"] for p in report["equity_curve"]}
         before = curve[str((cutoff - pd.Timedelta(days=1)).date())]
         assert report["metrics"]["unseen_return_pct"] == pytest.approx((report["metrics"]["final_equity"] / before - 1) * 100, abs=0.02)
-    assert result["best"] == max(result["comparison"], key=lambda r: r["unseen_return_pct"])["name"]
     period, result = run(100)                                                  # all after the cutoff: nothing to mark
     assert period["may_know"] == [] and period["unseen_since"] is None
-    assert "unseen_return_pct" not in result["comparison"][0] and result["best"] == result["comparison"][0]["name"]
+    assert "unseen_return_pct" not in result["comparison"][0] and result["winner"] == result["comparison"][0]["name"]
     # The models may know nearly everything: the LLM cannot win, and the rest is compared over the whole period
     monkeypatch.setattr(llm_strategy, "MODEL_KNOWS_UNTIL", last - pd.Timedelta(days=60))
     period, result = run(500)
     assert result["best"] == "donchian" and period["may_know"]
     assert not any("unseen_return_pct" in row for row in result["comparison"])
+
+
+def test_buy_and_hold_is_ranked_and_can_win_but_is_never_the_strategy_to_deploy(panel, monkeypatch):
+    from engine import backtester
+    from engine.trading_engine import STRATEGY_REGISTRY as registry
+    close = panel["close"].copy()
+    monkeypatch.setattr("engine.candles.download_universe", dict)
+    monkeypatch.setattr(backtester, "panel_from_frames",
+                        lambda _: {**{f: close for f in ("open", "high", "low", "close")}, "quote_volume": panel["quote_volume"]})
+
+    def run(growth, strategies, mode="compare"):
+        close["BTC/USDT"] = 100 * np.exp(growth * np.arange(len(close)))
+        job, config = {}, backtester.BacktestConfig(symbols=["BTC/USDT", "ETH/USDT"], days=300, strategies=strategies, mode=mode)
+        backtester._execute_backtest_job(job, registry, config, {"max_drawdown_percent": 20.0})
+        assert job["status"] == "completed", job.get("error")
+        return job["result"]
+    result = run(0.02, ["btc_trend", "donchian"])
+    hold = result["runs"]["hold_btc"]["metrics"]
+    assert hold["total_return_pct"] == pytest.approx((np.exp(6) * 0.997 - 1) * 100, rel=0.001)         # both trades cost 0.15%
+    assert hold["total_trades"] == 1 and hold["win_rate"] is None
+    assert [row["name"] for row in result["comparison"]][0] == result["winner"] == "hold_btc"
+    assert result["best"] in ("btc_trend", "donchian", "combined")
+    result = run(-0.01, ["btc_trend", "donchian"], mode="solo")
+    assert set(result["runs"]) == {"combined", "hold_btc"} and result["winner"] == result["best"] == "combined"
+    assert result["runs"]["hold_btc"]["metrics"]["max_drawdown_pct"] == pytest.approx((np.exp(-3) - 1) * 100, abs=0.1)
+    assert result["runs"]["hold_btc"]["metrics"]["halted_on"] is None                                   # it has no drawdown limit
+    result = run(-0.01, ["llm_overseer"])                                                               # may know these years
+    assert result["winner"] == "hold_btc" and result["best"] == "llm_overseer"
 
 
 def test_simulator_volume_limit_and_drawdown_day():
@@ -294,14 +338,16 @@ def test_backtest_before_binance_joins_both_price_sources(monkeypatch):
         return job
     job = run(["BTC/USDT", "ETH/USDT"])
     assert job["period"]["start"] == "2010-07-18" and job["period"]["end"] == str(last.date()) and job["period"]["short"]
-    trades = job["result"]["trades"]
+    report, hold = job["result"]["runs"]["btc_trend"], job["result"]["runs"]["hold_btc"]
+    trades = report["trades"]
     assert min(t["opened_at"] for t in trades if t["symbol"] == "BTC/USDT")[:10] == "2011-02-02"    # after 200 days
     assert min(t["opened_at"] for t in trades if t["symbol"] == "ETH/USDT")[:10] > "2015-08-08"
-    assert {c["coin"] for c in job["result"]["coin_breakdown"]} == {"BTC", "ETH"} and job["result"]["metrics"]["coins"] == 2
-    assert job["hold_btc_pct"] > job["result"]["metrics"]["total_return_pct"] > 0
-    assert {c["coin"] for c in run(["BTC/USDT"])["result"]["coin_breakdown"]} == {"BTC"}
+    assert {c["coin"] for c in report["coin_breakdown"]} == {"BTC", "ETH"} and report["metrics"]["coins"] == 2
+    assert hold["metrics"]["total_return_pct"] > report["metrics"]["total_return_pct"] > 0
+    assert {c["coin"] for c in run(["BTC/USDT"])["result"]["runs"]["btc_trend"]["coin_breakdown"]} == {"BTC"}
     # A coin that only the old source knows is sold when that source ends
-    sold = [t for t in run(["BTC/USDT"], strategies=("donchian",))["result"]["trades"] if t["symbol"] == "MAID/USDT"]
+    trades = run(["BTC/USDT"], strategies=("donchian",))["result"]["runs"]["donchian"]["trades"]
+    sold = [t for t in trades if t["symbol"] == "MAID/USDT"]
     assert all(t["closed_at"][:10] <= str(era.date()) for t in sold)
 
 

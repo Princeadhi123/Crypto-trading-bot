@@ -40,7 +40,7 @@ The three newer strategies come from recent research, including a Transformer an
 ## Features
 
 - **Four strategies**, all buy-only and decided on closed daily candles
-- **Backtesting Lab** that runs the live strategy code over any period back to Bitcoin's first market price (July 2010), with costs
+- **Backtesting Lab** that runs the live strategy code over any period back to Bitcoin's first market price (July 2010), with costs, and ranks it against buying and keeping Bitcoin
 - **Risk controls:** drawdown limit, emergency stops, no leverage
 - **Live dashboard:** prices, positions, profit and loss, trade history, today's target portfolio
 - **Paper mode** on real market prices, with a virtual $10,000
