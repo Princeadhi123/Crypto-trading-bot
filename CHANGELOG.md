@@ -6,6 +6,7 @@ Newest first. Older entries describe strategies and features that have since bee
 
 - Each strategy now shows the coins it trades. The BTC and ETH choice is inside BTC+ETH Trend, the only strategy that uses it.
 - Previous Runs say what was tested, such as "All 4 strategies compared", instead of "Compare" or "Solo".
+- An X removes a run from that list, in the browser you use.
 
 ## Dec 23, 2026 — Years instead of days in the list of backtests
 

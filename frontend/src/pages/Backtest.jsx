@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react'
 import {
   FlaskConical, Play, Trophy, TrendingUp,
-  Loader2, CheckCircle2, Circle, XCircle, Zap, BarChart2, ArrowRight
+  Loader2, CheckCircle2, Circle, X, XCircle, Zap, BarChart2, ArrowRight
 } from 'lucide-react'
 import {
   LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip,
@@ -132,6 +132,11 @@ function TestedPeriod({ period, strategies }) {
   )
 }
 
+// Runs you removed from the list, remembered in this browser. The server forgets a run by itself later.
+const REMOVED_KEY = 'removed_backtests'
+const loadRemoved = () => {
+  try { return JSON.parse(localStorage.getItem(REMOVED_KEY)) || [] } catch { return [] }
+}
 const isDone = (job) => job.status === 'completed' || job.status === 'failed'
 
 export default function Backtest() {
@@ -148,6 +153,7 @@ export default function Backtest() {
   const [active, setActive] = useState(null)    // the test that is running; never replaces a test you opened
   const [finished, setFinished] = useState(null) // ended while another test was open
   const [jobs, setJobs] = useState([])          // history
+  const [removed, setRemoved] = useState(loadRemoved)
   const [running, setRunning] = useState(false)
   const [error, setError] = useState(null)
   const [applied, setApplied] = useState(false)
@@ -248,6 +254,14 @@ export default function Backtest() {
     }
   }
 
+  const removeJob = (jobId) => {
+    const next = [...removed, jobId].slice(-100)
+    setRemoved(next)
+    try { localStorage.setItem(REMOVED_KEY, JSON.stringify(next)) } catch { /* then only until the page is reloaded */ }
+    if (job?.id === jobId) { wantedRef.current = null; setJob(null) }
+    if (finished?.id === jobId) setFinished(null)
+  }
+
   const showRun = (name) => {
     setSelectedRun(name)
     detailRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })  // only moves if it is off the screen
@@ -256,6 +270,7 @@ export default function Backtest() {
   const toggle = (list, setList, item) =>
     setList(list.includes(item) ? list.filter(x => x !== item) : [...list, item])
 
+  const listed = jobs.filter(j => !removed.includes(j.id))
   const result = job?.result
   const shownRun = selectedRun || result?.best
   const activeReport = result?.runs[shownRun]
@@ -597,14 +612,15 @@ export default function Backtest() {
       )}
 
       {/* ── Job history ──────────────────────────────────────── */}
-      {jobs.length > 0 && (
+      {listed.length > 0 && (
         <div className="rounded-xl p-4" style={card}>
           <div className="text-[13px] font-semibold mb-3" style={{ color: 'var(--text-primary)' }}>Previous Runs</div>
           <div className="space-y-1.5">
-            {jobs.map(j => (
-              <button key={j.id} onClick={() => loadJob(j.id)}
-                className="w-full flex flex-wrap items-center justify-between gap-x-3 p-2 rounded-lg text-left transition-all hover:opacity-80"
+            {listed.map(j => (
+              <div key={j.id} className="flex items-center rounded-lg"
                 style={{ backgroundColor: 'var(--bg-base)', border: `1px solid ${j.id === job?.id ? 'rgba(59,130,246,0.4)' : 'transparent'}` }}>
+              <button onClick={() => loadJob(j.id)}
+                className="flex-1 min-w-0 flex flex-wrap items-center justify-between gap-x-3 p-2 text-left transition-all hover:opacity-80">
                 <div className="flex items-center gap-2 text-[12px]">
                   {j.status === 'completed' ? <CheckCircle2 size={13} className="flex-shrink-0" color="#4ade80" />
                     : j.status === 'failed' ? <XCircle size={13} className="flex-shrink-0" color="#f87171" />
@@ -616,6 +632,13 @@ export default function Backtest() {
                 </div>
                 <span className="text-[10px] text-slate-600">{new Date(j.started_at).toLocaleString()}</span>
               </button>
+              {isDone(j) && (
+                <button onClick={() => removeJob(j.id)} title="Remove from the list" aria-label={`Remove ${testName(j.config)}, ${periodName(j.period, j.config.days)}`}
+                  className="p-2.5 text-slate-500 hover:text-red-400 transition-colors">
+                  <X size={13} />
+                </button>
+              )}
+              </div>
             ))}
           </div>
         </div>
