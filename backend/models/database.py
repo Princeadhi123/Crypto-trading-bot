@@ -1,6 +1,6 @@
 from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession, async_sessionmaker
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
-from sqlalchemy import String, Float, DateTime, Boolean, Integer, Text, TypeDecorator
+from sqlalchemy import event, String, Float, DateTime, Boolean, Integer, Text, TypeDecorator
 from datetime import datetime
 from typing import Optional
 import os
@@ -32,6 +32,20 @@ class EncryptedText(TypeDecorator):
 DATABASE_URL = os.getenv("DATABASE_URL", "sqlite+aiosqlite:///./trading_bot.db")
 
 engine = create_async_engine(DATABASE_URL, echo=False)
+LOCK_WAIT_MS = 30_000       # the default of 5 seconds was too short while many trades were saved
+
+
+@event.listens_for(engine.sync_engine, "connect")
+def _let_pages_read_during_saves(connection, _record):
+    """With a write-ahead log, reading never waits for a save. Two saves at once still take turns."""
+    if engine.dialect.name != "sqlite":
+        return
+    cursor = connection.cursor()
+    cursor.execute(f"PRAGMA busy_timeout={LOCK_WAIT_MS}")
+    cursor.execute("PRAGMA journal_mode=WAL")
+    cursor.close()
+
+
 AsyncSessionLocal = async_sessionmaker(engine, expire_on_commit=False)
 
 

@@ -2,6 +2,12 @@
 
 Newest first. Older entries describe strategies and features that have since been removed.
 
+## Dec 23, 2026 — No more "database is locked"
+
+- The dashboard can read the database while the bot saves trades. Before, page requests failed when a save took longer than 5 seconds.
+- Two saves at the same moment now wait up to 30 seconds for each other instead of 5, so a trade record is not lost.
+- The database now has two helper files next to it, `trading_bot.db-wal` and `trading_bot.db-shm`. Stop the bot before copying the file by hand.
+
 ## Dec 23, 2026 — What BTC+ETH Trend Mix combines
 
 - The dashboard, the results page and the READMEs now name its two rules, what it holds in each case, and why it was chosen over the
