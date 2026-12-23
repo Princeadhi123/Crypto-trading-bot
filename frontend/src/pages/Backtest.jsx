@@ -30,6 +30,13 @@ const PERIODS = [
   { label: '10 years', days: () => 3650 }, { label: '13 years', days: () => 4745 },
   { label: 'Since Bitcoin began', days: daysSinceFirstPrice },
 ]
+/** "13 years" or "Since Bitcoin began", like the buttons; days only for a number of days you typed yourself. */
+const periodName = (period, askedDays) => {
+  if (period?.start <= FIRST_PRICE) return 'Since Bitcoin began'
+  const days = period?.short ? period.days : askedDays
+  if (days % 365) return `${days.toLocaleString()} days`
+  return days === 365 ? '1 year' : `${days / 365} years`
+}
 // The leaderboard's row for buying Bitcoin on the first day and keeping it
 const HOLD = 'hold_btc'
 const runName = (name) => name === HOLD ? 'Buy & hold BTC' : name
@@ -82,7 +89,7 @@ function TestedPeriod({ period, strategies }) {
         <span className="font-semibold" style={{ color: 'var(--text-primary)' }}>
           {fmtDay(period.start)} – {fmtDay(period.end)}
         </span>
-        <span className="text-slate-400"> ({period.days.toLocaleString()} days)</span>
+        <span className="text-slate-400"> ({periodName(period, period.requested_days)})</span>
       </div>
       {period.short && (
         <div style={{ color: '#fbbf24' }}>
@@ -594,7 +601,7 @@ export default function Backtest() {
                     : <Loader2 size={13} className="animate-spin" color="#60a5fa" />}
                   <span className="capitalize font-medium" style={{ color: 'var(--text-primary)' }}>{j.config?.mode}</span>
                   <span className="text-slate-500">{(j.config?.symbols || []).join(', ')}</span>
-                  <span className="text-slate-600">{j.period?.days ?? j.config?.days}d · {j.config?.timeframe}</span>
+                  <span className="text-slate-600">{periodName(j.period, j.config.days)} · {j.config.timeframe}</span>
                 </div>
                 <span className="text-[10px] text-slate-600">{new Date(j.started_at).toLocaleString()}</span>
               </button>

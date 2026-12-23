@@ -2,6 +2,10 @@
 
 Newest first. Older entries describe strategies and features that have since been removed.
 
+## Dec 23, 2026 — Years instead of days in the list of backtests
+
+- Previous Runs and the tested period say "13 years" or "Since Bitcoin began", like the buttons. Before, they said 4746d or 6002d.
+
 ## Dec 23, 2026 — Opening an earlier backtest while one is running
 
 - Clicking a previous run during a new test showed its results for a moment and then they vanished. Now they stay open, and a
