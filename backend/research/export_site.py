@@ -12,18 +12,21 @@ from engine.portfolio_backtester import simulate
 from engine.strategies.donchian_strategy import DonchianEnsembleStrategy
 from engine.strategies.encoder_strategy import EncoderFilterStrategy
 from engine.strategies.llm_strategy import LLMOverseerStrategy
+from engine.strategies.trend_mix_strategy import TrendMixStrategy
 from research import baselines
 from research.data import load_panel
 
 DOCS = Path(__file__).resolve().parents[2] / "docs"
 RUNS = {"2024-2026": ("2024-01-08", None), "2022-2023": ("2022-01-01", "2023-12-31")}
-CHART = [("trend", "BTC+ETH Trend"), ("donchian", "Donchian"), ("llm", "LLM Overseer"),
-         ("encoder", "Encoder Filter"), ("btc", "Hold Bitcoin")]
+CHART = [("trend", "BTC+ETH Trend"), ("mix", "Trend Mix"), ("all", "All five"), ("donchian", "Donchian"),
+         ("llm", "LLM Overseer"), ("encoder", "Encoder Filter"), ("btc", "Hold Bitcoin")]
 THEMES = {
     "light": {"bg": "#ffffff", "ink": "#191919", "soft": "#666666", "grid": "#e6e6e6", "btc": "#8a8a8a",
-              "trend": "#257de0", "donchian": "#f47230", "llm": "#00b894", "encoder": "#f2a600"},
+              "trend": "#257de0", "donchian": "#f47230", "llm": "#00b894", "encoder": "#f2a600",
+              "mix": "#b0287a", "all": "#191919"},
     "dark": {"bg": "#0d1117", "ink": "#efefef", "soft": "#9c9c9c", "grid": "#2a2f37", "btc": "#8f8f8f",
-             "trend": "#338ced", "donchian": "#e76624", "llm": "#00a888", "encoder": "#d28e05"},
+             "trend": "#338ced", "donchian": "#e76624", "llm": "#00a888", "encoder": "#d28e05",
+             "mix": "#d6409f", "all": "#efefef"},
 }
 
 
@@ -51,7 +54,7 @@ def chart_svg(run: dict, theme: dict) -> str:
         account = run["series"]["1"][key]
         values = [v / account[0] * 10000 for v in account]
         points = " ".join(f"{x(i):.1f},{y(v):.1f}" for i, v in enumerate(values) if i % 4 == 0 or i == len(values) - 1)
-        parts.append(f'<polyline points="{points}" fill="none" stroke="{theme[key]}" stroke-width="2" stroke-linejoin="round"/>')
+        parts.append(f'<polyline points="{points}" fill="none" stroke="{theme[key]}" stroke-width="{3 if key == "all" else 2}" stroke-linejoin="round"/>')
         ends.append((y(values[-1]), key, name, values[-1]))
     ends.sort()
     label_y = [e[0] for e in ends]
@@ -74,17 +77,18 @@ def main() -> None:
     llm = LLMOverseerStrategy()
     books = {
         "trend": trend, "donchian": donchian, "llm": llm.weights_history(panel),
-        "encoder": EncoderFilterStrategy().weights_history(panel), "half": (trend + donchian) / 2,
+        "encoder": EncoderFilterStrategy().weights_history(panel),
         "nollm": DonchianEnsembleStrategy(top_n=llm.top_n).weights_history(panel),
-        "btc": baselines.buy_and_hold(panel, ["BTC/USDT"]),
+        "btc": baselines.buy_and_hold(panel, ["BTC/USDT"]), "mix": TrendMixStrategy().weights_history(panel),
     }
+    books["all"] = sum(books[k] for k in ("trend", "mix", "donchian", "llm", "encoder")) / 5       # the live setup
     data = {}
     for period, (start, end) in RUNS.items():
         series, dates = {}, []
         for cost in (1, 2):
             series[str(cost)] = {}
             for key, weights in books.items():
-                if key in ("llm", "nollm") and period == "2022-2023":
+                if key in ("llm", "nollm", "all") and period == "2022-2023":
                     continue                                # the LLMs may know these years, and only three voted
                 hold = key == "btc"
                 equity = simulate(weights, panel, start, end, stop_pct=0 if hold else 25, threshold=1e9 if hold else 0.2,

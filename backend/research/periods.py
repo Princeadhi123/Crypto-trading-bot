@@ -118,7 +118,8 @@ STRATEGIES = {
         "The Donchian rules, with each position made smaller or larger by a small AI model trained for this project.",
         lambda p: EncoderFilterStrategy().weights_history(p)),
 }
-LIVE_MIX = ("Four together (live setup)", "A quarter of the money in each: BTC+ETH Trend, Donchian Ensemble, LLM Overseer and Encoder Filter.")
+LIVE = ("btc_trend", "trend_mix", "donchian", "llm", "encoder")          # active on the live bot since 23 December 2026
+LIVE_MIX = ("All five together (live setup)", "A fifth of the money in each: BTC+ETH Trend, BTC+ETH Trend Mix, Donchian Ensemble, LLM Overseer and Encoder Filter.")
 RULES = {
     "btc_only": (
         "Same rule, Bitcoin only",
@@ -238,8 +239,8 @@ def measure(result):
 
 
 def test_one(key):
-    if key == "live_mix":                                   # what the live bot does: the average of its four
-        weights = sum(history(STRATEGIES[k][-1]) for k in ("btc_trend", "donchian", "llm", "encoder")) / 4
+    if key == "live_mix":                                   # what the live bot does: the average of its strategies
+        weights = sum(history(STRATEGIES[k][-1]) for k in LIVE) / len(LIVE)
     else:
         weights = history({**STRATEGIES, **RULES, **HOLDS}[key][-1])
     row = {}

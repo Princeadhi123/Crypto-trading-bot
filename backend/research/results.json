@@ -75,35 +75,35 @@
  },
  "2024-2026": {
   "BTC buy and hold": {
-   "return_pct": -4.12,
-   "cagr_pct": -1.41,
-   "vol_pct": 47.53,
-   "sharpe": 0.21,
+   "return_pct": 2.11,
+   "cagr_pct": 0.71,
+   "vol_pct": 47.65,
+   "sharpe": 0.25,
    "max_drawdown_pct": -64.97,
    "exposure": 0.99,
    "by_year_pct": {
     "2024": 97.4,
     "2025": -6.3,
-    "2026": -48.2
+    "2026": -44.8
    }
   },
   "Equal-weight top 20": {
-   "return_pct": -31.03,
-   "cagr_pct": -11.82,
-   "vol_pct": 63.69,
-   "sharpe": 0.12,
+   "return_pct": -28.12,
+   "cagr_pct": -10.57,
+   "vol_pct": 63.7,
+   "sharpe": 0.14,
    "max_drawdown_pct": -69.68,
    "exposure": 0.95,
    "by_year_pct": {
     "2024": 66.8,
     "2025": -41.6,
-    "2026": -29.2
+    "2026": -26.2
    }
   },
   "BTC+ETH Trend (existing)": {
    "return_pct": 78.55,
-   "cagr_pct": 21.69,
-   "vol_pct": 26.83,
+   "cagr_pct": 21.66,
+   "vol_pct": 26.82,
    "sharpe": 0.86,
    "max_drawdown_pct": -28.88,
    "exposure": 0.33,
@@ -114,73 +114,73 @@
    }
   },
   "1 Donchian Ensemble": {
-   "return_pct": 50.54,
-   "cagr_pct": 14.85,
-   "vol_pct": 22.28,
-   "sharpe": 0.73,
+   "return_pct": 51.05,
+   "cagr_pct": 14.97,
+   "vol_pct": 22.27,
+   "sharpe": 0.74,
    "max_drawdown_pct": -28.83,
    "exposure": 0.3,
    "by_year_pct": {
     "2024": 68.2,
     "2025": -12.0,
-    "2026": 1.7
+    "2026": 2.0
    }
   },
   "2 Encoder Filter": {
-   "return_pct": 17.15,
-   "cagr_pct": 5.5,
-   "vol_pct": 16.9,
-   "sharpe": 0.4,
+   "return_pct": 17.55,
+   "cagr_pct": 5.62,
+   "vol_pct": 16.89,
+   "sharpe": 0.41,
    "max_drawdown_pct": -29.38,
    "exposure": 0.24,
    "by_year_pct": {
     "2024": 32.4,
     "2025": -12.9,
-    "2026": 1.6
+    "2026": 1.9
    }
   },
   "3 LLM Overseer": {
-   "return_pct": 34.97,
-   "cagr_pct": 10.69,
-   "vol_pct": 21.15,
+   "return_pct": 35.54,
+   "cagr_pct": 10.83,
+   "vol_pct": 21.14,
    "sharpe": 0.59,
    "max_drawdown_pct": -22.53,
    "exposure": 0.34,
    "by_year_pct": {
     "2024": 47.8,
     "2025": -2.9,
-    "2026": -6.0
+    "2026": -5.6
    }
   },
   "(3 without the LLM)": {
-   "return_pct": 37.18,
-   "cagr_pct": 11.3,
-   "vol_pct": 24.1,
-   "sharpe": 0.56,
+   "return_pct": 37.83,
+   "cagr_pct": 11.46,
+   "vol_pct": 24.09,
+   "sharpe": 0.57,
    "max_drawdown_pct": -26.9,
    "exposure": 0.37,
    "by_year_pct": {
     "2024": 54.3,
     "2025": -5.7,
-    "2026": -5.6
+    "2026": -5.2
    }
   },
   "Average of existing + 1": {
-   "return_pct": 64.65,
-   "cagr_pct": 18.39,
-   "vol_pct": 22.94,
+   "return_pct": 64.93,
+   "cagr_pct": 18.44,
+   "vol_pct": 22.93,
    "sharpe": 0.85,
    "max_drawdown_pct": -24.61,
    "exposure": 0.31,
    "by_year_pct": {
     "2024": 48.8,
     "2025": 3.0,
-    "2026": 7.4
+    "2026": 7.6
    }
   },
   "Average of 1-3": {
-   "return_pct": 33.73,
-   "cagr_pct": 10.34,
+   "return_pct": 34.23,
+   "cagr_pct": 10.47,
    "vol_pct": 19.18,
    "sharpe": 0.61,
    "max_drawdown_pct": -25.66,
@@ -188,41 +188,41 @@
    "by_year_pct": {
     "2024": 47.8,
     "2025": -8.7,
-    "2026": -0.9
+    "2026": -0.5
    }
   }
  },
  "Jul 2024-2026": {
   "BTC buy and hold": {
-   "return_pct": -27.95,
-   "cagr_pct": -12.41,
-   "vol_pct": 46.17,
-   "sharpe": -0.06,
+   "return_pct": -23.3,
+   "cagr_pct": -10.16,
+   "vol_pct": 46.32,
+   "sharpe": 0.0,
    "max_drawdown_pct": -64.81,
    "exposure": 0.98,
    "by_year_pct": {
     "2024": 47.8,
     "2025": -6.3,
-    "2026": -48.0
+    "2026": -44.7
    }
   },
   "Equal-weight top 20": {
-   "return_pct": -33.92,
-   "cagr_pct": -15.42,
-   "vol_pct": 64.58,
-   "sharpe": 0.07,
+   "return_pct": -31.13,
+   "cagr_pct": -13.98,
+   "vol_pct": 64.59,
+   "sharpe": 0.09,
    "max_drawdown_pct": -69.82,
    "exposure": 0.95,
    "by_year_pct": {
     "2024": 60.2,
     "2025": -41.8,
-    "2026": -29.1
+    "2026": -26.1
    }
   },
   "BTC+ETH Trend (existing)": {
    "return_pct": 48.86,
-   "cagr_pct": 17.45,
-   "vol_pct": 22.91,
+   "cagr_pct": 17.43,
+   "vol_pct": 22.9,
    "sharpe": 0.82,
    "max_drawdown_pct": -20.97,
    "exposure": 0.28,
@@ -233,81 +233,81 @@
    }
   },
   "1 Donchian Ensemble": {
-   "return_pct": 30.79,
-   "cagr_pct": 11.46,
-   "vol_pct": 21.1,
-   "sharpe": 0.62,
+   "return_pct": 31.24,
+   "cagr_pct": 11.6,
+   "vol_pct": 21.09,
+   "sharpe": 0.63,
    "max_drawdown_pct": -28.83,
    "exposure": 0.28,
    "by_year_pct": {
     "2024": 46.1,
     "2025": -12.0,
-    "2026": 1.7
+    "2026": 2.0
    }
   },
   "2 Encoder Filter": {
-   "return_pct": -6.66,
-   "cagr_pct": -2.75,
-   "vol_pct": 16.48,
-   "sharpe": -0.09,
+   "return_pct": -6.35,
+   "cagr_pct": -2.61,
+   "vol_pct": 16.47,
+   "sharpe": -0.08,
    "max_drawdown_pct": -29.38,
    "exposure": 0.24,
    "by_year_pct": {
     "2024": 5.4,
     "2025": -12.9,
-    "2026": 1.6
+    "2026": 1.9
    }
   },
   "3 LLM Overseer": {
-   "return_pct": 20.53,
-   "cagr_pct": 7.84,
-   "vol_pct": 19.99,
-   "sharpe": 0.48,
+   "return_pct": 21.04,
+   "cagr_pct": 8.02,
+   "vol_pct": 19.98,
+   "sharpe": 0.49,
    "max_drawdown_pct": -22.44,
    "exposure": 0.33,
    "by_year_pct": {
     "2024": 32.0,
     "2025": -2.9,
-    "2026": -6.0
+    "2026": -5.6
    }
   },
   "(3 without the LLM)": {
-   "return_pct": 24.45,
-   "cagr_pct": 9.24,
-   "vol_pct": 22.66,
-   "sharpe": 0.5,
+   "return_pct": 25.04,
+   "cagr_pct": 9.44,
+   "vol_pct": 22.65,
+   "sharpe": 0.51,
    "max_drawdown_pct": -26.34,
    "exposure": 0.35,
    "by_year_pct": {
     "2024": 39.9,
     "2025": -5.7,
-    "2026": -5.6
+    "2026": -5.2
    }
   },
   "Average of existing + 1": {
-   "return_pct": 39.88,
-   "cagr_pct": 14.53,
-   "vol_pct": 20.23,
+   "return_pct": 40.12,
+   "cagr_pct": 14.59,
+   "vol_pct": 20.22,
    "sharpe": 0.77,
    "max_drawdown_pct": -20.38,
    "exposure": 0.28,
    "by_year_pct": {
     "2024": 26.4,
     "2025": 3.0,
-    "2026": 7.4
+    "2026": 7.6
    }
   },
   "Average of 1-3": {
-   "return_pct": 14.32,
-   "cagr_pct": 5.56,
-   "vol_pct": 18.37,
+   "return_pct": 14.74,
+   "cagr_pct": 5.71,
+   "vol_pct": 18.36,
    "sharpe": 0.39,
    "max_drawdown_pct": -25.66,
    "exposure": 0.28,
    "by_year_pct": {
     "2024": 26.4,
     "2025": -8.7,
-    "2026": -0.9
+    "2026": -0.5
    }
   }
  }

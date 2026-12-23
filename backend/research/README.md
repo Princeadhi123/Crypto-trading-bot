@@ -9,23 +9,23 @@ A later idea, [half BTC+ETH Trend and half a 50-day rule](#half-and-half), did s
 
 ## Results after costs (0.10% fee + 0.05% slippage per trade)
 
-Out of sample, 8 January 2024 to 21 December 2026:
+Out of sample, 8 January 2024 to 22 December 2026:
 
 | Strategy | Return | Per year | Sharpe | Max drawdown | 2024 | 2025 | 2026 |
 |---|---|---|---|---|---|---|---|
 | BTC+ETH Trend (existing) | +78.6% | 21.7% | 0.86 | -28.9% | +32.5% | +19.6% | +12.6% |
-| 1. Donchian Ensemble | +50.5% | 14.9% | 0.73 | -28.8% | +68.2% | -12.0% | +1.7% |
-| 2. Encoder Filter | +17.1% | 5.5% | 0.40 | -29.4% | +32.4% | -12.9% | +1.6% |
-| 3. LLM Overseer | +35.0% | 10.7% | 0.59 | -22.5% | +47.8% | -2.9% | -6.0% |
-| (3 without the LLM) | +37.2% | 11.3% | 0.56 | -26.9% | +54.3% | -5.7% | -5.6% |
-| Half existing, half Donchian | +64.7% | 18.4% | 0.85 | -24.6% | +48.8% | +3.0% | +7.4% |
-| Hold Bitcoin | -4.1% | -1.4% | 0.21 | -65.0% | +97.4% | -6.3% | -48.2% |
-| Hold the top 20 equally | -31.0% | -11.8% | 0.12 | -69.7% | +66.8% | -41.6% | -29.2% |
+| 1. Donchian Ensemble | +51.0% | 15.0% | 0.74 | -28.8% | +68.2% | -12.0% | +2.0% |
+| 2. Encoder Filter | +17.5% | 5.6% | 0.41 | -29.4% | +32.4% | -12.9% | +1.9% |
+| 3. LLM Overseer | +35.5% | 10.8% | 0.59 | -22.5% | +47.8% | -2.9% | -5.6% |
+| (3 without the LLM) | +37.8% | 11.5% | 0.57 | -26.9% | +54.3% | -5.7% | -5.2% |
+| Half existing, half Donchian | +64.9% | 18.4% | 0.85 | -24.6% | +48.8% | +3.0% | +7.6% |
+| Hold Bitcoin | +2.1% | 0.7% | 0.25 | -65.0% | +97.4% | -6.3% | -44.8% |
+| Hold the top 20 equally | -28.1% | -10.6% | 0.14 | -69.7% | +66.8% | -41.6% | -26.2% |
 
-With doubled costs: existing +69.6%, Donchian +41.0%, LLM +25.4%, Encoder +2.7%.
+With doubled costs: existing +69.6%, Donchian +41.5%, LLM +25.9%, Encoder +3.1%.
 
 Three years is a short test. The 90% confidence interval for Donchian minus existing Sharpe is
--0.84 to +0.52, so the gap between those two could be luck.
+-0.83 to +0.53, so the gap between those two could be luck.
 
 ### Every period of the Backtesting Lab
 
@@ -40,11 +40,11 @@ each trade to 10% of the coin's volume that day.
 | LLM Overseer | -6%, -15% | +53%, -30% | x29, -36% | x44.5, -36% | x103, -36% |
 | LLM Overseer without the LLM | -5%, -17% | +60%, -30% | x36.9, -39% | x60.1, -39% | x139, -39% |
 | Encoder Filter | +1%, -14% | +44%, -29% | x25.9, -29% | x42.2, -29% | x97.8, -30% |
-| Four together (live setup) | +3%, -12% | +81%, -21% | x65.4, -29% | x105, -29% | x565, -30% |
+| All five together (live setup) | +5%, -11% | +98%, -23% | x111, -29% | x206, -29% | x1,870, -35% |
 | Hold Bitcoin | -46%, -56% | -6%, -69% | x53.8, -84% | x70.7, -84% | **x598,000**, -93% |
 | Hold the top 20 equally | -35%, -49% | -80%, -82% | x42.6, -91% | x49.5, -91% | x300, -91% |
 
-BTC+ETH Trend beat Donchian and both AI strategies in every period. The live setup, these four together, earned less than BTC+ETH Trend
+BTC+ETH Trend beat Donchian and both AI strategies in every period. The live setup, all five together, earned less than BTC+ETH Trend
 alone every time, with smaller drops over 5 years and longer.
 
 ### When does holding Bitcoin win?

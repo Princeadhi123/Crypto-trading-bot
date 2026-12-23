@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Crypto strategy results</title>
-<meta name="description" content="Every strategy tried for CryptoBot Pro, tested from 2010 to 2026 after trading costs, and compared with holding Bitcoin.">
+<meta name="description" content="The five strategies of CryptoBot Pro, tested from 2010 to 2026 after trading costs, compared with holding Bitcoin and with everything else that was tried.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@600&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#0a0d18);--ink:light-dark(#191919,#efefef);--soft:light-dark(#5c5c5c,#a6a6a6);
 --zone:light-dark(#eef2ff,#131a30);--line:light-dark(#dfe3ee,#29314a);--strip:light-dark(#1240e0,#16309a);--accent:light-dark(#1240e0,#8fa8ff);
 --trend:light-dark(#257de0,#338ced);--donchian:light-dark(#f47230,#e76624);--llm:light-dark(#00b894,#00a888);--encoder:light-dark(#f2a600,#d28e05);
---half:light-dark(#ee7fac,#e24d8b);--nollm:light-dark(#008a17,#0aac23);--btc:light-dark(#858585,#929292)}
+--mix:light-dark(#b0287a,#d6409f);--all:var(--ink);--nollm:light-dark(#008a17,#0aac23);--btc:light-dark(#858585,#929292)}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
 .band{padding:clamp(24px,3.5vw,48px) max(5vw,16px)}.in{max-width:1240px;margin:auto}
@@ -46,9 +46,9 @@ ul{margin:0;padding-left:20px;max-width:80ch}li{margin-bottom:8px}
 </head>
 <body>
 <header class="strip band"><div class="in">
-<h1>The simple trend rule beat all three new ideas</h1>
-<p>Three strategies from recent research, including a Transformer and an LLM, tested against the bot's existing Bitcoin and Ethereum rule. Every result is a backtest after trading costs.</p>
-<p><a href="#periods">1 to 16 years</a> · <a href="#hold">Against holding Bitcoin</a> · <a href="#rules">15 other trend rules</a> · <a href="#ai">AI ideas</a> · <a href="#dropped">Tried and dropped</a></p>
+<h1>Two simple trend rules beat the AI</h1>
+<p>The crypto trading bot has five strategies, two of them with AI. Here they are next to each other, next to holding Bitcoin, and next to everything else that was tried. Every result is a backtest after trading costs.</p>
+<p><a href="#live">What runs now</a> · <a href="#periods">1 to 16 years</a> · <a href="#hold">Against holding Bitcoin</a> · <a href="#rules">15 other trend rules</a> · <a href="#mix">Trend Mix</a> · <a href="#ai">AI ideas</a> · <a href="#dropped">Tried and dropped</a></p>
 </div></header>
 
 <main>
@@ -64,21 +64,27 @@ ul{margin:0;padding-left:20px;max-width:80ch}li{margin-bottom:8px}
 <p class="note" id="note"></p>
 </div></section>
 
-<section class="band zone"><div class="in"><h2>What each strategy does</h2><div class="grid">
-<div><h3>BTC+ETH Trend (default)</h3><p>Holds Bitcoin and Ethereum only while each is above its 50, 100 and 200-day averages. Otherwise it waits in USDT.</p></div>
-<div><h3>BTC+ETH Trend Mix (new, optional)</h3><p>Two rules combined, with half of the money each: BTC+ETH Trend, and the faster 50-day rule, which holds a coin while it is above its 50-day average. See <a href="#mix">why and how it was tested</a>.</p></div>
-<div><h3>Donchian Ensemble</h3><p>Nine breakout rules, from 5 to 360 days, vote on each of the 20 most traded coins. Calmer coins get larger positions. Based on <a href="https://concretumgroup.com/catching-crypto-trends-a-tactical-approach-for-bitcoin-and-altcoins/">Catching Crypto Trends</a>.</p></div>
-<div><h3>LLM Overseer</h3><p>The breakout rules on 10 coins, with five open-weight LLMs voting on the size of each position weekly. They never see coin names or dates. The same rules earned slightly more without them.</p></div>
-<div><h3>Encoder Filter</h3><p>A small Transformer that resizes breakout positions, retrained for each year on earlier data only. The same rules earned more without it.</p></div>
+<section class="band zone" id="live"><div class="in"><h2>What the live bot runs now</h2><div class="grid">
+<div><h3>All five strategies at once</h3><p>Each one gets a fifth of the money. The bot trades with virtual money only, and the current account started with $10,000 on 23 December 2026.</p></div>
+<div><h3>One round of trades a day</h3><p>Shortly after midnight UTC, the bot works out how much of each coin it should hold and buys or sells the difference. When few coins are rising, most of the money stays in cash.</p></div>
+<div><h3>Not the most profitable choice so far</h3><p>In tests, all five together made +98% over 5 years, and BTC+ETH Trend alone +183%. In return, the largest drop was smaller: 23% against 29%.</p></div>
 </div></div></section>
 
-<section class="band" id="periods"><div class="in"><h2>BTC+ETH Trend beat Donchian and both AI strategies in every period</h2>
+<section class="band"><div class="in"><h2>What each strategy does</h2><div class="grid">
+<div><h3>BTC+ETH Trend (default)</h3><p>Holds Bitcoin and Ethereum only while each is above its 50, 100 and 200-day averages. Otherwise it waits in USDT.</p></div>
+<div><h3>BTC+ETH Trend Mix (newest)</h3><p>Two rules combined, with half of the money each: BTC+ETH Trend, and the faster 50-day rule, which holds a coin while it is above its 50-day average. See <a href="#mix">why and how it was tested</a>.</p></div>
+<div><h3>Donchian Ensemble</h3><p>Nine breakout rules, from 5 to 360 days, vote on each of the 20 most traded coins. Calmer coins get larger positions. Based on <a href="https://concretumgroup.com/catching-crypto-trends-a-tactical-approach-for-bitcoin-and-altcoins/">Catching Crypto Trends</a>.</p></div>
+<div><h3>LLM Overseer (AI)</h3><p>The breakout rules on 10 coins. Once a week, five open-weight LLMs vote on the size of each position: Kimi K3.1 Pro, GLM-5.3, Gemma 4 31B, Mistral Large 3 and Qwen3-Next 80B. They never see coin names or dates. The same rules earned slightly more without them.</p></div>
+<div><h3>Encoder Filter (AI)</h3><p>A small Transformer that resizes breakout positions, retrained for each year on earlier data only. The same rules earned more without it.</p></div>
+</div></div></section>
+
+<section class="band zone" id="periods"><div class="in"><h2>BTC+ETH Trend beat Donchian and both AI strategies in every period</h2>
 <p>$10,000 at the start of each period, up to 22 December 2026. ×507 means it became $5.07 million.</p>
 <div class="scroll"><table class="long" id="t-main"></table></div>
-<p class="note"><b class="up">▲</b> earned more than BTC+ETH Trend. “Drop” is the largest fall from a high point. Four strategies together earned less than BTC+ETH Trend alone, with smaller drops over 5 years and longer. BTC+ETH Trend Mix is new and switched off by default.</p>
+<p class="note"><b class="up">▲</b> earned more than BTC+ETH Trend. “Drop” is the largest fall from a high point. All five strategies together, as the live bot runs them, earned less than BTC+ETH Trend alone, with smaller drops over 5 years and longer.</p>
 </div></section>
 
-<section class="band zone" id="hold"><div class="in"><h2>Holding Bitcoin only wins if you started very early</h2>
+<section class="band" id="hold"><div class="in"><h2>Holding Bitcoin only wins if you started very early</h2>
 <p>What your money became by 22 December 2026, depending on the month you started. Each step up is ten times more. In the shaded years, holding Bitcoin was mostly ahead. For 164 of the 186 start months, BTC+ETH Trend is ahead.</p>
 <p class="key"><span><i style="background:var(--trend)"></i>BTC+ETH Trend</span><span><i style="background:var(--btc)"></i>Hold Bitcoin</span></p>
 <div class="plot"><svg id="starts" tabindex="0" role="img" aria-label="Line chart of the growth of BTC+ETH Trend and holding Bitcoin by start month. Use the left and right arrow keys to read values."></svg><div id="tip2" class="tip" hidden></div></div>
@@ -88,13 +94,13 @@ ul{margin:0;padding-left:20px;max-width:80ch}li{margin-bottom:8px}
 <p class="note">Holding won 6 of these 13 years, including 2023 and 2024. BTC+ETH Trend gets ahead by staying out of the crashes of 2014, 2018, 2022 and 2026. Today’s result also flatters it, because Bitcoin has just fallen by more than half.</p></div></div>
 </div></section>
 
-<section class="band" id="rules"><div class="in"><h2>No other single trend rule won in every period</h2>
+<section class="band zone" id="rules"><div class="in"><h2>No other single trend rule won in every period</h2>
 <p>Fifteen well-known rules. Once a day, each one decides whether to hold a coin or wait in cash. An average is the coin’s usual price over that many days, so a price above it means the coin has been rising. The label next to each name shows which coins it trades. Each coin is judged on its own, and Bitcoin + Ethereum means half of the money for each.</p>
 <div class="scroll"><table class="long" id="t-rules"></table></div>
 <p class="note">Six rules earned more over 13 years, but all six did worse in the last five, and five of them had larger drops. Picking the winner of fifteen after seeing the answers is also partly luck. The same goes for BTC+ETH Trend, which was itself chosen after comparing several rules. Using only Bitcoin did better in the last five years and worse over 10 and 13.</p>
 </div></section>
 
-<section class="band zone" id="mix"><div class="in"><h2>The newest idea: half and half</h2>
+<section class="band" id="mix"><div class="in"><h2>The newest idea: half and half</h2>
 <p>BTC+ETH Trend Mix combines two rules. Each one gets half of the money and decides on its own, for Bitcoin and Ethereum separately.</p>
 <div class="pair"><div><h3>Half of the money: BTC+ETH Trend</h3><p>Holds a coin only while its price is above its 50, 100 and 200-day averages. Careful: it stays out of most crashes, but comes back late.</p></div>
 <div><h3>The other half: the 50-day rule</h3><p>Holds a coin while its price is above its 50-day average. Fast: it comes back early, but is fooled more often by short rises.</p></div></div>
@@ -121,12 +127,12 @@ ul{margin:0;padding-left:20px;max-width:80ch}li{margin-bottom:8px}
 </ul></div></div>
 </div></section>
 
-<section class="band" id="ai"><div class="in"><h2>The AI has not added profit</h2>
+<section class="band zone" id="ai"><div class="in"><h2>The AI has not added profit</h2>
 <p>Each AI idea next to the same or the closest rules without AI, from 2024 to December 2026.</p>
 <div class="scroll"><table><thead><tr><th>Idea</th><th>With AI</th><th>Without AI</th></tr></thead><tbody>
-<tr><td>Five newer LLMs vote (used now)</td><td>+35%</td><td>+37%</td></tr>
+<tr><td>Five newer LLMs vote (used now)</td><td>+36%</td><td>+38%</td></tr>
 <tr><td>Llama 3.3 70B alone (replaced)</td><td>+15%</td><td>+25%</td></tr>
-<tr><td>Encoder that also resizes up (used now)</td><td>+17%</td><td>+51%</td></tr>
+<tr><td>Encoder that also resizes up (used now)</td><td>+18%</td><td>+51%</td></tr>
 <tr><td>Encoder that could only cut (replaced)</td><td>−2%</td><td>+38%</td></tr>
 <tr><td>Encoder that chose positions itself (removed)</td><td>−36%</td><td>+51%</td></tr>
 <tr><td>Kronos, a ready-made price forecaster (never added)</td><td>−29%</td><td>+31%</td></tr>
@@ -134,7 +140,7 @@ ul{margin:0;padding-left:20px;max-width:80ch}li{margin-bottom:8px}
 <p class="note">Start dates differ a little, so compare only the two numbers in one row. Kronos starts in July 2024.</p>
 </div></section>
 
-<section class="band zone" id="dropped"><div class="in"><h2>Tried and dropped</h2><div class="grid">
+<section class="band" id="dropped"><div class="in"><h2>Tried and dropped</h2><div class="grid">
 <div><h3>Trading every minute</h3><p>RSI, MACD, Bollinger Bands, fast moving averages and pairs trading. 888 paper trades lost $2,803, and fees ate about a third of every stop. Of 600 other ways to exit those trades, 97.5% also lost money.</p></div>
 <div><h3>15-minute and 1-hour candles</h3><p>Several strategies on six coins. Every one lost money in 2025–2026.</p></div>
 <div><h3>Trend following on 4-hour candles</h3><p>+35% in 2022–2026, against +187% for BTC+ETH Trend. Running both together lowered the 5-year result from about +192% to about +115%.</p></div>
@@ -143,10 +149,10 @@ ul{margin:0;padding-left:20px;max-width:80ch}li{margin-bottom:8px}
 <div><h3>Filters and labels</h3><p>A machine-learning filter, the Fear &amp; Greed index and funding rates went with the one-minute strategies they served. Market regime labels never changed a single trade.</p></div>
 </div></div></section>
 
-<section class="band"><div class="in"><h2>Read this before trusting the numbers</h2><ul>
+<section class="band zone"><div class="in"><h2>Read this before trusting the numbers</h2><ul>
 <li>These are backtests, not real trades. Past results do not predict future profit.</li>
 <li>Three years is a short test, and one year is even shorter: BTC+ETH Trend made only 2 trades in the last one. The gap to Donchian since 2024 could be luck.</li>
-<li>The trend rule was chosen after comparing several rules on this same market history, so its own result may be flattering.</li>
+<li>BTC+ETH Trend and the Trend Mix were chosen after comparing several rules on this same market history, so their results may be flattering.</li>
 <li>Most of Donchian's gain came in 2024. Pick single years above to see how uneven the results are.</li>
 <li>The LLMs came out in 2025 and 2026 and may have learned about these markets, so their result may be flattering too.</li>
 <li>Normal costs are a 0.10% fee plus 0.05% slippage on every trade.</li>
@@ -161,7 +167,7 @@ ul{margin:0;padding-left:20px;max-width:80ch}li{margin-bottom:8px}
 <script>
 {
 const $=id=>document.getElementById(id), NS='http://www.w3.org/2000/svg';
-const S=[['trend','BTC+ETH Trend',1],['donchian','Donchian Ensemble',1],['llm','LLM Overseer',1],['encoder','Encoder Filter',1],['half','Half trend, half Donchian',0],['nollm','LLM Overseer without the LLM',0],['btc','Hold Bitcoin',1]];
+const S=[['trend','BTC+ETH Trend',1],['mix','BTC+ETH Trend Mix',1],['all','All five together (live)',1],['donchian','Donchian Ensemble',1],['llm','LLM Overseer',1],['encoder','Encoder Filter',1],['nollm','LLM Overseer without the LLM',0],['btc','Hold Bitcoin',1]];
 const on=new Set(S.filter(s=>s[2]).map(s=>s[0]));
 const st={period:'all',view:'value',cost:'1',amount:10000};
 const opts={period:[['all','2024–2026'],['2024','2024'],['2025','2025'],['2026','2026'],['old','2022–2023']],view:[['value','Account value'],['drop','Drop from peak']],cost:[['1','Normal'],['2','Double']]};
@@ -196,10 +202,10 @@ function draw(){
   const months=Math.ceil(n/30.4),each=[1,2,3,6,12].find(m=>months/m*62<W-L-R)||12;let last=-99;
   now.dates.forEach((d,i)=>{if(d.endsWith('-01')&&(+d.slice(5,7)-1)%each===0&&x(i)-last>50&&x(i)<W-R-22){last=x(i);svg.append(el('text',{x:x(i),y:H-8,'text-anchor':i?'middle':'start'},new Date(d).toLocaleDateString('en-GB',{month:'short',year:'2-digit',timeZone:'UTC'})))}});
   if(st.view==='value'&&st.amount>=lo&&st.amount<=hi)svg.append(el('line',{x1:L,x2:W-R,y1:y(st.amount),y2:y(st.amount),stroke:'var(--soft)','stroke-width':1.5,'stroke-dasharray':'6 4'}));
-  for(const k of [...keys].reverse())svg.append(el('polyline',{points:now.s[k].v.map((_,i)=>x(i).toFixed(1)+','+y(val(k,i)).toFixed(1)).join(' '),fill:'none',stroke:`var(--${k})`,'stroke-width':2,'stroke-linejoin':'round'}));
+  for(const k of [...keys].reverse())svg.append(el('polyline',{points:now.s[k].v.map((_,i)=>x(i).toFixed(1)+','+y(val(k,i)).toFixed(1)).join(' '),fill:'none',stroke:`var(--${k})`,'stroke-width':k==='all'?3:2,'stroke-linejoin':'round'}));
   if(named){const e=keys.map(k=>({k,y:y(val(k,n-1))})).sort((a,b)=>a.y-b.y);e.forEach(o=>o.t=o.y);
     for(let r=0;r<80;r++){for(let i=0;i<e.length-1;i++){const o=19-(e[i+1].t-e[i].t);if(o>0){e[i].t-=o/2;e[i+1].t+=o/2}}const over=e.at(-1).t-(H-B);if(over>0)e.at(-1).t-=over;if(e[0].t<T+4)e[0].t=T+4}
-    const short={half:'Half and half',nollm:'Without the LLM'};
+    const short={mix:'Trend Mix',all:'All five together',nollm:'Without the LLM'};
     for(const o of e)svg.append(el('path',{d:`M${W-R+3},${o.y} L${W-R+14},${o.t} H${W-R+24}`,fill:'none',stroke:`var(--${o.k})`,'stroke-width':2}),el('text',{x:W-R+30,y:o.t+4,class:'name'},short[o.k]||S.find(s=>s[0]===o.k)[1]))}
   const cross=el('g',{});svg.append(cross);geo={x,y,L,R,W,n,keys,cross,i:n-1}}
 
@@ -215,9 +221,9 @@ function rows(){
   $('rows').replaceChildren(...S.map(([k,name])=>{const m=now.s[k],tr=document.createElement('tr'),td=document.createElement('td'),lab=document.createElement('label'),cb=document.createElement('input'),sw=document.createElement('i');
     cb.type='checkbox';cb.id='s-'+k;cb.checked=on.has(k)&&!!m;cb.disabled=!m;cb.onchange=()=>{cb.checked?on.add(k):on.delete(k);tr.className=cb.checked?'':'off';hide();draw()};
     sw.style.background=`var(--${k})`;lab.append(cb,sw,name);td.append(lab);tr.append(td);tr.className=!m?'na':on.has(k)?'':'off';
-    const cells=m?[[pct(m.ret)],[usd(m.v.at(-1)*st.amount),'wide'],[pct(m.worst)],[m.sharpe.toFixed(2).replace('-','−')]]:[['not tested'],['','wide'],[''],['']];
+    const cells=m?[[pct(m.ret)],[usd(m.v.at(-1)*st.amount),'wide'],[pct(m.worst)],[m.sharpe.toFixed(2).replace('-','−')]]:[['not shown'],['','wide'],[''],['']];
     for(const [t,c] of cells){const e=document.createElement('td');e.textContent=t;if(c)e.className=c;tr.append(e)}return tr}))
-  $('note').textContent=`${day(now.dates[0])} to ${day(now.dates.at(-1))}. Sharpe is return compared with its ups and downs; higher is better.`+(st.period==='old'?' The LLMs are not shown before 2024, because they may already know that period.':'')}
+  $('note').textContent=`${day(now.dates[0])} to ${day(now.dates.at(-1))}. Sharpe is return compared with its ups and downs; higher is better.`+(st.period==='old'?' LLM Overseer and all five together are not shown before 2024, because the LLMs may already know that period.':'')}
 function update(){now=slice();hide();rows();draw()}
 
 for(const g in opts)$(g).append(...opts[g].map(([v,t])=>{const l=document.createElement('label'),i=document.createElement('input'),s=document.createElement('span');i.type='radio';i.name=g;i.id=g+'-'+v;i.value=v;i.checked=st[g]===v;i.onchange=()=>{st[g]=v;update()};s.textContent=t;l.append(i,s);return l}));
@@ -257,7 +263,7 @@ function draw(){
   const cross=el('g',{});svg.append(cross);g={x,y,L,right,w,h,cross,i:n-1}}
 function show(i){
   if(!g)return;i=Math.max(0,Math.min(n-1,i));g.i=i;const px=g.x(i),m=M[i];
-  g.cross.replaceChildren(el('line',{x1:px,x2:px,y1:10,y2:g.h-28,stroke:'var(--soft)'}),...[[1,'trend'],[2,'btc']].map(([c,k])=>el('circle',{cx:px,cy:g.y(m[c]),r:4.5,fill:`var(--${k})`,stroke:'var(--zone)','stroke-width':2})));
+  g.cross.replaceChildren(el('line',{x1:px,x2:px,y1:10,y2:g.h-28,stroke:'var(--soft)'}),...[[1,'trend'],[2,'btc']].map(([c,k])=>el('circle',{cx:px,cy:g.y(m[c]),r:4.5,fill:`var(--${k})`,stroke:'var(--bg)','stroke-width':2})));
   const lines=[['BTC+ETH Trend',m[1],'trend'],['Hold Bitcoin',m[2],'btc']].sort((a,b)=>b[1]-a[1]).map(([name,v,k])=>{const d=tag('div'),c=tag('i');c.style.background=`var(--${k})`;d.append(c,name,tag('b',times(v)));return d});
   tip.replaceChildren(tag('strong','Started in '+new Date(m[0]).toLocaleDateString('en-GB',{month:'long',year:'numeric',timeZone:'UTC'})),...lines);
   tip.hidden=false;const t=tip.offsetWidth;tip.style.left=Math.max(0,px+t+16>g.w?px-t-14:px+14)+'px'}

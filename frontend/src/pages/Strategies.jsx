@@ -29,14 +29,14 @@ const strategyDescriptions = {
   llm_overseer: {
     icon: Brain,
     color: 'purple',
-    description: 'LLM Overseer — The same breakout rules on the 10 most traded coins, resized once a week by the average vote of five open-weight LLMs (via Snowflake): Kimi K3.1 Pro, GLM-5.3, Gemma 4, Mistral Large 3 and Qwen3-Next. Backtest 2024–2026 after costs: +35%, max drawdown −23%. Without the LLMs the same rules made +37%. Over 10 years it is +2,794% with them and +3,588% without, so their advice has not paid off so far. Paper trading only.',
+    description: 'LLM Overseer — The same breakout rules on the 10 most traded coins, resized once a week by the average vote of five open-weight LLMs (via Snowflake): Kimi K3.1 Pro, GLM-5.3, Gemma 4, Mistral Large 3 and Qwen3-Next. Backtest 2024–2026 after costs: +36%, max drawdown −23%. Without the LLMs the same rules made +38%. Over 10 years it is +2,794% with them and +3,588% without, so their advice has not paid off so far. Paper trading only.',
     timeframe: '1d, reviewed weekly',
     type: 'Decoder LLM / Experimental',
   },
   encoder: {
     icon: Filter,
     color: 'yellow',
-    description: 'Encoder Filter — The breakout rules pick the coins, then a small AI model (the encoder) decides how much to buy: from nothing up to 1.5 times the normal amount. We trained this model ourselves on past prices and trading volumes. To decide, it looks at the last 60 days of each coin. For every year it is trained again, using only the years before. Backtest 2024–2026 after costs: +17%, max drawdown −29%, against +51% for the same rules without it. Over 10 years it is +2,492% against +3,307%. Kept for research; paper trading only.',
+    description: 'Encoder Filter — The breakout rules pick the coins, then a small AI model (the encoder) decides how much to buy: from nothing up to 1.5 times the normal amount. We trained this model ourselves on past prices and trading volumes. To decide, it looks at the last 60 days of each coin. For every year it is trained again, using only the years before. Backtest 2024–2026 after costs: +18%, max drawdown −29%, against +51% for the same rules without it. Over 10 years it is +2,492% against +3,307%. Kept for research; paper trading only.',
     timeframe: '1d',
     type: 'Transformer encoder / Experimental',
   },

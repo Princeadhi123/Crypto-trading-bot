@@ -2,6 +2,14 @@
 
 Newest first. Older entries describe strategies and features that have since been removed.
 
+## Dec 23, 2026 — README and results page rewritten
+
+- Both now describe the live setup: all five strategies together, which was measured for the first time. Over 5 years it made +98% with a
+  largest drop of 23%, against +183% and 29% for BTC+ETH Trend alone. The old figure was for four strategies.
+- The interactive chart shows BTC+ETH Trend Mix and all five together. The comparison since 2024 now runs to 22 December 2026.
+- The README has new screenshots, steps for the first start and for starting over with an empty account, and the right Node.js version (20).
+- Correction: the starting balance and the drawdown limit are set on the Settings page. The `.env` file has no effect on them.
+
 ## Dec 23, 2026 — No more "database is locked"
 
 - The dashboard can read the database while the bot saves trades. Before, page requests failed when a save took longer than 5 seconds.

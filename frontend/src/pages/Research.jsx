@@ -24,9 +24,9 @@ const lastEarlyWin = byStart.findIndex(m => m.trend > m.hold && m.time > Date.pa
 const trendAhead = byStart.filter(m => m.trend > m.hold).length
 
 const LLM_ROWS = [
-  ['Five newer LLMs vote (used now)', '+35%', '+37%'],
+  ['Five newer LLMs vote (used now)', '+36%', '+38%'],
   ['Llama 3.3 70B alone (replaced)', '+15%', '+25%'],
-  ['Encoder that also resizes up (used now)', '+17%', '+51%'],
+  ['Encoder that also resizes up (used now)', '+18%', '+51%'],
   ['Encoder that could only cut (replaced)', '−2%', '+38%'],
   ['Encoder that chose positions itself (removed)', '−36%', '+51%'],
   ['Kronos, a ready-made price forecaster (never added)', '−29%', '+31%'],
@@ -239,8 +239,8 @@ export default function Research() {
         intro="Each test starts with $10,000 and pays a 0.10% fee and 0.05% for worse prices on every trade. These are the same periods as in the Backtesting Lab.">
         <PeriodTable keys={[...groups.strategies, ...groups.holds]} />
         <Note>
-          Running four strategies together earned less than BTC+ETH Trend alone in every period, but its largest drops over 5 years
-          and longer were smaller. BTC+ETH Trend Mix is new and only trades if you turn it on in Settings.
+          Running all five strategies together, as the live bot does now, earned less than BTC+ETH Trend alone in every period, but
+          its largest drops over 5 years and longer were smaller.
         </Note>
       </Section>
 
