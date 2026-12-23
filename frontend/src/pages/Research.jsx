@@ -83,7 +83,10 @@ function PeriodTable({ keys }) {
             {keys.map(key => (
               <tr key={key}>
                 <td className="col-span-6 md:min-w-[240px] font-semibold" style={{ color: key === 'btc_trend' ? '#60a5fa' : 'var(--text-primary)' }}>
-                  {results[key].name}
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    {results[key].name}
+                    <span className="badge badge-closed !font-medium">{results[key].coins}</span>
+                  </div>
                   <div className="text-[12px] font-normal leading-relaxed mt-0.5 max-w-lg text-slate-400">{results[key].how}</div>
                 </td>
                 {PERIODS.map(([id, label]) => {
@@ -240,7 +243,7 @@ export default function Research() {
       </Section>
 
       <Section title="Other trend rules"
-        intro="Fifteen other well-known rules. Once a day, each one decides whether to hold a coin or wait in cash. An average is the coin's usual price over that many days, so a price above it means the coin has been rising. Unless a rule says otherwise, half of the money is for Bitcoin and half for Ethereum.">
+        intro="Fifteen other well-known rules. Once a day, each one decides whether to hold a coin or wait in cash. An average is the coin's usual price over that many days, so a price above it means the coin has been rising. The label next to each name shows which coins it trades. Each coin is judged on its own, and Bitcoin + Ethereum means half of the money for each.">
         <PeriodTable keys={['btc_trend', ...groups.rules]} />
         <Note>
           Why not switch to one with more green arrows? The six that won over 13 years all did worse in the last five, and five of

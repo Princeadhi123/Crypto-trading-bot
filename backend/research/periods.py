@@ -188,6 +188,16 @@ HOLDS = {
 }
 
 
+# Which coins each one trades, also shown on the pages
+BOTH = "Bitcoin + Ethereum"
+COINS = {
+    **dict.fromkeys(RULES, BOTH), "btc_trend": BOTH, "donchian": "20 most traded coins", "llm": "10 most traded coins",
+    "llm_rules": "10 most traded coins", "encoder": "20 most traded coins", "live_mix": "Bitcoin + Ethereum + 20 most traded coins",
+    "btc_only": "Bitcoin", "top10": "10 most traded coins", "voltarget": "10 most traded coins",
+    "rotation": "3 of the 20 most traded coins", "hold_btc": "Bitcoin", "hold_top20": "20 most traded coins",
+}
+
+
 @lru_cache(maxsize=None)
 def panels():
     frames = {f"{p.stem}/USDT": pd.read_parquet(p) for p in sorted(CACHE_DIR.glob("*.parquet"))}
@@ -246,10 +256,10 @@ def test_month(month):
 
 
 def save(report):
-    """Adds the names and explanations, and writes the record and the data of both pages."""
+    """Adds the names, explanations and coins, and writes the record and the data of both pages."""
     texts = {**STRATEGIES, "live_mix": LIVE_MIX, **RULES, **HOLDS}
-    report["results"] = {key: {"name": texts[key][0], "how": texts[key][1],
-                               **{k: v for k, v in row.items() if k not in ("name", "how")}}
+    report["results"] = {key: {"name": texts[key][0], "how": texts[key][1], "coins": COINS[key],
+                               **{k: v for k, v in row.items() if k not in ("name", "how", "coins")}}
                          for key, row in report["results"].items()}
     text = json.dumps(report, separators=(",", ":"))
     OUTPUT.write_text(text.replace('},"', '},\n"') + "\n", encoding="utf-8")

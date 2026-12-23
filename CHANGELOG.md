@@ -6,6 +6,7 @@ Newest first. Older entries describe strategies and features that have since bee
 
 - Research Notes and the results page explain in one sentence how every strategy and trend rule works, under its name.
 - Names such as "Golden cross" and "MACD crossover" are explained or replaced by plain ones.
+- A label next to each name shows which coins it trades.
 
 ## Dec 23, 2026 — Research Notes
 

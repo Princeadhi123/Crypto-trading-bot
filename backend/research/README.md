@@ -59,23 +59,23 @@ That depends on where the test stops, and Bitcoin has just fallen by more than h
 Fifteen well-known rules with their usual settings, not tuned. Once a day, each decides whether to hold a coin or wait in cash. Unless
 a rule says otherwise, it holds BTC and ETH, 47.5% each.
 
-| Rule | How it works |
-|---|---|
-| Same rule, Bitcoin only | The BTC+ETH Trend rule with all the money in Bitcoin. |
-| Same rule, 10 coins | The BTC+ETH Trend rule on the 10 most traded coins, with a tenth of the money for each. |
-| Price above its 50-day average | Holds a coin while its price is above its average of the last 50 days. Reacts fast, but buys and sells often. |
-| Price above its 100-day average | The same with the last 100 days. |
-| Price above its 200-day average | The same with the last 200 days. Reacts slowly: it buys late and sells late. |
-| Golden cross | Compares two averages instead of today's price. Holds a coin while its 50-day average is above its 200-day average. |
-| Averages that favour recent days (EMA) | Holds a coin while its 20-day average is above its 50-day average and its price is above its 200-day average. Recent days count more in each average. |
-| Is the rise speeding up? (MACD) | Holds a coin while its 12-day average is pulling away upwards from its 26-day average, and sells when the move loses speed. |
-| New 20-day high | Buys when the price is the highest in 20 days. Sells when it is the lowest in 10 days. |
-| New 55-day high | Buys when the price is the highest in 55 days. Sells when it is the lowest in 20 days. |
-| Nine new-high rules together | The Donchian rules, only on Bitcoin and Ethereum. The more of the nine agree, the more it buys. |
-| Higher than 90 days ago | Holds a coin while it costs more than it did 90 days ago. |
-| Higher than a year ago | Holds a coin while it costs more than it did a year ago. |
-| Calmer coins get more money | Holds those of the 10 most traded coins that are above their 50-day average. Coins with wild price swings get less money. |
-| The 3 strongest coins | Every Sunday, moves into the 3 coins that rose the most in the last 90 days, out of the 20 most traded. |
+| Rule | Coins | How it works |
+|---|---|---|
+| Same rule, Bitcoin only | Bitcoin | The BTC+ETH Trend rule with all the money in Bitcoin. |
+| Same rule, 10 coins | 10 most traded coins | The BTC+ETH Trend rule on the 10 most traded coins, with a tenth of the money for each. |
+| Price above its 50-day average | Bitcoin + Ethereum | Holds a coin while its price is above its average of the last 50 days. Reacts fast, but buys and sells often. |
+| Price above its 100-day average | Bitcoin + Ethereum | The same with the last 100 days. |
+| Price above its 200-day average | Bitcoin + Ethereum | The same with the last 200 days. Reacts slowly: it buys late and sells late. |
+| Golden cross | Bitcoin + Ethereum | Compares two averages instead of today's price. Holds a coin while its 50-day average is above its 200-day average. |
+| Averages that favour recent days (EMA) | Bitcoin + Ethereum | Holds a coin while its 20-day average is above its 50-day average and its price is above its 200-day average. Recent days count more in each average. |
+| Is the rise speeding up? (MACD) | Bitcoin + Ethereum | Holds a coin while its 12-day average is pulling away upwards from its 26-day average, and sells when the move loses speed. |
+| New 20-day high | Bitcoin + Ethereum | Buys when the price is the highest in 20 days. Sells when it is the lowest in 10 days. |
+| New 55-day high | Bitcoin + Ethereum | Buys when the price is the highest in 55 days. Sells when it is the lowest in 20 days. |
+| Nine new-high rules together | Bitcoin + Ethereum | The Donchian rules, only on Bitcoin and Ethereum. The more of the nine agree, the more it buys. |
+| Higher than 90 days ago | Bitcoin + Ethereum | Holds a coin while it costs more than it did 90 days ago. |
+| Higher than a year ago | Bitcoin + Ethereum | Holds a coin while it costs more than it did a year ago. |
+| Calmer coins get more money | 10 most traded coins | Holds those of the 10 most traded coins that are above their 50-day average. Coins with wild price swings get less money. |
+| The 3 strongest coins | 3 of the 20 most traded coins | Every Sunday, moves into the 3 coins that rose the most in the last 90 days, out of the 20 most traded. |
 
 | Strategy | 1 year | 5 years | 10 years | 13 years | Since July 2010 |
 |---|---|---|---|---|---|
