@@ -100,7 +100,11 @@ def test_encoder_numpy_matches_pytorch():
 
 def test_encoder_never_uses_a_model_from_the_future():
     years = encoder_strategy.available_years()
-    assert encoder_strategy.models_for(years[0] - 1) == []
+    for year in years:
+        assert encoder_strategy.models_for(year) is encoder_strategy.load_models(year)
+    # Before the first model there is none that is clean, and the strategy says so
+    assert encoder_strategy.models_for(years[0] - 1) is encoder_strategy.load_models(years[0])
+    assert encoder_strategy.EncoderFilterStrategy().unseen_since() == pd.Timestamp(f"{years[0]}-01-01")
     assert encoder_strategy.models_for(years[-1] + 1) is encoder_strategy.load_models(years[-1])
 
 
@@ -157,11 +161,37 @@ def test_backtest_covers_the_requested_days(monkeypatch):
         assert job["result"]["trades"][0]["opened_at"][:10] == period["start"]      # it can buy on day one
 
 
-def test_backtest_names_the_strategy_that_shortens_it():
-    from engine.backtester import BacktestConfig, _tested_period
+def test_llm_has_a_decision_for_every_week_of_the_longest_backtest():
+    decisions = llm_strategy.load_decisions(llm_strategy.HISTORY_FILE)
+    first = pd.Timestamp("2026-12-20") - pd.Timedelta(days=2920)
+    missing = [d for d in pd.date_range(first, "2026-12-20", freq="W-SUN") if f"{d:%Y-%m-%d}" not in decisions]
+    assert not missing
+
+
+def test_backtest_marks_years_a_model_may_know_and_picks_the_winner_without_them(panel, monkeypatch):
+    from engine import backtester
     from engine.trading_engine import STRATEGY_REGISTRY as registry
-    first = registry["llm_overseer"].first_backtest_day()
-    curve = [{"timestamp": str(first)}, {"timestamp": "2026-12-22 00:00:00"}]
-    every = ["btc_trend", "donchian", "llm_overseer", "encoder"]
-    period = _tested_period({"runs": {"x": {"equity_curve": curve}}}, registry, BacktestConfig(symbols=[], days=1825, strategies=every))
-    assert period["short"] and period["limited_by"] == registry["llm_overseer"].name and period["days"] < 1100
+    monkeypatch.setattr("engine.candles.download_universe", dict)
+    monkeypatch.setattr("engine.strategies.portfolio_strategy.panel_from_frames", lambda _: panel)
+    last = panel["close"].index[-1]
+    cutoff = last - pd.Timedelta(days=200)
+    monkeypatch.setattr(llm_strategy, "MODEL_KNOWS_UNTIL", cutoff)
+    monkeypatch.setattr(encoder_strategy.EncoderFilterStrategy, "unseen_since", lambda self: None)
+
+    def run(days):
+        job = {}
+        config = backtester.BacktestConfig(symbols=[], days=days, strategies=["donchian", "llm_overseer"], mode="compare")
+        backtester._execute_backtest_job(job, registry, config, {"max_drawdown_percent": 100.0})
+        assert job["status"] == "completed", job.get("error")
+        return job["period"], job["result"]
+    period, result = run(500)
+    assert period["days"] == 501 and not period["short"]                       # the full period, not cut short
+    assert period["may_know"] == [{"strategy": "LLM Overseer", "before": str(cutoff.date())}]
+    for report in result["runs"].values():
+        curve = {p["timestamp"][:10]: p["equity"] for p in report["equity_curve"]}
+        before = curve[str((cutoff - pd.Timedelta(days=1)).date())]
+        assert report["metrics"]["unseen_return_pct"] == pytest.approx((report["metrics"]["final_equity"] / before - 1) * 100, abs=0.02)
+    assert result["best"] == max(result["comparison"], key=lambda r: r["unseen_return_pct"])["name"]
+    period, result = run(100)                                                  # all after the cutoff: nothing to mark
+    assert period["may_know"] == [] and period["unseen_since"] is None
+    assert "unseen_return_pct" not in result["comparison"][0] and result["best"] == result["comparison"][0]["name"]

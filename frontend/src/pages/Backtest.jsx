@@ -5,7 +5,7 @@ import {
 } from 'lucide-react'
 import {
   LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip,
-  ResponsiveContainer, BarChart, Bar, ReferenceLine
+  ResponsiveContainer, BarChart, Bar, ReferenceLine, ReferenceArea
 } from 'recharts'
 import { botApi, errorText } from '../api'
 import { PageHeader } from '../components/ui'
@@ -25,12 +25,13 @@ const maxDaysFor = () => 2920
 
 const card = { backgroundColor: 'var(--bg-surface)', border: '1px solid var(--border)' }
 
-function MetricTile({ label, value, positive }) {
+function MetricTile({ label, value, positive, note }) {
   const color = positive === undefined ? 'var(--text-primary)' : positive ? '#4ade80' : '#f87171'
   return (
     <div className="rounded-xl p-3" style={card}>
       <div className="text-[10px] uppercase tracking-wide text-slate-500">{label}</div>
       <div className="text-lg font-bold mt-0.5" style={{ color }}>{value}</div>
+      {note && <div className="text-[11px] text-slate-400">{note}</div>}
     </div>
   )
 }
@@ -38,23 +39,32 @@ function MetricTile({ label, value, positive }) {
 const fmtDay = (day) => new Date(`${day}T00:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
 const dayOnly = (timestamp) => String(timestamp).slice(0, 10)
 
-/** The dates a run really covered, and why they are shorter than requested. */
-function TestedPeriod({ period, compared }) {
+const signed = (pct) => `${pct >= 0 ? '+' : ''}${pct}%`
+
+/** The dates a run really covered, and which of them an AI model may already know. */
+function TestedPeriod({ period }) {
   return (
-    <div className="rounded-xl p-3 text-[12px]" style={card}>
-      <span className="text-slate-400">Tested period: </span>
-      <span className="font-semibold" style={{ color: 'var(--text-primary)' }}>
-        {fmtDay(period.start)} – {fmtDay(period.end)}
-      </span>
-      <span className="text-slate-400"> ({period.days.toLocaleString()} days)</span>
+    <div className="rounded-xl p-3 text-[12px] space-y-1" style={card}>
+      <div>
+        <span className="text-slate-400">Tested period: </span>
+        <span className="font-semibold" style={{ color: 'var(--text-primary)' }}>
+          {fmtDay(period.start)} – {fmtDay(period.end)}
+        </span>
+        <span className="text-slate-400"> ({period.days.toLocaleString()} days)</span>
+      </div>
       {period.short && (
-        <div className="mt-1" style={{ color: '#fbbf24' }}>
-          You asked for {period.requested_days.toLocaleString()} days.{' '}
-          {period.limited_by
-            ? <>{period.limited_by} can only be tested from {fmtDay(period.start)}
-                {compared ? ', and all strategies are compared over the same dates. Leave it out for a longer test.' : '.'}</>
-            : 'There is no earlier price history for this test.'}
+        <div style={{ color: '#fbbf24' }}>
+          You asked for {period.requested_days.toLocaleString()} days, but there is no earlier price history for this test.
         </div>
+      )}
+      {(period.may_know || []).map(m => (
+        <div key={m.strategy} style={{ color: '#fbbf24' }}>
+          {m.strategy} may already know what happened before {fmtDay(m.before)}, because its model learned from
+          those years. They can look better than they would have been.
+        </div>
+      ))}
+      {period.unseen_since && (
+        <div className="text-slate-400">For a fair comparison, look at the return since {fmtDay(period.unseen_since)}.</div>
       )}
     </div>
   )
@@ -136,6 +146,7 @@ export default function Backtest() {
 
   const result = job?.result
   const isCompare = result?.mode === 'compare'
+  const unseenSince = job?.period?.unseen_since
   const activeReport = isCompare
     ? (selectedRun ? result.runs[selectedRun] : null)
     : result
@@ -219,9 +230,8 @@ export default function Backtest() {
         <div className="text-[11px] text-slate-500">
           The max drawdown limit comes from your{' '}
           <span style={{ color: 'var(--text-primary)' }}>Settings</span> page: once a run falls that far it stops
-          buying, as live trading would. Encoder Filter can only be tested from 2022 and LLM Overseer from
-          January 2024, because earlier dates were part of their training data. When you compare strategies,
-          all of them start on the latest of these dates.
+          buying, as live trading would. You can test every strategy over any period, up to 8 years. LLM Overseer&apos;s model
+          learned from data up to December 2023, so only its results since January 2024 are a fair test.
         </div>
 
         {error && (
@@ -240,7 +250,7 @@ export default function Backtest() {
         )}
       </div>
 
-      {job?.period && <TestedPeriod period={job.period} compared={isCompare} />}
+      {job?.period && <TestedPeriod period={job.period} />}
 
       {/* ── Compare leaderboard ──────────────────────────────── */}
       {isCompare && (
@@ -261,7 +271,7 @@ export default function Backtest() {
             <table className="w-full text-[12px]">
               <thead>
                 <tr className="text-slate-500 text-left">
-                  {['#', 'Configuration', 'Return %', 'Win Rate', 'Trades', 'Sharpe', 'Max DD %', 'Profit Factor', ''].map(h => (
+                  {['#', 'Configuration', 'Return %', ...(unseenSince ? [`Since ${fmtDay(unseenSince)}`] : []), 'Win Rate', 'Trades', 'Sharpe', 'Max DD %', 'Profit Factor', ''].map(h => (
                     <th key={h} className="py-2 pr-4 font-medium">{h}</th>
                   ))}
                 </tr>
@@ -269,11 +279,16 @@ export default function Backtest() {
               <tbody>
                 {result.comparison.map((row, i) => (
                   <tr key={row.name} className="border-t" style={{ borderColor: 'rgba(100,116,139,0.1)' }}>
-                    <td className="py-2 pr-4">{i === 0 ? '🏆' : i + 1}</td>
+                    <td className="py-2 pr-4">{row.name === result.best ? '🏆' : i + 1}</td>
                     <td className="py-2 pr-4 font-semibold capitalize" style={{ color: 'var(--text-primary)' }}>{row.name}</td>
                     <td className="py-2 pr-4 font-bold" style={{ color: row.total_return_pct >= 0 ? '#4ade80' : '#f87171' }}>
-                      {row.total_return_pct >= 0 ? '+' : ''}{row.total_return_pct}%
+                      {signed(row.total_return_pct)}
                     </td>
+                    {unseenSince && (
+                      <td className="py-2 pr-4 font-bold" style={{ color: row.unseen_return_pct >= 0 ? '#4ade80' : '#f87171' }}>
+                        {signed(row.unseen_return_pct)}
+                      </td>
+                    )}
                     <td className="py-2 pr-4">{row.win_rate}%</td>
                     <td className="py-2 pr-4">{row.total_trades}</td>
                     <td className="py-2 pr-4">{row.sharpe_ratio}</td>
@@ -290,6 +305,11 @@ export default function Backtest() {
               </tbody>
             </table>
           </div>
+          {unseenSince && (
+            <div className="text-[11px] text-slate-500 mt-2">
+              🏆 marks the best return since {fmtDay(unseenSince)}, the part no AI model could know in advance.
+            </div>
+          )}
         </div>
       )}
 
@@ -303,7 +323,8 @@ export default function Backtest() {
           )}
           <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-3">
             <MetricTile label="Final Equity" value={`$${activeReport.metrics.final_equity.toLocaleString()}`} />
-            <MetricTile label="Total Return" value={`${activeReport.metrics.total_return_pct >= 0 ? '+' : ''}${activeReport.metrics.total_return_pct}%`} positive={activeReport.metrics.total_return_pct >= 0} />
+            <MetricTile label="Total Return" value={signed(activeReport.metrics.total_return_pct)} positive={activeReport.metrics.total_return_pct >= 0}
+              note={unseenSince && `${signed(activeReport.metrics.unseen_return_pct)} since ${fmtDay(unseenSince)}`} />
             <MetricTile label="Win Rate" value={`${activeReport.metrics.win_rate}%`} positive={activeReport.metrics.win_rate >= 50} />
             <MetricTile label="Sharpe" value={activeReport.metrics.sharpe_ratio} positive={activeReport.metrics.sharpe_ratio > 1} />
             <MetricTile label="Max Drawdown" value={`${activeReport.metrics.max_drawdown_pct}%`} positive={false} />
@@ -322,6 +343,12 @@ export default function Backtest() {
                 <XAxis dataKey="timestamp" tickFormatter={dayOnly} tick={{ fontSize: 10, fill: '#64748b' }} minTickGap={60} />
                 <YAxis domain={['auto', 'auto']} tick={{ fontSize: 10, fill: '#64748b' }} width={70} />
                 <Tooltip labelFormatter={dayOnly} contentStyle={{ backgroundColor: '#0f172a', border: '1px solid rgba(100,116,139,0.3)', borderRadius: 8, fontSize: 12 }} />
+                {unseenSince && (
+                  <ReferenceArea x1={activeReport.equity_curve[0].timestamp}
+                    x2={activeReport.equity_curve.find(p => dayOnly(p.timestamp) >= unseenSince)?.timestamp}
+                    fill="#fbbf24" fillOpacity={0.07}
+                    label={{ value: 'AI may know these years', position: 'insideTopLeft', fontSize: 10, fill: '#fbbf24' }} />
+                )}
                 <ReferenceLine y={activeReport.config.initial_balance} stroke="#64748b" strokeDasharray="4 4" />
                 <Line type="monotone" dataKey="equity" stroke="#4ade80" strokeWidth={1.5} dot={false} />
               </LineChart>
@@ -341,8 +368,7 @@ export default function Backtest() {
                   <XAxis dataKey="strategy" tick={{ fontSize: 10, fill: '#64748b' }} />
                   <YAxis tick={{ fontSize: 10, fill: '#64748b' }} />
                   <Tooltip contentStyle={{ backgroundColor: '#0f172a', border: '1px solid rgba(100,116,139,0.3)', borderRadius: 8, fontSize: 12 }} />
-                  <Bar dataKey="total_pnl" radius={[4, 4, 0, 0]}>
-                  </Bar>
+                  <Bar dataKey="total_pnl" fill="#60a5fa" radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
               <div className="mt-2 space-y-1">

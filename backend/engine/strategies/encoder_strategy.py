@@ -17,7 +17,10 @@ in every test period (see research/README.md), so it was replaced.
 
 Training happens offline (`python -m research.train_encoder`). Weights are
 stored per test year: encoder_2025.npz only saw data from before 2025. Each
-date is scored with its own year's model, so app backtests stay out of sample.
+date is scored with its own year's model, so backtests stay out of sample. The
+exception is the time before the first model (2020): too little history exists to
+train an earlier one, so that model also scores the days it learned from, and
+`unseen_since` lets the backtester say so.
 Inference is plain NumPy; the bot does not need PyTorch.
 """
 from functools import lru_cache
@@ -120,8 +123,9 @@ def available_years() -> list[int]:
 
 def models_for(year: int) -> list[dict]:
     """That year's model, or the newest older one until the yearly retrain is run.
-    Dates before the first model get none (no position)."""
-    usable = [y for y in available_years() if y <= year]
+    Dates before the first model use that first one, which was trained on them."""
+    years = available_years()
+    usable = [y for y in years if y <= year] or years[:1]
     return load_models(usable[-1]) if usable else []
 
 
@@ -130,11 +134,11 @@ class EncoderFilterStrategy(PortfolioStrategy):
         super().__init__("Encoder Filter", risk_scale)
         self.top_n = top_n
 
-    def first_backtest_day(self) -> pd.Timestamp:
+    def unseen_since(self) -> pd.Timestamp:
         return pd.Timestamp(f"{(available_years() or [2100])[0]}-01-01")
 
     def scores(self, panel: Panel, mask: pd.DataFrame, last_only: bool = False) -> pd.DataFrame:
-        """Donchian score times the gate; zero before the first trained year."""
+        """Donchian score times the gate."""
         trend = donchian_score(panel["close"])
         features = build_features(panel)
         members = mask.to_numpy()

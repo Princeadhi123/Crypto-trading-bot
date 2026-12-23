@@ -7,10 +7,12 @@ are given reliably. So the trend rule supplies the edge (Donchian Ensemble on
 the 10 most traded coins) and Llama 3.3 70B, through Snowflake Cortex, may only
 scale each coin's trend position between 0 and 1.5 for the coming week.
 
-Leakage control: coin names, dates and price levels are hidden from the model,
-and the backtest starts in January 2024, after the model's training cutoff
-(December 2023). Decisions made at each Sunday's close are stored, so backtests
-replay them without new API calls. If a call fails, the plain trend rule runs.
+Leakage control: coin names, dates and price levels are hidden from the model.
+Its training data ends in December 2023, so only results from January 2024 on
+are a fair test. Earlier years can be replayed too, but the model may recognise
+them; `unseen_since` lets the backtester say so. Decisions made at each Sunday's
+close are stored, so backtests replay them without new API calls. If a call
+fails, the plain trend rule runs.
 """
 import json
 import logging
@@ -31,6 +33,7 @@ logger = logging.getLogger(__name__)
 BACKEND_DIR = Path(__file__).resolve().parents[2]
 HISTORY_FILE = BACKEND_DIR / "engine" / "model_weights" / "llm_decisions.json"   # shipped, for backtests
 LIVE_FILE = BACKEND_DIR / "data" / "llm_decisions_live.json"                     # written by the running bot
+MODEL_KNOWS_UNTIL = pd.Timestamp("2024-01-01")       # Llama 3.3: training data up to December 2023
 MAX_MULTIPLIER = 1.5
 RETRY_SECONDS = 900
 
@@ -118,9 +121,8 @@ class LLMOverseerStrategy(PortfolioStrategy):
         self.top_n = top_n
         self._last_attempt: Optional[pd.Timestamp] = None
 
-    def first_backtest_day(self) -> pd.Timestamp:
-        """First stored decision. All of them come after the model's training cutoff."""
-        return pd.Timestamp(min(load_decisions(HISTORY_FILE), default="2100-01-01"))
+    def unseen_since(self) -> pd.Timestamp:
+        return MODEL_KNOWS_UNTIL
 
     def latest_decision(self) -> dict:
         decisions = {**load_decisions(HISTORY_FILE), **load_decisions(LIVE_FILE)}

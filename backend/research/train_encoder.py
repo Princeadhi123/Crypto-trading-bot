@@ -1,6 +1,6 @@
 """Walk-forward training of the Encoder Filter (needs PyTorch; the bot itself does not).
 
-    python -m research.train_encoder --years 2022 2023 2024 2025 2026
+    python -m research.train_encoder --years 2020 2021 2022 2023 2024 2025 2026
 
 For each test year the model is trained only on data from before 1 January of
 that year; the last 20% of that history picks the stopping epoch. The loss is

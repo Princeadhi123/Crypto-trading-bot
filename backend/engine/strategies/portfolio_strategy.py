@@ -81,6 +81,11 @@ class PortfolioStrategy(BaseStrategy):
                 risk_scale = 3.0
         self.risk_scale = risk_scale
 
+    def unseen_since(self) -> Optional[pd.Timestamp]:
+        """Backtest days before this one may flatter the strategy, because its trained model
+        could already know them. None: plain rules, nothing to know."""
+        return None
+
     @abstractmethod
     def weights_history(self, panel: Panel) -> pd.DataFrame:
         """Target weights for every day of the panel (date x symbol), causal."""

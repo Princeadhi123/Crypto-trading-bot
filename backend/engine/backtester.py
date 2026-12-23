@@ -449,9 +449,8 @@ def _run_portfolio_job(job: Any, registry: dict, config: BacktestConfig, risk_kw
     runs = {key: [key] for key in config.strategies} if config.mode == "compare" else {}
     if config.mode != "compare" or len(config.strategies) > 1:
         runs["combined"] = config.strategies
-    # Every run starts on the same day: the first one all chosen strategies can cover out of sample
-    begin = max([panel["close"].index[-1] - pd.Timedelta(days=config.days)]
-                + [registry[k].first_backtest_day() for k in config.strategies if hasattr(registry[k], "first_backtest_day")])
+    begin = panel["close"].index[-1] - pd.Timedelta(days=config.days)
+    unseen = _unseen_since(registry, config)
     results = {}
     for name, keys in runs.items():
         label = " + ".join(registry[k].name for k in keys)
@@ -461,27 +460,42 @@ def _run_portfolio_job(job: Any, registry: dict, config: BacktestConfig, risk_kw
         curve = [{"timestamp": str(t), "equity": round(v, 2)} for t, v in run.equity.items()]
         report = Backtester(registry)._build_report(config, run.trades, curve, keys)
         report["config"].update(symbols=[f"top coins of {panel['close'].shape[1]}"], days=len(curve))
+        if unseen and unseen > begin:                     # the part no trained model could know in advance
+            known = run.equity[:unseen - pd.Timedelta(days=1)]
+            report["metrics"]["unseen_return_pct"] = round((run.equity.iloc[-1] / known.iloc[-1] - 1) * 100, 2)
         results[name] = report
     if config.mode != "compare":
         job["result"] = results["combined"]
         return
     comparison = sorted(({"name": k, **v["metrics"]} for k, v in results.items()),
                         key=lambda r: r["total_return_pct"], reverse=True)
-    job["result"] = {"mode": "compare", "comparison": comparison, "runs": results, "best": comparison[0]["name"]}
+    # Never pick the winner on years a model may have known
+    best = max(comparison, key=lambda r: r.get("unseen_return_pct", r["total_return_pct"]))
+    job["result"] = {"mode": "compare", "comparison": comparison, "runs": results, "best": best["name"]}
+
+
+def _unseen_since(registry: dict, config: BacktestConfig) -> Optional[pd.Timestamp]:
+    """First day that none of the chosen strategies' trained models can already know."""
+    days = [registry[k].unseen_since() for k in config.strategies if hasattr(registry[k], "unseen_since")]
+    return max((d for d in days if d is not None), default=None)
 
 
 def _tested_period(result: dict, registry: dict, config: BacktestConfig) -> Optional[dict]:
-    """The dates really tested, and which strategy made them shorter than requested."""
+    """The dates really tested, and which of them a trained model may already know."""
     report = next(iter(result["runs"].values())) if "runs" in result else result
     if not report["equity_curve"]:
         return None
     start, end = (pd.Timestamp(report["equity_curve"][i]["timestamp"]).normalize() for i in (0, -1))
     days = (end - start).days + 1
     short = days < config.days - 3                        # the newest candle is not closed yet
-    first_days = {registry[k].first_backtest_day(): registry[k].name for k in config.strategies
-                  if hasattr(registry[k], "first_backtest_day")}
+    may_know = []
+    for key in config.strategies:
+        since = registry[key].unseen_since() if hasattr(registry[key], "unseen_since") else None
+        if since is not None and since > start:
+            may_know.append({"strategy": registry[key].name, "before": str(since.date())})
     return {"start": str(start.date()), "end": str(end.date()), "days": days, "requested_days": config.days,
-            "short": short, "limited_by": first_days.get(start) if short else None}
+            "short": short, "may_know": may_know,
+            "unseen_since": max(m["before"] for m in may_know) if may_know else None}
 
 
 def _execute_backtest_job(job: Any, registry: dict, config: BacktestConfig, risk_kwargs: Optional[dict]):

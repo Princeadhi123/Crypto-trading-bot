@@ -22,7 +22,7 @@ const strategyDescriptions = {
   llm_overseer: {
     icon: Brain,
     color: 'purple',
-    description: 'LLM Overseer — The same breakout rules on the 10 most traded coins, with Llama 3.3 70B (via Snowflake) scaling each position once a week. Backtest 2024–2026 after costs: +24%, max drawdown −24%. Without the LLM the same rules made +37%, so its advice has not paid off so far. Paper trading only.',
+    description: 'LLM Overseer — The same breakout rules on the 10 most traded coins, with Llama 3.3 70B (via Snowflake) scaling each position once a week. Backtest 2024–2026 after costs: +24%, max drawdown −24%. Without the LLM the same rules made +37%. Over 8 years it is +416% with the LLM and +618% without, so its advice has not paid off so far. Paper trading only.',
     timeframe: '1d, reviewed weekly',
     type: 'Decoder LLM / Experimental',
   },

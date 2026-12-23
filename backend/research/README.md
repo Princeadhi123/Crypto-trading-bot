@@ -26,6 +26,19 @@ With doubled costs: existing +69.6%, Donchian +41.0%, LLM +15.3%, Encoder -8.3%.
 Three years is a short test. The 90% confidence interval for Donchian minus existing Sharpe is
 -0.84 to +0.52, so the gap between those two could be luck.
 
+### Does the LLM do better in years it may know?
+
+Llama 3.3 was trained on data up to December 2023, so it could have recognised earlier markets. It gained nothing from that:
+
+| LLM Overseer | With the LLM | Same rules without it | Effect of the LLM per year (90% range) |
+|---|---|---|---|
+| 24 Dec 2018 to 2023 (may know) | +324% | +430% | -4.4% (-8.7 to -0.5) |
+| 2024 to 22 Dec 2026 (cannot know) | +18% | +28% | -3.6% (-9.3 to +1.3) |
+| All 8 years | +416% | +618% | |
+
+The likely reason is that names, dates and prices are hidden, and that the model mostly cuts positions
+(average multiplier 0.85), which costs return in rising markets.
+
 ## The ideas
 
 1. **Donchian Ensemble** (`donchian_strategy.py`), from
@@ -53,6 +66,7 @@ happened next (rank correlation -0.002). This fits a study of
   A test hides the future and checks that past weights do not change.
 - **Unseen data only.** Each year's encoder saw only earlier years. Llama 3.3 is tested from January
   2024, after its December 2023 training cutoff, with coin names, dates and prices hidden.
+  The Backtesting Lab can also replay it back to 2018, and marks those years as "may know".
 - **Dead coins included.** LUNA, FTT and other failures are in the universe, picked monthly by volume.
 - **Limits.** BTC+ETH Trend was picked after comparing several rules on this same history,
   so its own result may be flattering. 2024-2026 was looked at twice for the encoder. Position sizes use `PORTFOLIO_RISK_SCALE=3`,
@@ -66,7 +80,7 @@ Run from `backend/` (training needs PyTorch, the price cache needs pyarrow; the 
 
 ```
 python -m research.data
-python -m research.train_encoder --years 2022 2023 2024 2025 2026
+python -m research.train_encoder --years 2020 2021 2022 2023 2024 2025 2026
 python -m research.run_llm
 python -m research.evaluate
 python -m research.export_site

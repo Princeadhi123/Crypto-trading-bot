@@ -110,6 +110,8 @@ Choose which strategies trade under **Settings → Active Strategies**. The swit
 - If one of them is active with other strategies, their target weights are averaged.
 - Stop the bot before switching back to BTC+ETH Trend alone. **Stopping the bot closes its open positions.**
 - LLM Overseer needs `SNOWFLAKE_ENV_FILE`. Without it, the plain breakout rules run.
+- Every strategy can be backtested over up to 8 years. LLM Overseer's model learned from data up to December 2023, so the
+  Backtesting Lab marks earlier years as "may know" and picks the winner without them.
 - To trade Bitcoin alone, set `BTC_TREND_SYMBOLS=BTC/USDT`.
 
 ## Settings

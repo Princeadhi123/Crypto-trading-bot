@@ -1,10 +1,12 @@
 """Collect the LLM Overseer's weekly decisions for the backtest (resumable).
 
-    set SNOWFLAKE_ENV_FILE=...   then   python -m research.run_llm --start 2024-01-01
+    set SNOWFLAKE_ENV_FILE=...   then   python -m research.run_llm --start 2018-09-01
 """
 import argparse
 import json
 from concurrent.futures import ThreadPoolExecutor
+
+import pandas as pd
 
 from engine import llm_client
 from engine.market_context import fetch_context
@@ -16,12 +18,12 @@ from research.data import load_panel
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--start", default="2024-01-01")
+    parser.add_argument("--start", default="2018-09-01")
     parser.add_argument("--limit", type=int)
     parser.add_argument("--show-prompt", action="store_true")
     args = parser.parse_args()
     panel, strategy = load_panel(), LLMOverseerStrategy()
-    context = fetch_context("2023-12-01")
+    context = fetch_context(f"{pd.Timestamp(args.start) - pd.Timedelta(days=30):%Y-%m-%d}")
     score, mask = donchian_score(panel["close"]), universe_mask(panel, strategy.top_n)
     done = load_decisions(HISTORY_FILE)
     sundays = [d for d in score.loc[args.start:].index if d.dayofweek == 6 and f"{d:%Y-%m-%d}" not in done]
