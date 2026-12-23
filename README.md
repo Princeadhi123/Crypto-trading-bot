@@ -38,14 +38,16 @@ Growth up to 22 December 2026. x507 means $10,000 became $5.07 million.
 | Strategy | 1 year | 5 years | 10 years | 13 years | Since July 2010 |
 |---|---|---|---|---|---|
 | BTC+ETH Trend | +13% | +183% | x507 | x855 | x28,000 |
+| BTC+ETH Trend Mix (new) | +16% | +185% | x644 | x1,940 | x140,000 |
 | Donchian Ensemble | +2% | +68% | x34.1 | x55.5 | x129 |
 | LLM Overseer | -6% | +53% | x29 | x44.5 | x103 |
 | Encoder Filter | +1% | +44% | x25.9 | x42.2 | x97.8 |
 | Hold Bitcoin | -46% | -6% | x53.8 | x70.7 | **x598,000** |
 
-- **BTC+ETH Trend beat the other three strategies in every period.**
+- **BTC+ETH Trend beat Donchian and both AI strategies in every period.**
+- **BTC+ETH Trend Mix is new and optional.** Half of the money follows BTC+ETH Trend and half a faster 50-day rule. It earned slightly more so far, but the last five years are a tie, it lost 22% in 2022 against 2%, and it was chosen after seeing these same years.
 - **Holding Bitcoin only wins if you started very early.** Counted until today, it is mostly ahead for start dates before August 2012. BTC+ETH Trend is ahead for 164 of 186 start months. Holding also fell by up to 93% on the way, and nobody could really have earned the 2010 result, because the market was tiny. In single good years, such as 2023 and 2024, holding still won.
-- **No other trend rule won in every period.** Fifteen were tested, such as "the price is above its 50-day average", "the price is at a 20-day high" and "move into the 3 strongest coins". Six earned more over 13 years, and all six did worse in the last five.
+- **No other single trend rule won in every period.** Fifteen were tested, such as "the price is above its 50-day average", "the price is at a 20-day high" and "move into the 3 strongest coins". Six earned more over 13 years, and all six did worse in the last five.
 - **One-minute trading, machine-learning filters and 4-hour trend following** were tried earlier and removed.
 
 Everything that was tried is on the dashboard's **Research Notes** page, on the [results page](https://princeadhi123.github.io/Crypto-trading-bot/) and in the [research README](backend/research/README.md).
@@ -58,7 +60,7 @@ Everything that was tried is on the dashboard's **Research Notes** page, on the 
 
 ## Features
 
-- **Four strategies**, all buy-only and decided on closed daily candles
+- **Five strategies**, all buy-only and decided on closed daily candles
 - **Backtesting Lab** that runs the live strategy code over any period back to Bitcoin's first market price (July 2010), with costs, and ranks it against buying and keeping Bitcoin
 - **Research Notes** with every idea that was tried and how it did
 - **Risk controls:** drawdown limit, emergency stops, no leverage
@@ -121,12 +123,13 @@ Choose which strategies trade under **Settings → Active Strategies**. The swit
 | Strategy | What it does | Coins |
 |---|---|---|
 | **BTC+ETH Trend** | Holds each coin while its close is above its 50, 100 and 200-day averages, otherwise USDT | BTC and ETH, 47.5% each |
+| **BTC+ETH Trend Mix** | Half of the money follows BTC+ETH Trend; the other half holds each coin while it is above its 50-day average | BTC and ETH, up to 47.5% each |
 | **Donchian Ensemble** | Nine breakout rules (5 to 360 days) vote on each coin; calmer coins get larger positions | 20 most traded |
 | **LLM Overseer** | The breakout rules, scaled once a week by the average vote of five open-weight LLMs through Snowflake: Kimi K3.1 Pro, GLM-5.3, Gemma 4 31B, Mistral Large 3 and Qwen3-Next 80B | 10 most traded |
 | **Encoder Filter** | The breakout rules, each position resized between 0 and 1.5 times by a small Transformer | 20 most traded |
 
-- **Set max drawdown to 50% in Settings.** Most of these strategies have dropped 24 to 36% in past tests, so the default limit of 10% would stop them during a normal dip.
-- The last three choose their own coins and ignore the symbol list and the maximum number of positions. They rebalance once a day, after 00:00 UTC.
+- **Set max drawdown to 50% in Settings.** Most of these strategies have dropped 24 to 42% in past tests, so the default limit of 10% would stop them during a normal dip.
+- All but BTC+ETH Trend choose their own coins and ignore the symbol list and the maximum number of positions. They rebalance once a day, after 00:00 UTC.
 - If one of them is active with other strategies, their target weights are averaged.
 - Stop the bot before switching back to BTC+ETH Trend alone. **Stopping the bot closes its open positions.**
 - LLM Overseer needs `SNOWFLAKE_ENV_FILE`. Without it, or with fewer than three answers, the plain breakout rules run. A week costs about 0.04 Snowflake credits.
@@ -147,7 +150,7 @@ The main options in `backend/.env`. All of them are explained in [.env.example](
 | `PAPER_BALANCE` | `10000.0` | Virtual starting balance |
 | `MAX_DRAWDOWN_PERCENT` | `10.0` | Trading stops after a drop this large. Use 50 |
 | `BTC_TREND_ALLOCATION` | `0.95` | Share of the account BTC+ETH Trend may invest |
-| `PORTFOLIO_RISK_SCALE` | `3.0` | Position size of the other three strategies |
+| `PORTFOLIO_RISK_SCALE` | `3.0` | Position size of Donchian Ensemble, LLM Overseer and Encoder Filter |
 | `SNOWFLAKE_ENV_FILE` | empty | File holding the Snowflake host and token for LLM Overseer |
 | `EXCHANGE_NAME`, `API_KEY`, `API_SECRET` | `binance`, empty | Exchange access for real trading |
 
@@ -225,7 +228,7 @@ backend/
     risk_manager.py          Position sizes and limits
     backtester.py            Backtests in the dashboard
     portfolio_backtester.py  Simulator for the portfolio strategies
-    strategies/              The four strategies
+    strategies/              The five strategies
     model_weights/           Encoder weights and saved LLM decisions
   research/                  Data, training, comparison and results
   tests/

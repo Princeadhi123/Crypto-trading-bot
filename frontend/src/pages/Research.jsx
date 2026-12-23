@@ -32,6 +32,18 @@ const LLM_ROWS = [
   ['Kronos, a ready-made price forecaster (never added)', '−29%', '+31%'],
 ]
 
+// From backend/research/trend_mix.py
+const MIX_TESTS = [
+  ['Is 50 days just a lucky number?', 'Passed. 40 days beat BTC+ETH Trend in 4 of the 5 periods and 60 days in 3. From 70 days on, the lead is mostly gone.'],
+  ['Does it survive higher costs?', 'Passed. With doubled and even tripled trading costs, the 50-day rule still won 4 of 5.'],
+  ['Does half and half fall less than the 50-day rule alone?', 'Passed, in every period.'],
+]
+const MIX_LIMITS = [
+  'The last five years are a tie. With doubled costs, the mix falls slightly behind there.',
+  'Bad years hurt more: in 2022 it lost 22%, and BTC+ETH Trend 2%.',
+  'It was chosen after seeing these same years, so part of its lead can be luck. Only new prices can prove it.',
+]
+
 const REMOVED = [
   ['Trading every minute', 'RSI, MACD, Bollinger Bands, fast moving averages and BTC/ETH pairs trading.',
     '888 paper trades lost $2,803. About half of them won, but the average win was $5.73 and the average loss $12.58. Fees ate about a third of every stop.'],
@@ -193,15 +205,15 @@ export default function Research() {
       <PageHeader title="Research Notes" subtitle={`Everything tried for this bot, and how it did. Prices up to ${fmtDay(data.last_day)}.`} />
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <Finding title="BTC+ETH Trend beat the other three strategies in every period">
-          Over 1, 5, 10 and 13 years and since Bitcoin began. The newer ideas, with and without AI, all earned less.
+        <Finding title="BTC+ETH Trend beat Donchian and both AI strategies in every period">
+          Over 1, 5, 10 and 13 years and since Bitcoin began.
         </Finding>
         <Finding title="Holding Bitcoin only wins if you started very early">
           Counted until today, it is mostly ahead for people who bought before August 2012. For {trendAhead} of {byStart.length} start
           months, BTC+ETH Trend is ahead.
         </Finding>
-        <Finding title="No other trend rule won in every period">
-          Fifteen were tested. Six of them earned more over 13 years, but all six fell behind in the last five.
+        <Finding title="No other single trend rule won in every period">
+          Fifteen were tested. Mixing one of them half and half with BTC+ETH Trend did a little better, but that is not proven yet.
         </Finding>
         <Finding title="The AI has not added profit">
           The LLMs and the encoder both earned less than the same rules without them.
@@ -212,8 +224,8 @@ export default function Research() {
         intro="Each test starts with $10,000 and pays a 0.10% fee and 0.05% for worse prices on every trade. These are the same periods as in the Backtesting Lab.">
         <PeriodTable keys={[...groups.strategies, ...groups.holds]} />
         <Note>
-          The live bot runs all four strategies together. That earned less than BTC+ETH Trend alone in every period, but its
-          largest drops over 5 years and longer were smaller.
+          Running four strategies together earned less than BTC+ETH Trend alone in every period, but its largest drops over 5 years
+          and longer were smaller. BTC+ETH Trend Mix is new and only trades if you turn it on in Settings.
         </Note>
       </Section>
 
@@ -246,11 +258,24 @@ export default function Research() {
         intro="Fifteen other well-known rules. Once a day, each one decides whether to hold a coin or wait in cash. An average is the coin's usual price over that many days, so a price above it means the coin has been rising. The label next to each name shows which coins it trades. Each coin is judged on its own, and Bitcoin + Ethereum means half of the money for each.">
         <PeriodTable keys={['btc_trend', ...groups.rules]} />
         <Note>
-          Why not switch to one with more green arrows? The six that won over 13 years all did worse in the last five, and five of
+          Why not switch to one with more green arrows? The six rules that won over 13 years all did worse in the last five, and five of
           them had larger drops. Picking the winner of fifteen after seeing the answers is also partly luck. The same goes for BTC+ETH
           Trend, which was itself chosen after comparing several rules. Using only Bitcoin did better in the last five years
           and worse over 10 and 13.
         </Note>
+      </Section>
+
+      <Section title="The newest idea: half and half"
+        intro="The 50-day rule looked best, but its drops were large. BTC+ETH Trend Mix gives half of the money to each rule. A coin above all three averages gets its full share, one above only its 50-day average gets half of it, and one below its 50-day average is sold.">
+        <PeriodTable keys={['btc_trend', 'sma50', 'trend_mix']} />
+        <h3 className="text-[13px] font-semibold mt-6 mb-2" style={{ color: 'var(--text-primary)' }}>Three tests, with the pass marks set before looking</h3>
+        <ul className="list-disc pl-5 space-y-1.5 text-[13px] leading-relaxed max-w-3xl text-slate-400">
+          {MIX_TESTS.map(([test, result]) => <li key={test}><b className="font-semibold text-slate-300">{test}</b> {result}</li>)}
+        </ul>
+        <h3 className="text-[13px] font-semibold mt-6 mb-2" style={{ color: 'var(--text-primary)' }}>Why it is not the default</h3>
+        <ul className="list-disc pl-5 space-y-1.5 text-[13px] leading-relaxed max-w-3xl text-slate-400">
+          {MIX_LIMITS.map(text => <li key={text}>{text}</li>)}
+        </ul>
       </Section>
 
       <Section title="Ideas with AI"

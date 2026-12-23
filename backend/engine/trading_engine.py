@@ -18,6 +18,7 @@ from engine.strategies.btc_trend_strategy import BtcTrendStrategy
 from engine.strategies.donchian_strategy import DonchianEnsembleStrategy
 from engine.strategies.encoder_strategy import EncoderFilterStrategy
 from engine.strategies.llm_strategy import LLMOverseerStrategy
+from engine.strategies.trend_mix_strategy import TrendMixStrategy
 
 logger = logging.getLogger(__name__)
 
@@ -29,6 +30,7 @@ BTC_USDT = "BTC/USDT"
 # Each runs on its own closed-candle feed with its own entry/exit rules.
 STRATEGY_REGISTRY = {
     "btc_trend": BtcTrendStrategy(),     # daily BTC+ETH trend filter — whole-portfolio allocation
+    "trend_mix": TrendMixStrategy(),      # half BTC+ETH Trend, half the faster 50-day rule
     # Target-weight strategies over the ~20 most traded coins (engine/portfolio_execution.py)
     "donchian": DonchianEnsembleStrategy(),   # nine breakout models averaged
     "encoder": EncoderFilterStrategy(),    # Transformer encoder trained on after-cost Sharpe

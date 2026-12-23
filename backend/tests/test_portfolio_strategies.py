@@ -10,9 +10,10 @@ from engine.strategies import encoder_strategy, llm_strategy
 from engine.strategies.btc_trend_strategy import BtcTrendStrategy
 from engine.strategies.donchian_strategy import DonchianEnsembleStrategy, donchian_score
 from engine.strategies.portfolio_strategy import MAX_COIN_WEIGHT, MAX_GROSS
+from engine.strategies.trend_mix_strategy import TrendMixStrategy
 
 STRATEGIES = [DonchianEnsembleStrategy, encoder_strategy.EncoderFilterStrategy,
-              llm_strategy.LLMOverseerStrategy, BtcTrendStrategy]
+              llm_strategy.LLMOverseerStrategy, BtcTrendStrategy, TrendMixStrategy]
 
 
 @pytest.mark.parametrize("strategy", STRATEGIES)
@@ -30,7 +31,7 @@ def test_weights_are_long_only_and_unlevered(strategy, panel):
     assert (weights >= 0).all().all()
     assert weights.sum(axis=1).max() <= MAX_GROSS + 1e-9
     assert weights.sum().sum() > 0
-    if strategy is not BtcTrendStrategy:
+    if strategy not in (BtcTrendStrategy, TrendMixStrategy):
         assert weights.max().max() <= MAX_COIN_WEIGHT + 1e-9
 
 
@@ -39,9 +40,31 @@ def test_live_weights_match_history(panel):
                                "low": panel["low"][s], "close": panel["close"][s],
                                "volume": panel["quote_volume"][s] / panel["close"][s]}).dropna()
               for s in panel["close"]}
-    for strategy in (DonchianEnsembleStrategy(), encoder_strategy.EncoderFilterStrategy()):
+    for strategy in (DonchianEnsembleStrategy(), encoder_strategy.EncoderFilterStrategy(), TrendMixStrategy()):
         expected = strategy.weights_history(panel).iloc[-1]
         assert strategy.target_weights(frames) == pytest.approx(expected.to_dict(), abs=1e-6)
+
+
+def test_trend_mix_holds_full_half_or_nothing():
+    dates = pd.date_range("2024-01-01", periods=300)
+    up = pd.Series(np.linspace(100, 200, 300), index=dates)
+    rebound = pd.Series([200.0] * 200 + [100.0] * 95 + [110.0] * 5, index=dates)     # above its 50-day average only
+    strategy, full = TrendMixStrategy(), BtcTrendStrategy().allocation / 2
+
+    def last(**coins):
+        return strategy.weights_history({"close": pd.DataFrame(coins)}).iloc[-1].to_dict()
+    both = {"BTC/USDT": up, "ETH/USDT": rebound, "SOL/USDT": up}
+    assert last(**both) == pytest.approx({"BTC/USDT": full, "ETH/USDT": full / 2, "SOL/USDT": 0})
+    assert last(**{"BTC/USDT": up[::-1].set_axis(dates)}) == {"BTC/USDT": 0}
+    assert last(**{"BTC/USDT": up}) == pytest.approx({"BTC/USDT": full})      # no price for ETH: its half stays in cash
+
+
+def test_every_strategy_is_accepted_by_the_api():
+    from api import auth
+    from engine.trading_engine import STRATEGY_REGISTRY
+    from models import schemas
+    assert set(STRATEGY_REGISTRY) == auth._VALID_STRATEGY_IDS == schemas._ALLOWED_STRATEGIES
+    assert schemas.BotSettingsSchema().active_strategies == ["btc_trend"]     # new strategies start switched off
 
 
 def test_donchian_enters_on_high_and_exits_below_rising_stop():

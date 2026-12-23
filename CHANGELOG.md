@@ -2,6 +2,14 @@
 
 Newest first. Older entries describe strategies and features that have since been removed.
 
+## Dec 23, 2026 — New optional strategy: BTC+ETH Trend Mix
+
+- Half of the money follows BTC+ETH Trend, half holds each coin while it is above its 50-day average. It is off until you select it in
+  Settings, and it can be tested in the Backtesting Lab.
+- It earned slightly more than BTC+ETH Trend in every period so far, with larger drops over 1, 10 and 13 years. The last five years are a tie.
+- Research Notes and the results page show how it was tested and why it is not the default. `python -m research.trend_mix` repeats the tests.
+- Backtest results show the names of the strategies, such as "BTC+ETH Trend" instead of "Btc_trend".
+
 ## Dec 23, 2026 — Trend rules explained
 
 - Research Notes and the results page explain in one sentence how every strategy and trend rule works, under its name.

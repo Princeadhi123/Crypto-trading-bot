@@ -24,6 +24,7 @@ from engine.strategies.donchian_strategy import DonchianEnsembleStrategy, donchi
 from engine.strategies.encoder_strategy import EncoderFilterStrategy
 from engine.strategies.llm_strategy import LLMOverseerStrategy
 from engine.strategies.portfolio_strategy import panel_from_frames, realized_vol, universe_mask
+from engine.strategies.trend_mix_strategy import TrendMixStrategy
 from research import baselines
 from research.data import CACHE_DIR
 
@@ -96,6 +97,10 @@ STRATEGIES = {
         "Holds a coin while its price is above its average of the last 50, 100 and 200 days. Below any of them, it sells and waits in cash.",
         lambda p: BtcTrendStrategy(symbols=tuple(PAIR)).weights_history(
             {"close": p["close"][PAIR]}).reindex(columns=p["close"].columns, fill_value=0.0)),
+    "trend_mix": (
+        "BTC+ETH Trend Mix",
+        "Half of the money follows BTC+ETH Trend. The other half holds a coin while its price is above its average of the last 50 days.",
+        lambda p: TrendMixStrategy().weights_history(p)),
     "donchian": (
         "Donchian Ensemble",
         "Looks for new highs in the 20 most traded coins, with nine rules from 5 to 360 days. The more rules agree, the more it buys.",
@@ -113,7 +118,7 @@ STRATEGIES = {
         "The Donchian rules, with each position made smaller or larger by a small AI model trained for this project.",
         lambda p: EncoderFilterStrategy().weights_history(p)),
 }
-LIVE_MIX = ("All four together (live setup)", "A quarter of the money in each of the bot's four strategies.")
+LIVE_MIX = ("Four together (live setup)", "A quarter of the money in each: BTC+ETH Trend, Donchian Ensemble, LLM Overseer and Encoder Filter.")
 RULES = {
     "btc_only": (
         "Same rule, Bitcoin only",
@@ -191,7 +196,7 @@ HOLDS = {
 # Which coins each one trades, also shown on the pages
 BOTH = "Bitcoin + Ethereum"
 COINS = {
-    **dict.fromkeys(RULES, BOTH), "btc_trend": BOTH, "donchian": "20 most traded coins", "llm": "10 most traded coins",
+    **dict.fromkeys(RULES, BOTH), "btc_trend": BOTH, "trend_mix": BOTH, "donchian": "20 most traded coins", "llm": "10 most traded coins",
     "llm_rules": "10 most traded coins", "encoder": "20 most traded coins", "live_mix": "Bitcoin + Ethereum + 20 most traded coins",
     "btc_only": "Bitcoin", "top10": "10 most traded coins", "voltarget": "10 most traded coins",
     "rotation": "3 of the 20 most traded coins", "hold_btc": "Bitcoin", "hold_top20": "20 most traded coins",

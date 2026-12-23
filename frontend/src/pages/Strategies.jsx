@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react'
-import { TrendingUp, BarChart2, Activity, ToggleLeft, ToggleRight, Cpu, Layers, Brain, Filter } from 'lucide-react'
+import { TrendingUp, BarChart2, Activity, ToggleLeft, ToggleRight, Cpu, Layers, Brain, Filter, Blend } from 'lucide-react'
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts'
 import { botApi } from '../api'
 import { PageHeader, EmptyState, SkeletonCard } from '../components/ui'
@@ -9,6 +9,13 @@ const strategyDescriptions = {
     icon: TrendingUp,
     color: 'blue',
     description: 'BTC+ETH Trend — Splits 95% of the portfolio 50/50 between Bitcoin and Ethereum. Each coin is held only while its daily close is above its 50, 100 and 200-day averages, otherwise that half sits in USDT. 25% emergency stop. Backtest 2019–2026: +2,215%, max drawdown −36%; 2022–2026: +187%, −29%. Needs BTC/USDT and ETH/USDT in your symbol list; with only BTC/USDT it puts the full 95% into Bitcoin.',
+    timeframe: '1d',
+    type: 'Trend / Allocation',
+  },
+  trend_mix: {
+    icon: Blend,
+    color: 'teal',
+    description: 'BTC+ETH Trend Mix — Half of the money follows BTC+ETH Trend. The other half holds a coin while its price is above its average of the last 50 days, so it buys back sooner after a fall. Backtest after costs: 5 years +185%, max drawdown −30%, against +183% and −29% for BTC+ETH Trend; 10 years ×644 against ×507, with a larger drop (−42% against −35%). In 2022 it lost 22%, and BTC+ETH Trend 2%. New: it was chosen after seeing these same years, so its results may be flattering.',
     timeframe: '1d',
     type: 'Trend / Allocation',
   },
@@ -74,7 +81,7 @@ function PortfolioPlan({ plan }) {
         </>
       ) : (
         <p className="text-xs text-slate-400">
-          Start the bot with Donchian Ensemble, LLM Overseer or Encoder Filter selected in Settings to see today&apos;s targets.
+          Start the bot with any strategy other than BTC+ETH Trend selected in Settings to see today&apos;s targets.
         </p>
       )}
       {plan?.llm?.view && (

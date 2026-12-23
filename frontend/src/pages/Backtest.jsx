@@ -10,14 +10,20 @@ import {
 import { botApi, errorText } from '../api'
 import { PageHeader } from '../components/ui'
 
-// Only BTC+ETH Trend lets you leave one out; the other strategies pick their coins themselves
+// Only BTC+ETH Trend lets you leave one out
 const ALL_SYMBOLS = ['BTC/USDT', 'ETH/USDT']
 const ALL_STRATEGIES = [
   { id: 'btc_trend', label: 'BTC+ETH Trend' },
+  { id: 'trend_mix', label: 'BTC+ETH Trend Mix' },
   { id: 'donchian', label: 'Donchian Ensemble' },
   { id: 'llm_overseer', label: 'LLM Overseer' },
   { id: 'encoder', label: 'Encoder Filter' },
 ]
+// These two trade only Bitcoin and Ethereum
+const PAIR_STRATEGIES = {
+  btc_trend: 'Only Bitcoin and Ethereum, half each',
+  trend_mix: 'Only Bitcoin and Ethereum, half each. Buys back sooner after a fall',
+}
 // Every strategy is defined on daily candles
 const TIMEFRAMES = ['1d']
 // Bitcoin started in January 2009, but its first market price is from this day
@@ -47,7 +53,7 @@ const testName = ({ strategies, symbols, mode }) => {
 }
 // The leaderboard's row for buying Bitcoin on the first day and keeping it
 const HOLD = 'hold_btc'
-const runName = (name) => name === HOLD ? 'Buy & hold BTC' : name
+const runName = (name) => name === HOLD ? 'Buy & hold BTC' : ALL_STRATEGIES.find(s => s.id === name)?.label || name
 const percent = (value) => value == null ? '–' : `${value}%`
 // Table columns that do not fit on a phone
 const WIDE = 'hidden md:table-cell'
@@ -89,7 +95,7 @@ function logAxis(curve) {
 
 /** The dates a run really covered, and what to keep in mind about the early ones. */
 function TestedPeriod({ period, strategies }) {
-  const noSmallMarkets = strategies.filter(s => s !== 'btc_trend').map(s => ALL_STRATEGIES.find(a => a.id === s)?.label)
+  const noSmallMarkets = strategies.filter(s => !PAIR_STRATEGIES[s]).map(s => ALL_STRATEGIES.find(a => a.id === s)?.label)
   return (
     <div className="rounded-xl p-3 text-[12px] space-y-1" style={card}>
       <div>
@@ -116,8 +122,11 @@ function TestedPeriod({ period, strategies }) {
             </li>
           )}
           <li>Each trade is limited to 10% of what the whole market traded in that coin that day.</li>
-          {strategies.includes('btc_trend') && period.start < '2015-08-08' && (
-            <li>Ethereum has prices since August 2015. Until then, its half of BTC+ETH Trend stays in cash.</li>
+          {strategies.some(s => PAIR_STRATEGIES[s]) && period.start < '2015-08-08' && (
+            <li>
+              Ethereum has prices since August 2015. Until then, its half of{' '}
+              {strategies.filter(s => PAIR_STRATEGIES[s]).map(s => ALL_STRATEGIES.find(a => a.id === s).label).join(' and ')} stays in cash.
+            </li>
           )}
           {noSmallMarkets.length > 0 && period.start < '2013-03-31' && (
             <li>
@@ -290,7 +299,7 @@ export default function Backtest() {
       <div className="rounded-xl p-4 space-y-4" style={card}>
         <div>
           <div className="text-[12px] text-slate-400 mb-2">Choose the strategies to test. Under each one you see the coins it trades.</div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5 gap-3">
             {ALL_STRATEGIES.map(s => {
               const on = strategies.includes(s.id)
               const picks = coinInfo.find(c => c.id === s.id)?.picks_top
@@ -302,7 +311,7 @@ export default function Backtest() {
                       {on ? <CheckCircle2 size={14} /> : <Circle size={14} />} {s.label}
                     </span>
                     <span className="block mt-1 text-slate-400">
-                      {s.id === 'btc_trend' ? 'Only Bitcoin and Ethereum, half each' : `The ${picks ? `${picks} ` : ''}most traded coins, picked again each month`}
+                      {PAIR_STRATEGIES[s.id] || `The ${picks ? `${picks} ` : ''}most traded coins, picked again each month`}
                     </span>
                   </button>
                   {s.id === 'btc_trend' && on && (
@@ -428,7 +437,7 @@ export default function Backtest() {
               style={{ backgroundColor: 'rgba(34,197,94,0.15)', border: '1px solid rgba(34,197,94,0.4)', color: '#4ade80' }}>
               {applied ? <CheckCircle2 size={13} /> : <Zap size={13} />}
               {applied ? 'Applied to Paper Trading'
-                : `${result.winner === result.best ? 'Deploy Winner' : 'Deploy best strategy'} (${result.best})`}
+                : `${result.winner === result.best ? 'Deploy Winner' : 'Deploy best strategy'} (${runName(result.best)})`}
             </button>
           </div>
           <div className="overflow-x-auto">
@@ -472,7 +481,7 @@ export default function Backtest() {
           {result.winner === HOLD && (
             <div className="text-[11px] mt-2 text-slate-400">
               Buy &amp; hold wins this period. Its largest drop was {Math.abs(result.runs[HOLD].metrics.max_drawdown_pct)}%,
-              against {Math.abs(result.runs[result.best].metrics.max_drawdown_pct)}% for {result.best}. The bot has no
+              against {Math.abs(result.runs[result.best].metrics.max_drawdown_pct)}% for {runName(result.best)}. The bot has no
               buy-and-hold mode, so the button deploys the best strategy.
             </div>
           )}

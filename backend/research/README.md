@@ -5,6 +5,7 @@
 Three ideas from recent research were built, tested on data they had not seen, and added to
 the bot. **None beat the existing BTC+ETH Trend strategy, which stays the default.** The
 Donchian Ensemble is profitable. The two neural ideas did not improve on it, also after both were rebuilt with better models.
+A later idea, [half BTC+ETH Trend and half a 50-day rule](#half-and-half), did slightly better and is optional.
 
 ## Results after costs (0.10% fee + 0.05% slippage per trade)
 
@@ -34,15 +35,16 @@ each trade to 10% of the coin's volume that day.
 | Strategy | 1 year | 5 years | 10 years | 13 years | Since July 2010 |
 |---|---|---|---|---|---|
 | BTC+ETH Trend | +13%, -8% | +183%, -29% | x507, -35% | x855, -41% | x28,000, -49% |
+| BTC+ETH Trend Mix | **+16%**, -10% | **+185%**, -30% | **x644**, -42% | **x1,940**, -42% | **x140,000**, -43% |
 | Donchian Ensemble | +2%, -15% | +68%, -29% | x34.1, -36% | x55.5, -36% | x129, -36% |
 | LLM Overseer | -6%, -15% | +53%, -30% | x29, -36% | x44.5, -36% | x103, -36% |
 | LLM Overseer without the LLM | -5%, -17% | +60%, -30% | x36.9, -39% | x60.1, -39% | x139, -39% |
 | Encoder Filter | +1%, -14% | +44%, -29% | x25.9, -29% | x42.2, -29% | x97.8, -30% |
-| All four together (live setup) | +3%, -12% | +81%, -21% | x65.4, -29% | x105, -29% | x565, -30% |
+| Four together (live setup) | +3%, -12% | +81%, -21% | x65.4, -29% | x105, -29% | x565, -30% |
 | Hold Bitcoin | -46%, -56% | -6%, -69% | x53.8, -84% | x70.7, -84% | **x598,000**, -93% |
 | Hold the top 20 equally | -35%, -49% | -80%, -82% | x42.6, -91% | x49.5, -91% | x300, -91% |
 
-BTC+ETH Trend beat the other three strategies in every period. The live setup, all four together, earned less than BTC+ETH Trend
+BTC+ETH Trend beat Donchian and both AI strategies in every period. The live setup, these four together, earned less than BTC+ETH Trend
 alone every time, with smaller drops over 5 years and longer.
 
 ### When does holding Bitcoin win?
@@ -99,6 +101,21 @@ a rule says otherwise, it holds BTC and ETH, 47.5% each.
 No rule beat BTC+ETH Trend in every period. Six earned more over 13 years, but all six did worse in the last five, and five of them had
 larger drops. Bitcoin alone did better over 1 and 5 years and worse over 10 and 13. Choosing the best of fifteen now would mostly be
 choosing the luckiest, so the default stays.
+
+### Half and half
+
+The 50-day rule looked best, but fell much further. BTC+ETH Trend Mix (`trend_mix_strategy.py`) gives half of the money to each. Its
+results are in the first table above. `python -m research.trend_mix` repeats three tests, with pass marks set before the results were seen:
+
+| Test | Pass mark | Result |
+|---|---|---|
+| Nearby lengths | 40 and 60 days each beat BTC+ETH Trend in 3 of 5 periods | Pass: 40 days in 4, 60 days in 3. 70 days in 2, 80 days in 1 |
+| Doubled costs | The 50-day rule still wins 4 of 5 | Pass: 4, also with tripled costs |
+| Smaller drops | The mix falls less than the 50-day rule in every period | Pass |
+
+It is not the default. Over five years it is a tie (+185% against +183%), and with doubled costs slightly behind (+157% against +160%). In
+2022 it lost 22%, and BTC+ETH Trend 2%. For the Sharpe ratio, the 90% range of the difference includes zero over 5, 10 and 13 years. The rule was also
+picked after seeing these years, so only new prices can confirm it.
 
 ### Which LLM?
 

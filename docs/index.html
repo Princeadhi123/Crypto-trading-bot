@@ -66,15 +66,16 @@ ul{margin:0;padding-left:20px;max-width:80ch}li{margin-bottom:8px}
 
 <section class="band zone"><div class="in"><h2>What each strategy does</h2><div class="grid">
 <div><h3>BTC+ETH Trend (default)</h3><p>Holds Bitcoin and Ethereum only while each is above its 50, 100 and 200-day averages. Otherwise it waits in USDT.</p></div>
+<div><h3>BTC+ETH Trend Mix (new, optional)</h3><p>Half of the money follows BTC+ETH Trend. The other half holds a coin while it is above its 50-day average, so it buys back sooner after a fall. See <a href="#mix">how it was tested</a>.</p></div>
 <div><h3>Donchian Ensemble</h3><p>Nine breakout rules, from 5 to 360 days, vote on each of the 20 most traded coins. Calmer coins get larger positions. Based on <a href="https://concretumgroup.com/catching-crypto-trends-a-tactical-approach-for-bitcoin-and-altcoins/">Catching Crypto Trends</a>.</p></div>
 <div><h3>LLM Overseer</h3><p>The breakout rules on 10 coins, with five open-weight LLMs voting on the size of each position weekly. They never see coin names or dates. The same rules earned slightly more without them.</p></div>
 <div><h3>Encoder Filter</h3><p>A small Transformer that resizes breakout positions, retrained for each year on earlier data only. The same rules earned more without it.</p></div>
 </div></div></section>
 
-<section class="band" id="periods"><div class="in"><h2>BTC+ETH Trend beat the other three strategies in every period</h2>
+<section class="band" id="periods"><div class="in"><h2>BTC+ETH Trend beat Donchian and both AI strategies in every period</h2>
 <p>$10,000 at the start of each period, up to 22 December 2026. ×507 means it became $5.07 million.</p>
 <div class="scroll"><table class="long" id="t-main"></table></div>
-<p class="note"><b class="up">▲</b> earned more than BTC+ETH Trend. “Drop” is the largest fall from a high point. The live bot averages all four strategies: that earned less than BTC+ETH Trend alone, with smaller drops over 5 years and longer.</p>
+<p class="note"><b class="up">▲</b> earned more than BTC+ETH Trend. “Drop” is the largest fall from a high point. Four strategies together earned less than BTC+ETH Trend alone, with smaller drops over 5 years and longer. BTC+ETH Trend Mix is new and switched off by default.</p>
 </div></section>
 
 <section class="band zone" id="hold"><div class="in"><h2>Holding Bitcoin only wins if you started very early</h2>
@@ -87,13 +88,27 @@ ul{margin:0;padding-left:20px;max-width:80ch}li{margin-bottom:8px}
 <p class="note">Holding won 6 of these 13 years, including 2023 and 2024. BTC+ETH Trend gets ahead by staying out of the crashes of 2014, 2018, 2022 and 2026. Today’s result also flatters it, because Bitcoin has just fallen by more than half.</p></div></div>
 </div></section>
 
-<section class="band" id="rules"><div class="in"><h2>No other trend rule won in every period</h2>
+<section class="band" id="rules"><div class="in"><h2>No other single trend rule won in every period</h2>
 <p>Fifteen well-known rules. Once a day, each one decides whether to hold a coin or wait in cash. An average is the coin’s usual price over that many days, so a price above it means the coin has been rising. The label next to each name shows which coins it trades. Each coin is judged on its own, and Bitcoin + Ethereum means half of the money for each.</p>
 <div class="scroll"><table class="long" id="t-rules"></table></div>
 <p class="note">Six rules earned more over 13 years, but all six did worse in the last five, and five of them had larger drops. Picking the winner of fifteen after seeing the answers is also partly luck. The same goes for BTC+ETH Trend, which was itself chosen after comparing several rules. Using only Bitcoin did better in the last five years and worse over 10 and 13.</p>
 </div></section>
 
-<section class="band zone" id="ai"><div class="in"><h2>The AI has not added profit</h2>
+<section class="band zone" id="mix"><div class="in"><h2>The newest idea: half and half</h2>
+<p>The 50-day rule looked best, but its drops were large. BTC+ETH Trend Mix gives half of the money to each rule. A coin above all three averages gets its full share, one above only its 50-day average gets half of it, and one below its 50-day average is sold.</p>
+<div class="scroll"><table class="long" id="t-mix"></table></div>
+<div class="pair"><div><h3>Three tests, with the pass marks set before looking</h3><ul>
+<li><b>Is 50 days just a lucky number?</b> Passed. 40 days beat BTC+ETH Trend in 4 of the 5 periods and 60 days in 3. From 70 days on, the lead is mostly gone.</li>
+<li><b>Does it survive higher costs?</b> Passed. With doubled and even tripled trading costs, the 50-day rule still won 4 of 5.</li>
+<li><b>Does half and half fall less than the 50-day rule alone?</b> Passed, in every period.</li>
+</ul></div><div><h3>Why it is not the default</h3><ul>
+<li>The last five years are a tie. With doubled costs, the mix falls slightly behind there.</li>
+<li>Bad years hurt more: in 2022 it lost 22%, and BTC+ETH Trend 2%.</li>
+<li>It was chosen after seeing these same years, so part of its lead can be luck. Only new prices can prove it.</li>
+</ul></div></div>
+</div></section>
+
+<section class="band" id="ai"><div class="in"><h2>The AI has not added profit</h2>
 <p>Each AI idea next to the same or the closest rules without AI, from 2024 to December 2026.</p>
 <div class="scroll"><table><thead><tr><th>Idea</th><th>With AI</th><th>Without AI</th></tr></thead><tbody>
 <tr><td>Five newer LLMs vote (used now)</td><td>+35%</td><td>+37%</td></tr>
@@ -106,7 +121,7 @@ ul{margin:0;padding-left:20px;max-width:80ch}li{margin-bottom:8px}
 <p class="note">Start dates differ a little, so compare only the two numbers in one row. Kronos starts in July 2024.</p>
 </div></section>
 
-<section class="band" id="dropped"><div class="in"><h2>Tried and dropped</h2><div class="grid">
+<section class="band zone" id="dropped"><div class="in"><h2>Tried and dropped</h2><div class="grid">
 <div><h3>Trading every minute</h3><p>RSI, MACD, Bollinger Bands, fast moving averages and pairs trading. 888 paper trades lost $2,803, and fees ate about a third of every stop. Of 600 other ways to exit those trades, 97.5% also lost money.</p></div>
 <div><h3>15-minute and 1-hour candles</h3><p>Several strategies on six coins. Every one lost money in 2025–2026.</p></div>
 <div><h3>Trend following on 4-hour candles</h3><p>+35% in 2022–2026, against +187% for BTC+ETH Trend. Running both together lowered the 5-year result from about +192% to about +115%.</p></div>
@@ -115,7 +130,7 @@ ul{margin:0;padding-left:20px;max-width:80ch}li{margin-bottom:8px}
 <div><h3>Filters and labels</h3><p>A machine-learning filter, the Fear &amp; Greed index and funding rates went with the one-minute strategies they served. Market regime labels never changed a single trade.</p></div>
 </div></div></section>
 
-<section class="band zone"><div class="in"><h2>Read this before trusting the numbers</h2><ul>
+<section class="band"><div class="in"><h2>Read this before trusting the numbers</h2><ul>
 <li>These are backtests, not real trades. Past results do not predict future profit.</li>
 <li>Three years is a short test, and one year is even shorter: BTC+ETH Trend made only 2 trades in the last one. The gap to Donchian since 2024 could be luck.</li>
 <li>The trend rule was chosen after comparing several rules on this same market history, so its own result may be flattering.</li>
@@ -211,7 +226,7 @@ const long=(id,keys)=>table(id,['Strategy',...names.map(n=>n[1])],keys.map(k=>{c
   const c=R[k][p],td=tag('td',p==='1y'||p==='5y'?pct(c.return_pct):times(1+c.return_pct/100),{'data-l':label});
   if(c.return_pct>T[p].return_pct)td.append(' ',tag('b','▲',{class:'up',role:'img','aria-label':'earned more than BTC+ETH Trend'}));
   td.append(tag('small','drop '+pct(c.drop_pct)));return td})]);if(k==='btc_trend')tr.className='me';return tr}));
-long('t-main',[...G.strategies,...G.holds]);long('t-rules',['btc_trend',...G.rules]);
+long('t-main',[...G.strategies,...G.holds]);long('t-rules',['btc_trend',...G.rules]);long('t-mix',['btc_trend','sma50','trend_mix']);
 table('t-years',['Year','BTC+ETH Trend','Hold Bitcoin'],Object.keys(T.by_year_pct).map(y=>{const t=T.by_year_pct[y],h=H.by_year_pct[y];
   return row([tag('td',y),tag('td',pct(t),{class:t>h?'won':'lost'}),tag('td',pct(h),{class:h>t?'won':'lost'})])}));
 table('t-windows',['Kept for','BTC+ETH Trend ahead'],Object.entries(W).map(([y,w])=>row([tag('td',y+(y==='1'?' year':' years')),tag('td',`${Math.round(w.trend_won/w.tests*100)}% (${w.trend_won} of ${w.tests} start months)`)])));

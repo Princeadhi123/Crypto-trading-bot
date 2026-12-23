@@ -5,6 +5,12 @@
 "13y":{"return_pct":85381.6,"drop_pct":-41.2,"sharpe":1.49,"trades":192},
 "by_year_pct":{"2014":-16.2,"2015":32.5,"2016":61.2,"2017":1774.1,"2018":-1.0,"2019":68.5,"2020":170.0,"2021":104.0,"2022":-1.7,"2023":52.0,"2024":40.4,"2025":19.6,"2026":12.6},
 "all":{"return_pct":2802463.1,"drop_pct":-48.9,"sharpe":1.68,"trades":251}},
+"trend_mix":{"name":"BTC+ETH Trend Mix","how":"Half of the money follows BTC+ETH Trend. The other half holds a coin while its price is above its average of the last 50 days.","coins":"Bitcoin + Ethereum","1y":{"return_pct":15.9,"drop_pct":-10.1,"sharpe":0.84,"trades":14},
+"5y":{"return_pct":185.3,"drop_pct":-29.6,"sharpe":0.88,"trades":106},
+"10y":{"return_pct":64290.4,"drop_pct":-41.7,"sharpe":1.67,"trades":228},
+"13y":{"return_pct":193656.8,"drop_pct":-41.7,"sharpe":1.59,"trades":297},
+"by_year_pct":{"2014":-9.4,"2015":30.1,"2016":171.3,"2017":1897.8,"2018":-10.4,"2019":55.3,"2020":233.6,"2021":133.4,"2022":-22.3,"2023":69.4,"2024":43.4,"2025":30.4,"2026":15.9},
+"all":{"return_pct":14006366.0,"drop_pct":-43.3,"sharpe":1.85,"trades":547}},
 "donchian":{"name":"Donchian Ensemble","how":"Looks for new highs in the 20 most traded coins, with nine rules from 5 to 360 days. The more rules agree, the more it buys.","coins":"20 most traded coins","1y":{"return_pct":1.6,"drop_pct":-14.5,"sharpe":0.18,"trades":928},
 "5y":{"return_pct":68.1,"drop_pct":-28.7,"sharpe":0.6,"trades":4566},
 "10y":{"return_pct":3309.3,"drop_pct":-35.6,"sharpe":1.47,"trades":7487},
@@ -29,7 +35,7 @@
 "13y":{"return_pct":4120.8,"drop_pct":-29.1,"sharpe":1.38,"trades":11044},
 "by_year_pct":{"2014":-1.2,"2015":25.0,"2016":43.9,"2017":417.1,"2018":-10.5,"2019":33.4,"2020":69.7,"2021":52.6,"2022":-14.8,"2023":52.7,"2024":28.0,"2025":-12.6,"2026":1.9},
 "all":{"return_pct":9675.8,"drop_pct":-29.9,"sharpe":1.33,"trades":11066}},
-"live_mix":{"name":"All four together (live setup)","how":"A quarter of the money in each of the bot's four strategies.","coins":"Bitcoin + Ethereum + 20 most traded coins","1y":{"return_pct":2.7,"drop_pct":-12.3,"sharpe":0.25,"trades":927},
+"live_mix":{"name":"Four together (live setup)","how":"A quarter of the money in each: BTC+ETH Trend, Donchian Ensemble, LLM Overseer and Encoder Filter.","coins":"Bitcoin + Ethereum + 20 most traded coins","1y":{"return_pct":2.7,"drop_pct":-12.3,"sharpe":0.25,"trades":927},
 "5y":{"return_pct":81.0,"drop_pct":-20.7,"sharpe":0.71,"trades":5676},
 "10y":{"return_pct":6443.6,"drop_pct":-28.5,"sharpe":1.66,"trades":8690},
 "13y":{"return_pct":10421.0,"drop_pct":-28.5,"sharpe":1.53,"trades":8820},
@@ -141,4 +147,4 @@
 "3":{"tests":162,"trend_won":94},
 "5":{"tests":138,"trend_won":95},
 "10":{"tests":78,"trend_won":52}},
-"groups":{"strategies":["btc_trend","donchian","llm","llm_rules","encoder","live_mix"],"rules":["btc_only","top10","sma50","sma100","sma200","golden","ema","macd","break20","break55","donchian_pair","mom90","mom365","voltarget","rotation"],"holds":["hold_btc","hold_top20"]}}
+"groups":{"strategies":["btc_trend","trend_mix","donchian","llm","llm_rules","encoder","live_mix"],"rules":["btc_only","top10","sma50","sma100","sma200","golden","ema","macd","break20","break55","donchian_pair","mom90","mom365","voltarget","rotation"],"holds":["hold_btc","hold_top20"]}}
