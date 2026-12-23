@@ -102,7 +102,7 @@ export default function Portfolio({ wsEvents }) {
   }
 
   return (
-    <div className="p-6 space-y-5 animate-fade-in">
+    <div className="p-4 md:p-6 space-y-5 animate-fade-in">
       <PageHeader
         title="Portfolio"
         subtitle="Performance analytics and risk metrics"
@@ -110,7 +110,7 @@ export default function Portfolio({ wsEvents }) {
         loading={loading}
       />
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
         <StatCard title="Total Equity" value={fmtCurrency(portfolio?.total_equity, 4)} icon={DollarSign} accentColor="#10b981" />
         <StatCard title="Realized P&L" value={`${realizedPnl >= 0 ? '+' : ''}${fmtCurrency(realizedPnl, 4)}`} icon={realizedPnl >= 0 ? TrendingUp : TrendingDown} accentColor={realizedPnl >= 0 ? '#10b981' : '#ef4444'} />
         <StatCard title="Daily P&L" value={`${dailyPnl >= 0 ? '+' : ''}${fmtCurrency(dailyPnl, 4)}`} icon={Target} accentColor={dailyPnl >= 0 ? '#10b981' : '#ef4444'} />
@@ -160,7 +160,7 @@ export default function Portfolio({ wsEvents }) {
         {hasStrategyData ? (
           <ResponsiveContainer width="100%" height={190}>
             <PieChart>
-              <Pie data={pieData} cx="50%" cy="50%" innerRadius={50} outerRadius={75} dataKey="value" paddingAngle={4}>
+              <Pie data={pieData} cx="50%" cy="50%" innerRadius="62%" outerRadius="94%" dataKey="value" paddingAngle={4}>
                 {pieData.map((entry, index) => (
                   <Cell key={entry.name} fill={PIE_COLORS[index % PIE_COLORS.length]} />
                 ))}

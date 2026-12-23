@@ -2,6 +2,13 @@
 
 Newest first. Older entries describe strategies and features that have since been removed.
 
+## Dec 23, 2026 — The dashboard fits on phones
+
+- On phones the menu is behind a button at the top left. Before, it took more than half of the screen and cut off the amounts.
+- Every page fits the width of a phone. Trades and strategy metrics are shown as blocks instead of wide tables.
+- Backtesting Lab on phones: the leaderboard shows the return and the largest drop. Tap a row for the rest.
+- The colours of the BUY, SELL, open and closed labels were missing on every screen and are back.
+
 ## Dec 23, 2026 — Buy and hold in the leaderboard
 
 - Backtesting Lab: buying Bitcoin on the first day and keeping it is now a row in the leaderboard and can win the trophy.

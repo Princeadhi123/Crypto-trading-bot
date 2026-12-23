@@ -143,7 +143,7 @@ export default function Strategies({ wsEvents }) {
 
   if (loading && !hasLoadedOnce) {
     return (
-      <div className="p-6 space-y-5">
+      <div className="p-4 md:p-6 space-y-5">
         <div className="h-8 skeleton" style={{ width: 200 }} />
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           {[1,2,3,4].map(i => <SkeletonCard key={i} rows={4} />)}
@@ -153,7 +153,7 @@ export default function Strategies({ wsEvents }) {
   }
 
   return (
-    <div className="p-6 space-y-5 animate-fade-in">
+    <div className="p-4 md:p-6 space-y-5 animate-fade-in">
       <PageHeader
         title="Strategies"
         subtitle="Configure and monitor your active trading algorithms"
@@ -258,41 +258,37 @@ export default function Strategies({ wsEvents }) {
         {livePerf.length > 0 ? (
           <>
             <div className="overflow-x-auto">
-              <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+              <table className="data-table stacked">
                 <thead>
                   <tr>
-                    <th style={{ textAlign: 'left', padding: '10px 16px', fontSize: '11px', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-muted)', borderBottom: '1px solid var(--border)', background: 'rgba(255,255,255,0.02)', width: '180px' }}>Strategy</th>
-                    <th style={{ textAlign: 'right', padding: '10px 16px', fontSize: '11px', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-muted)', borderBottom: '1px solid var(--border)', background: 'rgba(255,255,255,0.02)', width: '140px' }}>Sharpe (rolling)</th>
-                    <th style={{ textAlign: 'right', padding: '10px 16px', fontSize: '11px', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-muted)', borderBottom: '1px solid var(--border)', background: 'rgba(255,255,255,0.02)', width: '130px' }}>Kelly Fraction</th>
-                    <th style={{ textAlign: 'right', padding: '10px 16px', fontSize: '11px', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-muted)', borderBottom: '1px solid var(--border)', background: 'rgba(255,255,255,0.02)', width: '200px' }}>Dynamic Weight</th>
-                    <th style={{ textAlign: 'right', padding: '10px 16px', fontSize: '11px', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-muted)', borderBottom: '1px solid var(--border)', background: 'rgba(255,255,255,0.02)', width: '100px' }}>Win Rate</th>
-                    <th style={{ textAlign: 'right', padding: '10px 16px', fontSize: '11px', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-muted)', borderBottom: '1px solid var(--border)', background: 'rgba(255,255,255,0.02)', width: '80px' }}>Trades</th>
+                    <th>Strategy</th>
+                    {['Sharpe (rolling)', 'Kelly Fraction', 'Dynamic Weight', 'Win Rate', 'Trades'].map(h => <th key={h} className="!text-right">{h}</th>)}
                   </tr>
                 </thead>
-                <tbody>
+                <tbody className="md:text-right">
                   {livePerf.map((p) => (
-                    <tr key={p.strategy} style={{ borderBottom: '1px solid rgba(255,255,255,0.04)' }}>
-                      <td style={{ padding: '12px 16px', fontSize: '13px', width: '180px' }} className="font-medium text-slate-300">{p.strategy}</td>
-                      <td style={{ padding: '12px 16px', fontSize: '13px', textAlign: 'right', width: '140px' }}>
+                    <tr key={p.strategy} className="max-md:px-0">
+                      <td className="col-span-6 text-left font-medium text-slate-300">{p.strategy}</td>
+                      <td data-label="Sharpe (rolling)">
                         <span className={`font-mono font-semibold ${p.rolling_sharpe > 0 ? 'text-emerald-400' : p.rolling_sharpe < 0 ? 'text-red-400' : 'text-slate-400'}`}>
                           {p.rolling_sharpe > 0 ? '+' : ''}{p.rolling_sharpe.toFixed(3)}
                         </span>
                       </td>
-                      <td style={{ padding: '12px 16px', fontSize: '13px', textAlign: 'right', width: '130px' }}>
+                      <td data-label="Kelly Fraction">
                         <span className="font-mono text-blue-300">{p.kelly_fraction.toFixed(4)}%</span>
                       </td>
-                      <td style={{ padding: '12px 16px', fontSize: '13px', textAlign: 'right', width: '200px' }}>
-                        <div className="flex items-center justify-end gap-2">
-                          <div className="h-1.5 rounded-full w-16 overflow-hidden" style={{ backgroundColor: 'rgba(100,116,139,0.2)' }}>
+                      <td data-label="Dynamic Weight">
+                        <div className="flex items-center md:justify-end gap-2">
+                          <div className="max-md:hidden h-1.5 rounded-full w-16 overflow-hidden" style={{ backgroundColor: 'rgba(100,116,139,0.2)' }}>
                             <div className="h-full rounded-full" style={{ width: `${Math.min(p.dynamic_weight / 2 * 100, 100)}%`, backgroundColor: p.dynamic_weight >= 1.0 ? '#22c55e' : '#f59e0b' }} />
                           </div>
                           <span className={`font-mono text-xs ${p.dynamic_weight >= 1.0 ? 'text-emerald-400' : 'text-yellow-400'}`}>{p.dynamic_weight.toFixed(4)}x</span>
                         </div>
                       </td>
-                      <td style={{ padding: '12px 16px', fontSize: '13px', textAlign: 'right', width: '100px' }}>
+                      <td data-label="Win Rate">
                         <span className={p.win_rate >= 50 ? 'text-emerald-400' : 'text-red-400'}>{p.win_rate}%</span>
                       </td>
-                      <td style={{ padding: '12px 16px', fontSize: '13px', textAlign: 'right', width: '80px' }} className="text-slate-400">{p.total_trades}</td>
+                      <td data-label="Trades" className="text-slate-400">{p.total_trades}</td>
                     </tr>
                   ))}
                 </tbody>

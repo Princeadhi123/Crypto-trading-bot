@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react'
 import { History, ChevronLeft, ChevronRight, Search, Filter } from 'lucide-react'
 import { botApi } from '../api'
-import { PageHeader, EmptyState, fmtPrice, fmtCurrency, fmtPct, strategyLabel } from '../components/ui'
+import { PageHeader, EmptyState, fmtPrice, fmtCurrency, fmtPct, fmtQty, strategyLabel } from '../components/ui'
 
 function TradeRow({ trade }) {
   const pnl = trade.profit_loss
@@ -9,15 +9,15 @@ function TradeRow({ trade }) {
   const isClosed = trade.status === 'closed'
   return (
     <tr>
-      <td>
+      <td className="order-first col-span-3">
         <div className="font-semibold" style={{ color: 'var(--text-primary)', fontSize: 13 }}>{trade.symbol}</div>
         <div className="text-[10px] mt-0.5 truncate max-w-[120px]" title={trade.strategy} style={{ color: 'var(--text-muted)' }}>{strategyLabel(trade.strategy)}</div>
       </td>
-      <td><span className={`badge badge-${trade.side.toLowerCase()}`}>{trade.side}</span></td>
-      <td className="mono" style={{ color: 'var(--text-secondary)', fontSize: 12 }}>{fmtPrice(trade.entry_price)}</td>
-      <td className="mono" style={{ color: 'var(--text-secondary)', fontSize: 12 }}>{trade.exit_price ? fmtPrice(trade.exit_price) : '—'}</td>
-      <td className="mono" style={{ color: 'var(--text-muted)', fontSize: 12 }}>{Number(trade.quantity).toFixed(5)}</td>
-      <td>
+      <td className="order-first col-span-1"><span className={`badge badge-${trade.side.toLowerCase()}`}>{trade.side}</span></td>
+      <td data-label="Entry" className="mono" style={{ color: 'var(--text-secondary)', fontSize: 12 }}>{fmtPrice(trade.entry_price)}</td>
+      <td data-label="Exit" className="mono" style={{ color: 'var(--text-secondary)', fontSize: 12 }}>{trade.exit_price ? fmtPrice(trade.exit_price) : '—'}</td>
+      <td data-label="Qty" className="mono max-md:text-right" style={{ color: 'var(--text-muted)', fontSize: 12 }}>{fmtQty(trade.quantity)}</td>
+      <td className="order-first max-md:text-right">
         {isClosed && pnl !== null && pnl !== undefined ? (
           <div>
             <span className={pnl >= 0 ? 'pnl-positive mono' : 'pnl-negative mono'} style={{ fontSize: 12 }}>
@@ -30,7 +30,7 @@ function TradeRow({ trade }) {
         ) : <span style={{ color: 'var(--text-muted)' }}>—</span>}
       </td>
       <td><span className={`badge badge-${trade.status}`}>{trade.status}</span></td>
-      <td className="text-[11px]" style={{ color: 'var(--text-muted)' }}>{new Date(trade.opened_at).toLocaleString()}</td>
+      <td className="col-span-4 max-md:text-right text-[11px]" style={{ color: 'var(--text-muted)' }}>{new Date(trade.opened_at).toLocaleString()}</td>
     </tr>
   )
 }
@@ -90,7 +90,7 @@ export default function Trades() {
   const totalPages = Math.ceil(totalCount / PAGE_SIZE)
 
   return (
-    <div className="p-6 space-y-5 animate-fade-in">
+    <div className="p-4 md:p-6 space-y-5 animate-fade-in">
       <PageHeader
         title="Trade History"
         subtitle={`${totalCount.toLocaleString()} trades recorded`}
@@ -99,7 +99,7 @@ export default function Trades() {
       />
 
       <div className="flex gap-3 flex-wrap">
-        <div className="relative flex-1" style={{ minWidth: 200, maxWidth: 280 }}>
+        <div className="relative flex-1 min-w-[200px] md:max-w-[280px]">
           <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: 'var(--text-muted)' }} />
           <input
             type="text"
@@ -130,7 +130,7 @@ export default function Trades() {
           <EmptyState icon={History} title="No trades found" description="Trades appear here once the bot starts executing" />
         ) : (
           <div className="overflow-x-auto">
-            <table className="data-table">
+            <table className="data-table stacked">
               <thead>
                 <tr>
                   <th>Symbol</th>
@@ -152,7 +152,7 @@ export default function Trades() {
       </div>
 
       {totalPages > 1 && (
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <span className="text-[12px]" style={{ color: 'var(--text-muted)' }}>
             Page {page + 1} of {totalPages} &middot; {totalCount.toLocaleString()} trades
           </span>

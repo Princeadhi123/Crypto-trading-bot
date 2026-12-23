@@ -38,7 +38,7 @@ export default function LoginPage({ onLogin }) {
 
   return (
     <div
-      className="flex items-center justify-center min-h-screen"
+      className="flex items-center justify-center min-h-screen px-4"
       style={{ backgroundColor: 'var(--bg-base)' }}
     >
       <div style={{ width: '100%', maxWidth: 380 }}>

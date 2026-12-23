@@ -1,6 +1,8 @@
 /** @type {import('tailwindcss').Config} */
 export default {
   content: ['./index.html', './src/**/*.{js,jsx}'],
+  // The code puts these names together (`badge-${trade.status}`), so Tailwind does not find them
+  safelist: ['badge-buy', 'badge-sell', 'badge-open', 'badge-closed'],
   theme: {
     extend: {
       colors: {

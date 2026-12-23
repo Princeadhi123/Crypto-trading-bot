@@ -27,6 +27,11 @@
 
   html { scroll-behavior: smooth; }
 
+  /* An iPhone zooms in on a field whose text is smaller than 16px, and stays zoomed in */
+  @media (pointer: coarse) {
+    input, select { font-size: 16px !important; }
+  }
+
   body {
     background-color: var(--bg-base);
     color: var(--text-primary);
@@ -49,6 +54,9 @@
 
 /* ─── Components ─────────────────────────────────────────────── */
 @layer components {
+
+  /* What is visible: on phones 100vh also counts the space behind the browser's address bar */
+  .full-height { height: 100vh; height: 100dvh; }
 
   /* Cards */
   .card {
@@ -85,6 +93,9 @@
     background: linear-gradient(90deg, transparent, rgba(16,185,129,0.4), transparent);
   }
   .stat-card:hover { border-color: rgba(255,255,255,0.1); transform: translateY(-1px); }
+  /* Follows the width of its card, so that even "+$999,999.9999" is never cut off */
+  .stat-card { container-type: inline-size; }
+  .stat-value { font-size: clamp(12px, 12cqw, 22px); }
 
   /* Buttons */
   .btn-primary {
@@ -207,6 +218,34 @@
   }
   .data-table tr:hover td { background: rgba(255,255,255,0.02); }
   .data-table tr:last-child td { border-bottom: none; }
+
+  @media (max-width: 767px) {
+    .card { padding: 16px; }
+
+    /* Every table row becomes a block, three values side by side, and each value shows its own label.
+       Classes on a row or a cell (padding, col-span, order) win over :where() */
+    .stacked, .stacked tbody { display: block; }
+    .stacked thead { display: none; }
+    .stacked tr {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 10px 8px;
+      border-width: 0 0 1px;
+      border-color: var(--border);
+    }
+    .stacked tr:last-child { border-width: 0; }
+    .stacked td { padding: 0; border: none; }
+    :where(.stacked tr) { padding: 14px 16px; }
+    :where(.stacked td) { grid-column: span 2; }
+    .stacked td[data-label]::before {
+      content: attr(data-label);
+      display: block;
+      margin-bottom: 2px;
+      font-size: 10px;
+      font-weight: 400;
+      color: var(--text-muted);
+    }
+  }
 
   /* P&L */
   .pnl-positive { color: #34d399; font-weight: 600; }

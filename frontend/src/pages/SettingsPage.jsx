@@ -107,7 +107,7 @@ export default function SettingsPage() {
 
   if (loading || !settings) {
     return (
-      <div className="p-6 space-y-5">
+      <div className="p-4 md:p-6 space-y-5">
         <div className="skeleton" style={{ height: 32, width: 180 }} />
         {[1, 2, 3].map(i => (
           <div key={i} className="card space-y-3">
@@ -120,7 +120,7 @@ export default function SettingsPage() {
   }
 
   return (
-    <div className="p-6 space-y-5 animate-fade-in">
+    <div className="p-4 md:p-6 space-y-5 animate-fade-in">
       <PageHeader
         title="Settings"
         subtitle="Configure your trading bot parameters and risk rules"
@@ -146,7 +146,7 @@ export default function SettingsPage() {
         <h2 className="text-[13px] font-semibold flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
           <Settings size={14} style={{ color: '#10b981' }} /> Trading Mode
         </h2>
-        <div className="flex items-start gap-4">
+        <div className="flex flex-col sm:flex-row sm:items-start gap-3 sm:gap-4">
           <button
             onClick={() => setSettings(p => ({ ...p, paper_trading_enabled: true }))}
             className={`flex-1 rounded-lg p-4 border transition-all ${
@@ -245,7 +245,7 @@ export default function SettingsPage() {
 
       <div className="card space-y-4">
         <h2 className="text-[13px] font-semibold" style={{ color: 'var(--text-primary)' }}>Active Strategies</h2>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           {AVAILABLE_STRATEGIES.map(({ id, label }) => {
             const isActive = settings.active_strategies?.includes(id)
             return (
@@ -272,7 +272,7 @@ export default function SettingsPage() {
           {(settings.active_symbols || []).map(sym => (
             <div key={sym} className="flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium" style={{ backgroundColor: 'rgba(34,197,94,0.1)', border: '1px solid rgba(34,197,94,0.25)', color: '#4ade80' }}>
               {sym}
-              <button onClick={() => removeSymbol(sym)} className="hover:text-red-400 transition-colors">
+              <button onClick={() => removeSymbol(sym)} aria-label={`Remove ${sym}`} className="p-2 -m-2 hover:text-red-400 transition-colors">
                 <X size={11} />
               </button>
             </div>

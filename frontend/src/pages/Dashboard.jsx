@@ -246,10 +246,10 @@ export default function Dashboard({ wsEvents }) {
   const unrealizedPositive = unrealizedPnl >= 0
 
   return (
-    <div className="p-6 space-y-5 animate-fade-in">
+    <div className="p-4 md:p-6 space-y-5 animate-fade-in">
 
       {/* ── Header ─────────────────────────────────────────────── */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-[18px] font-bold tracking-tight" style={{ color: 'var(--text-primary)' }}>
             Trading Dashboard
@@ -267,9 +267,9 @@ export default function Dashboard({ wsEvents }) {
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <button className="btn-ghost" onClick={handleRefresh} disabled={loading} title={loading ? 'Refreshing…' : 'Refresh'}>
+          <button className="btn-ghost" onClick={handleRefresh} disabled={loading} title={loading ? 'Refreshing…' : 'Refresh'} aria-label="Refresh">
             <RefreshCw size={13} className={loading ? 'animate-spin' : ''} />
-            Refresh
+            <span className="hidden sm:inline">Refresh</span>
           </button>
           <button
             onClick={toggleBot}
@@ -284,7 +284,7 @@ export default function Dashboard({ wsEvents }) {
       {/* ── Circuit breaker warning ─────────────────────────────── */}
       {status?.circuit_breaker_active && (
         <div
-          className="flex items-center justify-between px-4 py-3 rounded-xl text-[12px]"
+          className="flex flex-col md:flex-row md:items-center justify-between gap-3 px-4 py-3 rounded-xl text-[12px]"
           style={{ background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.3)' }}
         >
           <div className="flex items-center gap-3">
@@ -328,8 +328,9 @@ export default function Dashboard({ wsEvents }) {
       )}
 
       {/* ── Stat row ────────────────────────────────────────────── */}
-      <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 md:gap-4">
         <StatCard
+          className="col-span-2 lg:col-span-1"
           title="Portfolio Value"
           value={fmtCurrency(portfolio?.total_equity, 4)}
           subtitle="Total equity"
@@ -367,7 +368,7 @@ export default function Dashboard({ wsEvents }) {
       </div>
 
       {/* ── Secondary stats row ─────────────────────────────────── */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
         <StatCard
           title="Total Trades"
           value={fmtNumber(portfolio?.total_trades)}
@@ -559,12 +560,12 @@ export default function Dashboard({ wsEvents }) {
                         </button>
                       </div>
                     </div>
-                    <div className="grid grid-cols-3 gap-2 text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                    <div className="grid grid-cols-[1fr_1fr_minmax(0,auto)] md:grid-cols-3 gap-2 text-[11px]" style={{ color: 'var(--text-muted)' }}>
                       <div>Entry <div className="font-medium mono mt-0.5" style={{ color: 'var(--text-secondary)' }}>{fmtPrice(pos.entry_price)}</div></div>
                       <div>Current <div className="font-medium mono mt-0.5" style={{ color: 'var(--text-primary)' }}>{fmtPrice(pos.current_price)}</div></div>
-                      <div title={pos.strategy}>Strategy <div className="font-medium mt-0.5 truncate" style={{ color: 'var(--text-secondary)', fontSize: 10 }}>{strategyLabel(pos.strategy)}</div></div>
+                      <div title={pos.strategy}>Strategy <div className="font-medium mt-0.5 md:truncate" style={{ color: 'var(--text-secondary)', fontSize: 10 }}>{strategyLabel(pos.strategy)}</div></div>
                     </div>
-                    <div className="flex gap-4 mt-2.5 text-[10px]">
+                    <div className="flex flex-wrap gap-x-4 gap-y-1 mt-2.5 text-[10px]">
                       <span style={{ color: 'var(--text-muted)' }}>SL: <span style={{ color: '#f87171' }}>{fmtPrice(pos.stop_loss_price)}</span></span>
                       <span style={{ color: 'var(--text-muted)' }}>{hasPriceTarget(pos)
                         ? <>TP: <span style={{ color: '#34d399' }}>{fmtPrice(pos.take_profit_price)}</span></>

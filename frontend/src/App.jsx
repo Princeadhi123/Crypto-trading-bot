@@ -1,8 +1,8 @@
-import React, { useState, useCallback, useEffect } from 'react'
-import { BrowserRouter, Routes, Route, NavLink } from 'react-router-dom'
+import React, { useState, useCallback, useEffect, useRef } from 'react'
+import { BrowserRouter, Routes, Route, NavLink, useLocation } from 'react-router-dom'
 import {
   LayoutDashboard, TrendingUp, Briefcase, History,
-  Settings, Zap, Circle, Radio, LogOut, FlaskConical
+  Settings, Zap, Circle, Radio, LogOut, FlaskConical, Menu, X
 } from 'lucide-react'
 import { useWebSocket } from './hooks/useWebSocket'
 import Dashboard from './pages/Dashboard'
@@ -61,6 +61,143 @@ function NavItem({ path, label, icon: Icon }) {
   )
 }
 
+function Logo() {
+  return (
+    <div className="flex items-center gap-3">
+      <div
+        className="w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0"
+        style={{
+          background: 'linear-gradient(135deg, #10b981 0%, #3b82f6 100%)',
+          boxShadow: '0 0 16px rgba(16,185,129,0.3)',
+        }}
+      >
+        <Zap size={15} color="white" strokeWidth={2.5} />
+      </div>
+      <div>
+        <div className="text-[13px] font-bold tracking-tight" style={{ color: 'var(--text-primary)' }}>
+          CryptoBot Pro
+        </div>
+        <div className="text-[10px] font-medium" style={{ color: 'var(--text-muted)' }}>
+          v2.0 · Quant Edition
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function LiveStatus({ isConnected }) {
+  return (
+    <div className="flex items-center gap-2">
+      {isConnected
+        ? <div className="live-dot" />
+        : <Circle size={7} style={{ color: '#ef4444', fill: '#ef4444' }} />}
+      <span className="text-[11px] font-medium" style={{ color: isConnected ? '#34d399' : '#f87171' }}>
+        {isConnected ? 'Live' : 'Offline'}
+      </span>
+    </div>
+  )
+}
+
+/** The menu and the page. On phones the menu slides in over the page, on wider screens it is always visible. */
+function Layout({ isConnected, onLogout, children }) {
+  const [menuOpen, setMenuOpen] = useState(false)
+  const closeButton = useRef(null)
+  const location = useLocation()
+
+  // A tap on any menu link, or the browser's back button, closes the menu
+  useEffect(() => setMenuOpen(false), [location])
+
+  useEffect(() => {
+    if (!menuOpen) return
+    const openButton = document.activeElement
+    const closeOnEscape = (e) => { if (e.key === 'Escape') setMenuOpen(false) }
+    closeButton.current.focus()
+    window.addEventListener('keydown', closeOnEscape)
+    return () => {
+      window.removeEventListener('keydown', closeOnEscape)
+      openButton?.focus()
+    }
+  }, [menuOpen])
+
+  return (
+    <div className="full-height flex flex-col md:flex-row overflow-hidden" style={{ backgroundColor: 'var(--bg-base)' }}>
+
+      {/* ── Top bar (phones) ────────────────────────────────── */}
+      <header
+        className="md:hidden flex-shrink-0 flex items-center h-14 pl-1 pr-4"
+        style={{ backgroundColor: 'var(--bg-surface)', borderBottom: '1px solid var(--border)' }}
+      >
+        <button onClick={() => setMenuOpen(true)} className="p-3 mr-1 rounded-lg text-slate-400"
+          aria-label="Open menu" aria-expanded={menuOpen} aria-controls="menu">
+          <Menu size={20} />
+        </button>
+        <Logo />
+        <div className="ml-auto"><LiveStatus isConnected={isConnected} /></div>
+      </header>
+
+      {/* ── Sidebar ─────────────────────────────────────────── */}
+      {menuOpen && <div onClick={() => setMenuOpen(false)} className="md:hidden fixed inset-0 z-30 bg-black/60 animate-fade-in" />}
+      <aside
+        id="menu"
+        className={`fixed inset-y-0 left-0 z-40 w-64 flex flex-col duration-200 motion-reduce:transition-none
+          md:static md:w-56 md:flex-shrink-0 md:visible md:translate-x-0
+          ${menuOpen ? 'transition-transform' : 'transition-[transform,visibility] -translate-x-full invisible'}`}
+        style={{
+          backgroundColor: 'var(--bg-surface)',
+          borderRight: '1px solid var(--border)',
+        }}
+      >
+        <div className="flex items-center justify-between h-14 pl-4 pr-1 md:h-auto md:py-5" style={{ borderBottom: '1px solid var(--border)' }}>
+          <Logo />
+          <button ref={closeButton} onClick={() => setMenuOpen(false)} className="md:hidden p-3 rounded-lg text-slate-400" aria-label="Close menu">
+            <X size={20} />
+          </button>
+        </div>
+
+        {/* Nav */}
+        <nav className="flex-1 overflow-y-auto px-3 py-3 space-y-4">
+          {NAV_GROUPS.map(({ label, items }) => (
+            <div key={label}>
+              <div
+                className="text-[9px] font-semibold uppercase tracking-widest px-3 mb-1.5"
+                style={{ color: 'var(--text-muted)' }}
+              >
+                {label}
+              </div>
+              <div className="space-y-0.5">
+                {items.map((item) => <NavItem key={item.path} {...item} />)}
+              </div>
+            </div>
+          ))}
+        </nav>
+
+        {/* Status footer */}
+        <div className="px-4 pb-4 pt-3" style={{ borderTop: '1px solid var(--border)' }}>
+          <div className="flex items-center justify-between mb-2.5">
+            <LiveStatus isConnected={isConnected} />
+            <Radio size={11} style={{ color: isConnected ? '#34d399' : 'var(--text-muted)' }} />
+          </div>
+          <button
+            onClick={onLogout}
+            className="flex items-center gap-2 w-full px-2 py-1.5 rounded-lg text-[11px] font-medium transition-all duration-150"
+            style={{ color: 'var(--text-muted)', background: 'none', border: 'none', cursor: 'pointer' }}
+            onMouseEnter={e => { e.currentTarget.style.color = '#f87171'; e.currentTarget.style.background = 'rgba(239,68,68,0.08)' }}
+            onMouseLeave={e => { e.currentTarget.style.color = 'var(--text-muted)'; e.currentTarget.style.background = 'none' }}
+          >
+            <LogOut size={12} />
+            Sign out
+          </button>
+        </div>
+      </aside>
+
+      {/* ── Main: the key makes every page start at its top ──── */}
+      <main key={location.pathname} className="flex-1 min-w-0 overflow-y-auto overflow-x-hidden md:overflow-x-auto" style={{ backgroundColor: 'var(--bg-base)' }}>
+        {children}
+      </main>
+    </div>
+  )
+}
+
 export default function App() {
   const [wsEvents, setWsEvents] = useState([])
   const [authenticated, setAuthenticated] = useState(isAuthenticated)
@@ -92,103 +229,16 @@ export default function App() {
 
   return (
     <BrowserRouter>
-      <div className="flex h-screen overflow-hidden" style={{ backgroundColor: 'var(--bg-base)' }}>
-
-        {/* ── Sidebar ─────────────────────────────────────────── */}
-        <aside
-          className="w-56 flex-shrink-0 flex flex-col"
-          style={{
-            backgroundColor: 'var(--bg-surface)',
-            borderRight: '1px solid var(--border)',
-          }}
-        >
-          {/* Logo */}
-          <div className="px-4 py-5" style={{ borderBottom: '1px solid var(--border)' }}>
-            <div className="flex items-center gap-3">
-              <div
-                className="w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0"
-                style={{
-                  background: 'linear-gradient(135deg, #10b981 0%, #3b82f6 100%)',
-                  boxShadow: '0 0 16px rgba(16,185,129,0.3)',
-                }}
-              >
-                <Zap size={15} color="white" strokeWidth={2.5} />
-              </div>
-              <div>
-                <div className="text-[13px] font-bold tracking-tight" style={{ color: 'var(--text-primary)' }}>
-                  CryptoBot Pro
-                </div>
-                <div className="text-[10px] font-medium" style={{ color: 'var(--text-muted)' }}>
-                  v2.0 · Quant Edition
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Nav */}
-          <nav className="flex-1 overflow-y-auto px-3 py-3 space-y-4">
-            {NAV_GROUPS.map(({ label, items }) => (
-              <div key={label}>
-                <div
-                  className="text-[9px] font-semibold uppercase tracking-widest px-3 mb-1.5"
-                  style={{ color: 'var(--text-muted)' }}
-                >
-                  {label}
-                </div>
-                <div className="space-y-0.5">
-                  {items.map((item) => <NavItem key={item.path} {...item} />)}
-                </div>
-              </div>
-            ))}
-          </nav>
-
-          {/* Status footer */}
-          <div className="px-4 pb-4 pt-3" style={{ borderTop: '1px solid var(--border)' }}>
-            <div className="flex items-center justify-between mb-2.5">
-              <div className="flex items-center gap-2">
-                {isConnected ? (
-                  <>
-                    <div className="live-dot" />
-                    <span className="text-[11px] font-medium" style={{ color: '#34d399' }}>
-                      Live
-                    </span>
-                  </>
-                ) : (
-                  <>
-                    <Circle size={7} style={{ color: '#ef4444', fill: '#ef4444' }} />
-                    <span className="text-[11px] font-medium" style={{ color: '#f87171' }}>
-                      Offline
-                    </span>
-                  </>
-                )}
-              </div>
-              <Radio size={11} style={{ color: isConnected ? '#34d399' : 'var(--text-muted)' }} />
-            </div>
-            <button
-              onClick={handleLogout}
-              className="flex items-center gap-2 w-full px-2 py-1.5 rounded-lg text-[11px] font-medium transition-all duration-150"
-              style={{ color: 'var(--text-muted)', background: 'none', border: 'none', cursor: 'pointer' }}
-              onMouseEnter={e => { e.currentTarget.style.color = '#f87171'; e.currentTarget.style.background = 'rgba(239,68,68,0.08)' }}
-              onMouseLeave={e => { e.currentTarget.style.color = 'var(--text-muted)'; e.currentTarget.style.background = 'none' }}
-            >
-              <LogOut size={12} />
-              Sign out
-            </button>
-          </div>
-        </aside>
-
-        {/* ── Main ──────────────────────────────────────────────── */}
-        <main className="flex-1 overflow-auto" style={{ backgroundColor: 'var(--bg-base)' }}>
-          <Routes>
-            <Route path="/" element={<Dashboard wsEvents={wsEvents} />} />
-            <Route path="/strategies" element={<Strategies wsEvents={wsEvents} />} />
-            <Route path="/portfolio" element={<Portfolio wsEvents={wsEvents} />} />
-            <Route path="/trades" element={<Trades />} />
-            <Route path="/backtest" element={<Backtest />} />
-            <Route path="/settings" element={<SettingsPage />} />
-          </Routes>
-        </main>
-      </div>
+      <Layout isConnected={isConnected} onLogout={handleLogout}>
+        <Routes>
+          <Route path="/" element={<Dashboard wsEvents={wsEvents} />} />
+          <Route path="/strategies" element={<Strategies wsEvents={wsEvents} />} />
+          <Route path="/portfolio" element={<Portfolio wsEvents={wsEvents} />} />
+          <Route path="/trades" element={<Trades />} />
+          <Route path="/backtest" element={<Backtest />} />
+          <Route path="/settings" element={<SettingsPage />} />
+        </Routes>
+      </Layout>
     </BrowserRouter>
   )
 }

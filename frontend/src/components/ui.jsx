@@ -23,6 +23,11 @@ export function fmtPrice(value) {
   return `$${value.toFixed(6)}`
 }
 
+/** Coin amounts: 0.07011 BTC, but 44,003,597 PEPE */
+export function fmtQty(value) {
+  return value >= 100000 ? Math.round(value).toLocaleString('en-US') : Number(value).toFixed(5)
+}
+
 export function fmtNumber(value) {
   if (value === null || value === undefined) return '—'
   return value.toLocaleString('en-US')
@@ -52,7 +57,7 @@ export function TrendIcon({ value, size = 14 }) {
 // ─── PageHeader ───────────────────────────────────────────────
 export function PageHeader({ title, subtitle, actions, onRefresh, loading }) {
   return (
-    <div className="flex items-start justify-between mb-6">
+    <div className="flex items-start justify-between gap-4 mb-6">
       <div>
         <h1 className="text-[18px] font-bold tracking-tight" style={{ color: 'var(--text-primary)' }}>
           {title}
@@ -76,17 +81,17 @@ export function PageHeader({ title, subtitle, actions, onRefresh, loading }) {
 }
 
 // ─── StatCard ─────────────────────────────────────────────────
-export function StatCard({ title, value, subtitle, icon: Icon, accentColor = '#10b981', trend, sparkline }) {
+export function StatCard({ title, value, subtitle, icon: Icon, accentColor = '#10b981', trend, sparkline, className = '' }) {
   return (
-    <div className="stat-card animate-fade-in">
+    <div className={`stat-card animate-fade-in ${className}`}>
       {/* accent glow at top matching color */}
       <div style={{
         position: 'absolute', top: 0, left: 0, right: 0, height: 1,
         background: `linear-gradient(90deg, transparent, ${accentColor}55, transparent)`
       }} />
-      <div className="flex items-start justify-between mb-3">
+      <div className="flex items-start justify-between gap-1 mb-3">
         <span
-          className="text-[10px] font-semibold uppercase tracking-widest"
+          className="text-[10px] font-semibold uppercase tracking-wide md:tracking-widest"
           style={{ color: 'var(--text-muted)' }}
         >
           {title}
@@ -101,7 +106,7 @@ export function StatCard({ title, value, subtitle, icon: Icon, accentColor = '#1
         )}
       </div>
       <div
-        className="text-[22px] font-bold mono tracking-tight mb-1"
+        className="stat-value font-bold mono tracking-tight mb-1"
         style={{ color: accentColor }}
       >
         {value}

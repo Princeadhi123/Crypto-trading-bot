@@ -34,6 +34,8 @@ const PERIODS = [
 const HOLD = 'hold_btc'
 const runName = (name) => name === HOLD ? 'Buy & hold BTC' : name
 const percent = (value) => value == null ? '–' : `${value}%`
+// Table columns that do not fit on a phone
+const WIDE = 'hidden md:table-cell'
 
 const card = { backgroundColor: 'var(--bg-surface)', border: '1px solid var(--border)' }
 
@@ -56,6 +58,7 @@ const times = (pct) => {
   const multiple = 1 + pct / 100
   return `×${multiple >= 100 ? Math.round(multiple).toLocaleString() : multiple.toPrecision(3)}`
 }
+const price = (value) => value?.toLocaleString('en-US', { maximumSignificantDigits: 6 })
 const money = (value) => (value < 0 ? '-$' : '$') + Math.abs(value).toLocaleString(
   undefined, Math.abs(value) >= 1e6 ? { notation: 'compact', maximumFractionDigits: 2 } : undefined)
 
@@ -131,6 +134,7 @@ export default function Backtest() {
   const [applied, setApplied] = useState(false)
   const [selectedRun, setSelectedRun] = useState(null) // the run shown in detail
   const pollRef = useRef(null)
+  const detailRef = useRef(null)
 
   const fetchJobs = async () => {
     try { setJobs((await botApi.getBacktestJobs()).data) } catch { /* noop */ }
@@ -189,6 +193,11 @@ export default function Backtest() {
     try { setJob((await botApi.getBacktestJob(jobId)).data) } catch { /* noop */ }
   }
 
+  const showRun = (name) => {
+    setSelectedRun(name)
+    detailRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })  // only moves if it is off the screen
+  }
+
   const toggle = (list, setList, item) =>
     setList(list.includes(item) ? list.filter(x => x !== item) : [...list, item])
 
@@ -200,7 +209,7 @@ export default function Backtest() {
   const fmtReturn = asMultiple ? times : signed
 
   return (
-    <div className="p-6 space-y-5">
+    <div className="p-4 md:p-6 space-y-5">
       <PageHeader
         icon={FlaskConical}
         title="Backtesting Lab"
@@ -328,7 +337,7 @@ export default function Backtest() {
       {/* ── Leaderboard ──────────────────────────────────────── */}
       {result && (
         <div className="rounded-xl p-4" style={card}>
-          <div className="flex items-center justify-between mb-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
             <div className="flex items-center gap-2">
               <Trophy size={15} color="#facc15" />
               <span className="text-[13px] font-semibold" style={{ color: 'var(--text-primary)' }}>Strategy Leaderboard</span>
@@ -345,33 +354,33 @@ export default function Backtest() {
             <table className="w-full text-[12px]">
               <thead>
                 <tr className="text-slate-500 text-left">
-                  {['#', 'Configuration', asMultiple ? 'Return (× your money)' : 'Return %', 'Coins', 'Win Rate', 'Trades', 'Sharpe', 'Max DD %', 'Profit Factor', ''].map(h => (
-                    <th key={h} className="py-2 pr-4 font-medium">{h}</th>
+                  {[['#'], ['Configuration'], [asMultiple ? 'Return (× your money)' : 'Return %'], ['Coins', WIDE], ['Win Rate', WIDE],
+                    ['Trades', WIDE], ['Sharpe', WIDE], ['Max DD %'], ['Profit Factor', WIDE], ['']].map(([h, wide = '']) => (
+                    <th key={h} className={`py-2 pr-2 md:pr-4 font-medium ${wide}`}>{h}</th>
                   ))}
                 </tr>
               </thead>
               <tbody>
                 {result.comparison.map((row, i) => (
-                  <tr key={row.name} className="border-t" style={{ borderColor: 'rgba(100,116,139,0.1)' }}>
-                    <td className="py-2 pr-4">{row.name === result.winner ? '🏆' : i + 1}</td>
-                    <td className="py-2 pr-4 font-semibold capitalize" style={{ color: 'var(--text-primary)' }}>
+                  <tr key={row.name} onClick={() => showRun(row.name)} className="border-t cursor-pointer" style={{ borderColor: 'rgba(100,116,139,0.1)' }}>
+                    <td className="py-2 pr-2 md:pr-4">{row.name === result.winner ? '🏆' : i + 1}</td>
+                    <td className="py-2 pr-2 md:pr-4 font-semibold capitalize" style={{ color: 'var(--text-primary)' }}>
                       {runName(row.name)}
                       {row.name === HOLD && <div className="text-[10px] font-normal normal-case text-slate-500">bought on the first day and kept</div>}
                       {row.halted_on && <div className="text-[10px] font-normal normal-case" style={{ color: '#fbbf24' }}>stopped buying {fmtDay(row.halted_on)}</div>}
                     </td>
-                    <td className="py-2 pr-4 font-bold" style={{ color: row.total_return_pct >= 0 ? '#4ade80' : '#f87171' }}>
+                    <td className="py-2 pr-2 md:pr-4 font-bold" style={{ color: row.total_return_pct >= 0 ? '#4ade80' : '#f87171' }}>
                       {fmtReturn(row.total_return_pct)}
                     </td>
-                    <td className="py-2 pr-4">{row.coins}</td>
-                    <td className="py-2 pr-4">{percent(row.win_rate)}</td>
-                    <td className="py-2 pr-4">{row.total_trades}</td>
-                    <td className="py-2 pr-4">{row.sharpe_ratio}</td>
-                    <td className="py-2 pr-4 text-red-400">{row.max_drawdown_pct}%</td>
-                    <td className="py-2 pr-4">{row.name === HOLD ? '–' : row.profit_factor ?? '∞'}</td>
+                    <td className={`py-2 pr-2 md:pr-4 ${WIDE}`}>{row.coins}</td>
+                    <td className={`py-2 pr-2 md:pr-4 ${WIDE}`}>{percent(row.win_rate)}</td>
+                    <td className={`py-2 pr-2 md:pr-4 ${WIDE}`}>{row.total_trades}</td>
+                    <td className={`py-2 pr-2 md:pr-4 ${WIDE}`}>{row.sharpe_ratio}</td>
+                    <td className="py-2 pr-2 md:pr-4 text-red-400">{row.max_drawdown_pct}%</td>
+                    <td className={`py-2 pr-2 md:pr-4 ${WIDE}`}>{row.name === HOLD ? '–' : row.profit_factor ?? '∞'}</td>
                     <td className="py-2">
-                      <button onClick={() => setSelectedRun(row.name)}
-                        className="flex items-center gap-1 text-[11px]" style={{ color: '#60a5fa' }}>
-                        Detail <ArrowRight size={11} />
+                      <button className="flex items-center gap-1 text-[11px]" style={{ color: '#60a5fa' }}>
+                        <span className="max-[359px]:hidden">Detail</span> <ArrowRight size={11} />
                       </button>
                     </td>
                   </tr>
@@ -397,23 +406,25 @@ export default function Backtest() {
       {/* ── Single run report ────────────────────────────────── */}
       {activeReport && (
         <>
-          <div className="text-[12px] text-slate-500 capitalize">
-            Detail view: <span className="font-semibold" style={{ color: 'var(--text-primary)' }}>{runName(shownRun)}</span>
-          </div>
-          {activeReport.metrics.halted_on && (
-            <div className="text-[12px]" style={{ color: '#fbbf24' }}>
-              This run reached your max drawdown limit on {fmtDay(activeReport.metrics.halted_on)} and stopped buying. Raise the
-              limit on the Settings page to see how it would have gone on.
+          <div ref={detailRef} className="space-y-5">
+            <div className="text-[12px] text-slate-500 capitalize">
+              Detail view: <span className="font-semibold" style={{ color: 'var(--text-primary)' }}>{runName(shownRun)}</span>
             </div>
-          )}
-          <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-3">
-            <MetricTile label="Final Equity" value={money(activeReport.metrics.final_equity)} />
-            <MetricTile label="Total Return" value={fmtReturn(activeReport.metrics.total_return_pct)} positive={activeReport.metrics.total_return_pct >= 0} />
-            <MetricTile label="Win Rate" value={percent(activeReport.metrics.win_rate)}
-              positive={shownRun === HOLD ? undefined : activeReport.metrics.win_rate >= 50} />
-            <MetricTile label="Sharpe" value={activeReport.metrics.sharpe_ratio} positive={activeReport.metrics.sharpe_ratio > 1} />
-            <MetricTile label="Max Drawdown" value={`${activeReport.metrics.max_drawdown_pct}%`} positive={false} />
-            <MetricTile label="Trades / Fees" value={`${activeReport.metrics.total_trades} / ${money(activeReport.metrics.total_fees)}`} />
+            {activeReport.metrics.halted_on && (
+              <div className="text-[12px]" style={{ color: '#fbbf24' }}>
+                This run reached your max drawdown limit on {fmtDay(activeReport.metrics.halted_on)} and stopped buying. Raise the
+                limit on the Settings page to see how it would have gone on.
+              </div>
+            )}
+            <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-3">
+              <MetricTile label="Final Equity" value={money(activeReport.metrics.final_equity)} />
+              <MetricTile label="Total Return" value={fmtReturn(activeReport.metrics.total_return_pct)} positive={activeReport.metrics.total_return_pct >= 0} />
+              <MetricTile label="Win Rate" value={percent(activeReport.metrics.win_rate)}
+                positive={shownRun === HOLD ? undefined : activeReport.metrics.win_rate >= 50} />
+              <MetricTile label="Sharpe" value={activeReport.metrics.sharpe_ratio} positive={activeReport.metrics.sharpe_ratio > 1} />
+              <MetricTile label="Max Drawdown" value={`${activeReport.metrics.max_drawdown_pct}%`} positive={false} />
+              <MetricTile label="Trades / Fees" value={`${activeReport.metrics.total_trades} / ${money(activeReport.metrics.total_fees)}`} />
+            </div>
           </div>
 
           {/* Equity curve */}
@@ -470,9 +481,9 @@ export default function Backtest() {
               </ResponsiveContainer>
               <div className="mt-2 space-y-1">
                 {activeReport.strategy_breakdown.map(s => (
-                  <div key={s.strategy} className="flex justify-between text-[11px]">
+                  <div key={s.strategy} className="flex flex-wrap justify-between gap-x-3 text-[11px]">
                     <span className="text-slate-400">{s.strategy}</span>
-                    <span>
+                    <span className="ml-auto">
                       <span className="text-slate-500 mr-3">{s.trades} trades · {s.win_rate}% WR</span>
                       <span style={{ color: s.total_pnl >= 0 ? '#4ade80' : '#f87171' }}>{money(s.total_pnl)}</span>
                     </span>
@@ -489,27 +500,27 @@ export default function Backtest() {
               Trade Log <span className="text-slate-500 font-normal">(last {activeReport.trades.length})</span>
             </div>
             <div className="overflow-x-auto max-h-80 overflow-y-auto">
-              <table className="w-full text-[11px]">
+              <table className="w-full text-[11px] stacked">
                 <thead className="sticky top-0" style={{ backgroundColor: 'var(--bg-surface)' }}>
                   <tr className="text-slate-500 text-left">
-                    {['Symbol', 'Side', 'Strategy', 'Entry', 'Exit', 'PnL', 'Reason', 'Opened'].map(h => (
-                      <th key={h} className="py-1.5 pr-3 font-medium">{h}</th>
+                    {[['Symbol'], ['Side', WIDE], ['Strategy', WIDE], ['Entry'], ['Exit'], ['PnL'], ['Reason', WIDE], ['Opened']].map(([h, wide = '']) => (
+                      <th key={h} className={`py-1.5 pr-3 font-medium ${wide}`}>{h}</th>
                     ))}
                   </tr>
                 </thead>
                 <tbody>
                   {activeReport.trades.slice().reverse().map((t, i) => (
-                    <tr key={i} className="border-t" style={{ borderColor: 'rgba(100,116,139,0.08)' }}>
-                      <td className="py-1.5 pr-3">{t.symbol}</td>
-                      <td className="py-1.5 pr-3" style={{ color: t.side === 'BUY' ? '#4ade80' : '#f87171' }}>{t.side}</td>
-                      <td className="py-1.5 pr-3 text-slate-400">{t.strategy}</td>
-                      <td className="py-1.5 pr-3">{t.entry_price}</td>
-                      <td className="py-1.5 pr-3">{t.exit_price}</td>
-                      <td className="py-1.5 pr-3 font-semibold" style={{ color: t.pnl >= 0 ? '#4ade80' : '#f87171' }}>
-                        {t.pnl >= 0 ? '+' : ''}{t.pnl}
+                    <tr key={i} className="border-t max-md:px-0 max-md:py-2" style={{ borderColor: 'rgba(100,116,139,0.08)' }}>
+                      <td className="py-1.5 pr-3 order-first col-span-3">{t.symbol}</td>
+                      <td className={`py-1.5 pr-3 ${WIDE}`} style={{ color: t.side === 'BUY' ? '#4ade80' : '#f87171' }}>{t.side}</td>
+                      <td className={`py-1.5 pr-3 text-slate-400 ${WIDE}`}>{t.strategy}</td>
+                      <td data-label="Entry" className="py-1.5 pr-3">{price(t.entry_price)}</td>
+                      <td data-label="Exit" className="py-1.5 pr-3">{price(t.exit_price)}</td>
+                      <td className="py-1.5 pr-3 order-first col-span-3 max-md:text-right font-semibold" style={{ color: t.pnl >= 0 ? '#4ade80' : '#f87171' }}>
+                        {t.pnl >= 0 ? '+' : ''}{money(Math.round(t.pnl * 100) / 100)}
                       </td>
-                      <td className="py-1.5 pr-3 text-slate-500">{t.exit_reason}</td>
-                      <td className="py-1.5 text-slate-500">{t.opened_at}</td>
+                      <td className={`py-1.5 pr-3 text-slate-500 ${WIDE}`}>{t.exit_reason}</td>
+                      <td data-label="Opened" className="py-1.5 max-md:text-right text-slate-500 whitespace-nowrap">{dayOnly(t.opened_at)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -526,7 +537,7 @@ export default function Backtest() {
           <div className="space-y-1.5">
             {jobs.map(j => (
               <button key={j.id} onClick={() => loadJob(j.id)}
-                className="w-full flex items-center justify-between p-2 rounded-lg text-left transition-all hover:opacity-80"
+                className="w-full flex flex-wrap items-center justify-between gap-x-3 p-2 rounded-lg text-left transition-all hover:opacity-80"
                 style={{ backgroundColor: 'var(--bg-base)' }}>
                 <div className="flex items-center gap-2 text-[12px]">
                   {j.status === 'completed' ? <CheckCircle2 size={13} color="#4ade80" />
