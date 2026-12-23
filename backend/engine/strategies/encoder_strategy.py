@@ -1,19 +1,23 @@
 """
-Encoder Filter: a small Transformer encoder that scales trend positions down.
+Encoder Filter: a small Transformer encoder that resizes trend positions.
 
-Combines two published ideas:
+Combines three published ideas:
 - "Trading with the Momentum Transformer" (Wood et al., 2021): train attention
   directly on the Sharpe ratio after costs instead of on price forecasts.
 - Cross-asset attention, as in CryptoGAT (arXiv 2606.27670, 2026): let every
   coin look at the others before deciding.
+- DeePM (arXiv 2601.05975, 2026): make the worst quarters count more in
+  training, and let the cross-asset part start switched off.
 
 Each coin's last 60 days of features are cut into 12 patches of 5 days. Two
-encoder layers read the patches, a third attends across coins, and a sigmoid
-gives a gate between 0 and 1 that multiplies the coin's Donchian Ensemble
-score. The network can cut a trend position but never open one.
+encoder layers read the patches, a third attends across coins, and the result
+is a multiplier between 0 and 1.5 for the coin's Donchian Ensemble score. An
+untrained network answers exactly 1, the plain trend rule, so it only deviates
+where the training data paid for it. It can never open a position.
 
-A first version set positions on its own, without the trend rule. It lost money
-in every test period (see research/README.md), so it was replaced.
+Two earlier versions are in research/README.md: one set positions on its own and
+lost money in every period; the next could only cut positions and removed most
+of the profit.
 
 Training happens offline (`python -m research.train_encoder`). Weights are
 stored per test year: encoder_2025.npz only saw data from before 2025. Each
@@ -36,13 +40,14 @@ from .portfolio_strategy import (Panel, PortfolioStrategy, panel_from_frames, si
 
 WEIGHTS_DIR = Path(__file__).resolve().parents[1] / "model_weights"
 SEQ_DAYS, PATCH_DAYS, HEADS = 60, 5, 4
-GATE_BIAS = 2.0          # an untrained gate starts near 0.9: keep the trend rule's position
+MAX_SIZE = 1.5           # an untrained model starts at 1.0: exactly the trend rule's position
 FEATURES = ("ret_1", "ret_5", "ret_20", "ret_60", "ret_120", "vol_ratio", "donchian", "sma200_gap",
-            "volume_trend", "btc_ret_1", "btc_ret_20", "breadth")
+            "volume_trend", "btc_ret_1", "btc_ret_20", "breadth", "macd_8_24", "macd_16_48", "macd_32_96",
+            "high_365_gap", "rank_60", "btc_sma200_gap")
 
 
-def build_features(panel: Panel) -> np.ndarray:
-    """[days, coins, features], each value known at that day's close."""
+def build_features(panel: Panel, mask: pd.DataFrame) -> np.ndarray:
+    """[days, coins, features], each value known at that day's close. `mask` is the traded universe."""
     close, volume = panel["close"], panel["quote_volume"]
     returns = close.pct_change(fill_method=None)
     daily_vol = returns.ewm(span=60, min_periods=30).std().clip(lower=1e-3)
@@ -58,6 +63,11 @@ def build_features(panel: Panel) -> np.ndarray:
     def broadcast(series: pd.Series) -> pd.DataFrame:
         return pd.DataFrame(np.repeat(series.to_numpy()[:, None], close.shape[1], axis=1), close.index, close.columns)
 
+    def macd(short: int, long: int) -> pd.DataFrame:
+        gap = close.ewm(span=short, min_periods=long).mean() - close.ewm(span=long, min_periods=long).mean()
+        gap = gap / (close * daily_vol)
+        return gap / gap.rolling(252, min_periods=60).std()
+
     columns = {
         **{f"ret_{d}": scaled(d) for d in (1, 5, 20, 60, 120)},
         "vol_ratio": np.log(returns.rolling(20).std() / returns.rolling(90).std()),
@@ -67,6 +77,10 @@ def build_features(panel: Panel) -> np.ndarray:
         "btc_ret_1": broadcast(scaled(1)[market]),
         "btc_ret_20": broadcast(scaled(20)[market]),
         "breadth": broadcast(breadth),
+        **{f"macd_{s}_{l}": macd(s, l) for s, l in ((8, 24), (16, 48), (32, 96))},
+        "high_365_gap": (close / close.rolling(365, min_periods=120).max() - 1) * 3,
+        "rank_60": close.pct_change(60, fill_method=None).where(mask).rank(axis=1, pct=True) * 2 - 1,
+        "btc_sma200_gap": broadcast((close[market] / close[market].rolling(200, min_periods=100).mean() - 1) * 3),
     }
     stacked = np.stack([columns[name].to_numpy(dtype=float) for name in FEATURES], axis=-1)
     return np.clip(np.nan_to_num(stacked, nan=0.0, posinf=5.0, neginf=-5.0), -5, 5).astype(np.float32)
@@ -82,12 +96,14 @@ def _linear(x, p, name):
     return x @ p[f"{name}.weight"].T + p[f"{name}.bias"]
 
 
-def _block(x, p, name):
+def _block(x, p, name, members=None):
     h = _layer_norm(x, p, f"{name}.norm1")
     b, n, d = h.shape
     q, k, v = np.split(_linear(h, p, f"{name}.qkv"), 3, axis=-1)
     q, k, v = (a.reshape(b, n, HEADS, d // HEADS).transpose(0, 2, 1, 3) for a in (q, k, v))
     scores = q @ k.transpose(0, 1, 3, 2) / np.sqrt(d // HEADS)
+    if members is not None:
+        scores = np.where(members[:, None, None, :], scores, -np.inf)
     scores = np.exp(scores - scores.max(-1, keepdims=True))
     mixed = (scores / scores.sum(-1, keepdims=True)) @ v
     x = x + _linear(mixed.transpose(0, 2, 1, 3).reshape(b, n, d), p, f"{name}.proj")
@@ -95,14 +111,18 @@ def _block(x, p, name):
     return x + _linear(h, p, f"{name}.fc2")
 
 
-def forward(params: dict, sequences: np.ndarray) -> np.ndarray:
-    """sequences [coins, SEQ_DAYS, features] -> gates [coins] in (0, 1)."""
-    coins = sequences.shape[0]
-    x = _linear(sequences.reshape(coins, SEQ_DAYS // PATCH_DAYS, -1), params, "embed") + params["pos"]
-    x = _block(_block(x, params, "time1"), params, "time2")
-    across = _block(x[:, -1, :][None], params, "assets")[0]
-    logits = _linear(_layer_norm(across, params, "norm"), params, "head")[:, 0]
-    return 1 / (1 + np.exp(-(logits + GATE_BIAS)))
+def forward(params: dict, sequences: np.ndarray, members: np.ndarray) -> np.ndarray:
+    """members [days, coins] marks each day's universe; sequences [members.sum(), SEQ_DAYS, features]
+    holds those coins only, in the same order. Returns [days, coins] multipliers in (0, MAX_SIZE)."""
+    importance = np.exp(params["select"] - params["select"].max())
+    x = sequences * (importance / importance.sum() * len(importance))
+    x = _linear(x.reshape(len(x), SEQ_DAYS // PATCH_DAYS, -1), params, "embed") + params["pos"]
+    x = _block(_block(x, params, "time1"), params, "time2")[:, -1]
+    own = np.zeros((*members.shape, x.shape[-1]), x.dtype)
+    own[members] = x
+    mixed = own + params["rezero"] * (_block(own, params, "assets", members) - own)
+    logits = _linear(_layer_norm(mixed, params, "norm"), params, "head")[..., 0]
+    return MAX_SIZE / (1 + (MAX_SIZE - 1) * np.exp(-logits))
 
 
 @lru_cache(maxsize=16)
@@ -138,19 +158,21 @@ class EncoderFilterStrategy(PortfolioStrategy):
         return pd.Timestamp(f"{(available_years() or [2100])[0]}-01-01")
 
     def scores(self, panel: Panel, mask: pd.DataFrame, last_only: bool = False) -> pd.DataFrame:
-        """Donchian score times the gate."""
-        trend = donchian_score(panel["close"])
-        features = build_features(panel)
-        members = mask.to_numpy()
+        """Donchian score times the encoder's multiplier, at most a full position."""
+        members, years = mask.to_numpy(), mask.index.year
         out = np.zeros(members.shape)
-        days = range(len(members) - 1, len(members)) if last_only else range(len(members))
-        for t in days:
-            coins = np.flatnonzero(members[t])
-            models = models_for(mask.index[t].year) if len(coins) and t + 1 >= SEQ_DAYS else []
-            if models:
-                sequences = features[t - SEQ_DAYS + 1:t + 1, coins].transpose(1, 0, 2)
-                out[t, coins] = np.mean([forward(m, sequences) for m in models], axis=0)
-        return pd.DataFrame(out, index=mask.index, columns=mask.columns) * trend
+        days = np.flatnonzero(members.any(axis=1) & (np.arange(len(members)) >= SEQ_DAYS - 1))
+        days = days[days == len(members) - 1] if last_only else days
+        if len(days):
+            windows = np.lib.stride_tricks.sliding_window_view(build_features(panel, mask), SEQ_DAYS, axis=0)
+        for year in np.unique(years[days]):
+            models, wanted = models_for(year), days[years[days] == year]
+            for part in np.array_split(wanted, len(wanted) // 64 + 1) if models else []:
+                day, coin = np.nonzero(members[part])
+                sequences = windows[part[day] - SEQ_DAYS + 1, coin].transpose(0, 2, 1)
+                sizes = np.mean([forward(m, sequences, members[part]) for m in models], axis=0)
+                out[part] = np.where(members[part], sizes, 0.0)
+        return (pd.DataFrame(out, index=mask.index, columns=mask.columns) * donchian_score(panel["close"])).clip(upper=1.0)
 
     def weights_history(self, panel: Panel) -> pd.DataFrame:
         mask = universe_mask(panel, self.top_n)

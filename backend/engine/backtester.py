@@ -36,6 +36,7 @@ from engine.strategy_performance_tracker import StrategyPerformanceTracker
 logger = logging.getLogger(__name__)
 
 WINDOW_CANDLES = 1000         # lookback fed to strategies (matches live OHLCV_LIMIT)
+MIN_UNSEEN_DAYS = 365         # a strategy needs this many days its models cannot know to win a comparison
 CANDLES_PER_YEAR = {"1m": 525600, "5m": 105120, "15m": 35040, "1h": 8760, "4h": 2190, "1d": 365}
 
 
@@ -475,7 +476,7 @@ def _run_portfolio_job(job: Any, registry: dict, config: BacktestConfig, risk_kw
     if early:
         panel = {name: early_history.join(early[name], panel[name]) for name in panel}
     job["hold_btc_pct"] = _hold_bitcoin(panel, begin, config, volume_share)
-    unseen = _unseen_since(registry, config)
+    judged, unseen = _judged_runs(runs, registry, begin, panel["close"].index[-1])
     results = {}
     for name, keys in runs.items():
         label = " + ".join(registry[k].name for k in keys)
@@ -487,7 +488,7 @@ def _run_portfolio_job(job: Any, registry: dict, config: BacktestConfig, risk_kw
         report = Backtester(registry)._build_report(config, run.trades, curve, keys)
         report["config"].update(symbols=[f"top coins of {panel['close'].shape[1]}"], days=len(curve))
         report["metrics"]["halted_on"] = str(run.halted_on.date()) if run.halted_on is not None else None
-        if unseen and unseen > begin:                     # the part no trained model could know in advance
+        if unseen and name in judged:                     # the part no judged model could know in advance
             known = run.equity[:unseen - pd.Timedelta(days=1)]
             report["metrics"]["unseen_return_pct"] = round((run.equity.iloc[-1] / known.iloc[-1] - 1) * 100, 2)
         results[name] = report
@@ -497,7 +498,8 @@ def _run_portfolio_job(job: Any, registry: dict, config: BacktestConfig, risk_kw
     comparison = sorted(({"name": k, **v["metrics"]} for k, v in results.items()),
                         key=lambda r: r["total_return_pct"], reverse=True)
     # Never pick the winner on years a model may have known
-    best = max(comparison, key=lambda r: r.get("unseen_return_pct", r["total_return_pct"]))
+    best = max((r for r in comparison if r["name"] in judged),
+               key=lambda r: r.get("unseen_return_pct", r["total_return_pct"]))
     job["result"] = {"mode": "compare", "comparison": comparison, "runs": results, "best": best["name"]}
 
 
@@ -512,10 +514,16 @@ def _hold_bitcoin(panel: dict, begin: pd.Timestamp, config: BacktestConfig,
     return round((run.equity.iloc[-1] / config.initial_balance - 1) * 100, 2)
 
 
-def _unseen_since(registry: dict, config: BacktestConfig) -> Optional[pd.Timestamp]:
-    """First day that none of the chosen strategies' trained models can already know."""
-    days = [registry[k].unseen_since() for k in config.strategies if hasattr(registry[k], "unseen_since")]
-    return max((d for d in days if d is not None), default=None)
+def _judged_runs(runs: dict[str, list[str]], registry: dict, begin: pd.Timestamp,
+                 end: pd.Timestamp) -> tuple[set[str], Optional[pd.Timestamp]]:
+    """Which runs may win a comparison, and from which day on they are compared (None: all of it).
+    A run whose models can already know all but the last MIN_UNSEEN_DAYS days cannot win."""
+    since = {}
+    for name, keys in runs.items():
+        days = [registry[k].unseen_since() for k in keys if hasattr(registry[k], "unseen_since")]
+        since[name] = max([d for d in days if d is not None and d > begin], default=None)
+    judged = {n for n, d in since.items() if d is None or (end - d).days >= MIN_UNSEEN_DAYS} or set(runs)
+    return judged, max([since[n] for n in judged if since[n] is not None], default=None)
 
 
 def _tested_period(result: dict, registry: dict, config: BacktestConfig) -> Optional[dict]:

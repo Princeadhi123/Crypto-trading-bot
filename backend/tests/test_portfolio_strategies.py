@@ -1,3 +1,5 @@
+import json
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -91,11 +93,18 @@ def test_encoder_numpy_matches_pytorch():
     torch = pytest.importorskip("torch")
     from research.train_encoder import Encoder
     model = Encoder().eval()
+    members = np.array([[1, 1, 0, 1, 1], [0, 1, 1, 1, 0]], dtype=bool)              # two days, the universe changes
     x = np.random.default_rng(0).normal(size=(7, encoder_strategy.SEQ_DAYS, len(encoder_strategy.FEATURES))).astype(np.float32)
     params = {k: v.numpy() for k, v in model.state_dict().items()}
+    np.testing.assert_allclose(encoder_strategy.forward(params, x, members)[members], 1.0, atol=1e-6)    # untrained: the plain rule
     with torch.no_grad():
-        expected = model(torch.from_numpy(x)[None], torch.ones(1, 7, dtype=torch.bool))[0].numpy()
-    np.testing.assert_allclose(encoder_strategy.forward(params, x), expected, atol=1e-5)
+        for weight in model.parameters():
+            weight.add_(torch.randn_like(weight) * 0.3)
+        expected = model(torch.from_numpy(x), torch.from_numpy(members)).numpy()
+    params = {k: v.numpy() for k, v in model.state_dict().items()}
+    result = encoder_strategy.forward(params, x, members)
+    assert result[members].std() > 0.01
+    np.testing.assert_allclose(result[members], expected[members], atol=1e-5)
 
 
 def test_encoder_never_uses_a_model_from_the_future():
@@ -138,7 +147,40 @@ def test_llm_failure_falls_back_to_the_trend_rule(panel, monkeypatch, tmp_path):
     monkeypatch.setattr("engine.market_context.fetch_context", fail)
     strategy = llm_strategy.LLMOverseerStrategy()
     strategy.prepare_live(panel)
+    assert not (tmp_path / "live.json").exists()
     pd.testing.assert_frame_equal(strategy.weights_history(panel), DonchianEnsembleStrategy(top_n=10).weights_history(panel))
+
+
+def test_llm_panel_averages_the_votes_it_gets(panel, monkeypatch, tmp_path):
+    monkeypatch.setattr(llm_strategy, "HISTORY_FILE", tmp_path / "none.json")
+    monkeypatch.setattr(llm_strategy, "LIVE_FILE", tmp_path / "live.json")
+    monkeypatch.setattr(llm_client, "is_configured", lambda: True)
+    monkeypatch.setattr("engine.market_context.fetch_context", lambda _: None)
+    monkeypatch.setattr(llm_strategy, "donchian_score", lambda close: close.notna() * 0.5)      # every coin in a trend
+    sizes = dict(zip(llm_strategy.MODELS, (0.5, 0.8, 1.4, None, "no answer")))
+
+    def answer(prompt, model, max_tokens, timeout):
+        assert max_tokens == llm_strategy.MODELS[model]
+        if sizes[model] is None:
+            raise llm_client.LLMError("retired")
+        labels = [line.split(" |")[0] for line in prompt.splitlines() if line.startswith("A") and " | " in line]
+        return json.dumps({"view": model, "multipliers": {x: sizes[model] for x in labels}}) if sizes[model] != "no answer" else ""
+    monkeypatch.setattr(llm_client, "complete", answer)
+    strategy = llm_strategy.LLMOverseerStrategy()
+    strategy.prepare_live(panel)
+    decision = strategy.latest_decision()
+    assert decision["view"] == "kimi-k3.1-pro" and list(decision["votes"]) == ["kimi-k3.1-pro", "glm-5.3", "gemma-4-31b"]
+    assert set(decision["multipliers"].values()) == {0.9}                          # the average of the three answers
+    with pytest.raises(ValueError):                                                # two answers are too few
+        llm_strategy.combine_votes({m: {"view": "", "multipliers": {"BTC/USDT": 1.0}} for m in ("glm-5.3", "gemma-4-31b")})
+
+
+def test_every_stored_decision_is_the_average_of_its_votes():
+    decisions = llm_strategy.load_decisions(llm_strategy.HISTORY_FILE)
+    for day, decision in decisions.items():
+        assert len(decision["votes"]) >= llm_strategy.MIN_VOTES and set(decision["votes"]) <= set(llm_strategy.MODELS), day
+        assert list(decision["multipliers"].values()) == pytest.approx(np.mean(list(decision["votes"].values()), axis=0), abs=1e-3)
+        assert day < "2024" or len(decision["votes"]) == len(llm_strategy.MODELS), day
 
 
 def test_backtest_covers_the_requested_days(monkeypatch):
@@ -174,7 +216,7 @@ def test_backtest_marks_years_a_model_may_know_and_picks_the_winner_without_them
     monkeypatch.setattr("engine.candles.download_universe", dict)
     monkeypatch.setattr(backtester, "panel_from_frames", lambda _: panel)
     last = panel["close"].index[-1]
-    cutoff = last - pd.Timedelta(days=200)
+    cutoff = last - pd.Timedelta(days=400)
     monkeypatch.setattr(llm_strategy, "MODEL_KNOWS_UNTIL", cutoff)
     monkeypatch.setattr(encoder_strategy.EncoderFilterStrategy, "unseen_since", lambda self: None)
 
@@ -184,8 +226,8 @@ def test_backtest_marks_years_a_model_may_know_and_picks_the_winner_without_them
         backtester._execute_backtest_job(job, registry, config, {"max_drawdown_percent": 100.0})
         assert job["status"] == "completed", job.get("error")
         return job["period"], job["result"]
-    period, result = run(500)
-    assert period["days"] == 501 and not period["short"]                       # the full period, not cut short
+    period, result = run(600)
+    assert period["days"] == 601 and not period["short"]                       # the full period, not cut short
     assert period["may_know"] == [{"strategy": "LLM Overseer", "before": str(cutoff.date())}]
     for report in result["runs"].values():
         curve = {p["timestamp"][:10]: p["equity"] for p in report["equity_curve"]}
@@ -195,6 +237,11 @@ def test_backtest_marks_years_a_model_may_know_and_picks_the_winner_without_them
     period, result = run(100)                                                  # all after the cutoff: nothing to mark
     assert period["may_know"] == [] and period["unseen_since"] is None
     assert "unseen_return_pct" not in result["comparison"][0] and result["best"] == result["comparison"][0]["name"]
+    # The models may know nearly everything: the LLM cannot win, and the rest is compared over the whole period
+    monkeypatch.setattr(llm_strategy, "MODEL_KNOWS_UNTIL", last - pd.Timedelta(days=60))
+    period, result = run(500)
+    assert result["best"] == "donchian" and period["may_know"]
+    assert not any("unseen_return_pct" in row for row in result["comparison"])
 
 
 def test_simulator_volume_limit_and_drawdown_day():

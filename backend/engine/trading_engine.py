@@ -32,7 +32,7 @@ STRATEGY_REGISTRY = {
     # Target-weight strategies over the ~20 most traded coins (engine/portfolio_execution.py)
     "donchian": DonchianEnsembleStrategy(),   # nine breakout models averaged
     "encoder": EncoderFilterStrategy(),    # Transformer encoder trained on after-cost Sharpe
-    "llm_overseer": LLMOverseerStrategy(),    # Llama 3.3 70B scales the trend positions weekly
+    "llm_overseer": LLMOverseerStrategy(),    # five open-weight LLMs scale the trend positions weekly
 }
 STRATEGY_LABELS = {key: strategy.name for key, strategy in STRATEGY_REGISTRY.items()}
 STRATEGY_NAMES = set(STRATEGY_LABELS.values())

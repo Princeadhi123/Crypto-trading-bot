@@ -22,14 +22,14 @@ const strategyDescriptions = {
   llm_overseer: {
     icon: Brain,
     color: 'purple',
-    description: 'LLM Overseer — The same breakout rules on the 10 most traded coins, with Llama 3.3 70B (via Snowflake) scaling each position once a week. Backtest 2024–2026 after costs: +24%, max drawdown −24%. Without the LLM the same rules made +37%. Over 8 years it is +416% with the LLM and +618% without, so its advice has not paid off so far. Paper trading only.',
+    description: 'LLM Overseer — The same breakout rules on the 10 most traded coins, resized once a week by the average vote of five open-weight LLMs (via Snowflake): Kimi K3.1 Pro, GLM-5.3, Gemma 4, Mistral Large 3 and Qwen3-Next. Backtest 2024–2026 after costs: +35%, max drawdown −23%. Without the LLMs the same rules made +37%. Over 8 years it is +544% with them and +618% without, so their advice has not paid off so far. Paper trading only.',
     timeframe: '1d, reviewed weekly',
     type: 'Decoder LLM / Experimental',
   },
   encoder: {
     icon: Filter,
     color: 'yellow',
-    description: 'Encoder Filter — A small Transformer, retrained for each year on earlier data only, that may shrink the breakout positions. Backtest 2024–2026 after costs: −2%, max drawdown −17%. It lowers risk but removes the profit too. Kept for research; paper trading only.',
+    description: 'Encoder Filter — A small Transformer, retrained for each year on earlier data only, that resizes the breakout positions between 0 and 1.5 times. Backtest 2024–2026 after costs: +17%, max drawdown −29%, against +51% for the same rules without it. Over 8 years it is +393% against +546%. Kept for research; paper trading only.',
     timeframe: '1d',
     type: 'Transformer encoder / Experimental',
   },

@@ -23,13 +23,13 @@ The dashboard needs a login. Its certificate is self-signed, so your browser wil
 |---|---|---|---|---|
 | **BTC+ETH Trend** | **+79%** | -29% | 0.86 | Default |
 | Donchian Ensemble | +51% | -29% | 0.73 | Optional |
-| LLM Overseer | +24% | -24% | 0.44 | Experimental |
-| Encoder Filter | -2% | -17% | -0.02 | Experimental, not profitable |
+| LLM Overseer | +35% | -23% | 0.59 | Experimental |
+| Encoder Filter | +17% | -29% | 0.40 | Experimental |
 | Hold Bitcoin | -4% | -65% | 0.21 | For comparison |
 
 The start date matters: starting one day earlier gives BTC+ETH Trend +88% instead of +79%, which is what the Backtesting Lab shows.
 
-The three newer strategies come from recent research, including a Transformer and an LLM. **None beat the simple trend rule.** The gap to Donchian could be luck, because three years is a short test. Method, limits and failed attempts: [research README](backend/research/README.md).
+The three newer strategies come from recent research, including a Transformer and a panel of five LLMs. **None beat the simple trend rule**, and neither AI strategy earned more than the same rules without AI. The gap to Donchian could be luck, because three years is a short test. Method, limits and failed attempts: [research README](backend/research/README.md).
 
 ## Screenshots
 
@@ -102,18 +102,19 @@ Choose which strategies trade under **Settings → Active Strategies**. The swit
 |---|---|---|
 | **BTC+ETH Trend** | Holds each coin while its close is above its 50, 100 and 200-day averages, otherwise USDT | BTC and ETH, 47.5% each |
 | **Donchian Ensemble** | Nine breakout rules (5 to 360 days) vote on each coin; calmer coins get larger positions | 20 most traded |
-| **LLM Overseer** | The breakout rules, scaled once a week by Llama 3.3 70B through Snowflake | 10 most traded |
-| **Encoder Filter** | The breakout rules, reduced by a small Transformer | 20 most traded |
+| **LLM Overseer** | The breakout rules, scaled once a week by the average vote of five open-weight LLMs through Snowflake: Kimi K3.1 Pro, GLM-5.3, Gemma 4 31B, Mistral Large 3 and Qwen3-Next 80B | 10 most traded |
+| **Encoder Filter** | The breakout rules, each position resized between 0 and 1.5 times by a small Transformer | 20 most traded |
 
 - **Set max drawdown to 50% in Settings.** Most of these strategies have dropped 24 to 36% in past tests, so the default limit of 10% would stop them during a normal dip.
 - The last three choose their own coins and ignore the symbol list and the maximum number of positions. They rebalance once a day, after 00:00 UTC.
 - If one of them is active with other strategies, their target weights are averaged.
 - Stop the bot before switching back to BTC+ETH Trend alone. **Stopping the bot closes its open positions.**
-- LLM Overseer needs `SNOWFLAKE_ENV_FILE`. Without it, the plain breakout rules run.
+- LLM Overseer needs `SNOWFLAKE_ENV_FILE`. Without it, or with fewer than three answers, the plain breakout rules run. A week costs about 0.04 Snowflake credits.
 - Every strategy can be backtested back to 18 July 2010, Bitcoin's first market price. Prices before September 2018 come from
   [Coin Metrics](https://coinmetrics.io/) community data, downloaded once and kept in `backend/data`. Read the early years as
   history: those markets were too small to really trade, so each trade is limited to 10% of the coin's volume that day.
-- LLM Overseer's model learned from data up to December 2023, so its earlier results may flatter it. "Deploy Winner" ignores them.
+- LLM Overseer's models came out in 2025 and 2026 and may already know the past, so its results may flatter it. "Deploy Winner" cannot pick it
+  until it has a year of results from after the newest model's release (23 October 2026).
 - To trade Bitcoin alone, set `BTC_TREND_SYMBOLS=BTC/USDT`.
 
 ## Settings

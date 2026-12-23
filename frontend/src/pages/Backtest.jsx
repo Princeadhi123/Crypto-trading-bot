@@ -301,7 +301,7 @@ export default function Backtest() {
           The max drawdown limit comes from your{' '}
           <span style={{ color: 'var(--text-primary)' }}>Settings</span> page: once a run falls that far it stops
           buying, as live trading would. You can test every strategy over any period, back to Bitcoin&apos;s first market price in July 2010.
-          LLM Overseer&apos;s model learned from data up to December 2023, so its earlier results may flatter it.
+          LLM Overseer&apos;s models came out in 2025 and 2026 and may already know the past, so its results may flatter it, and it cannot win the trophy yet.
         </div>
 
         {error && (
@@ -376,8 +376,8 @@ export default function Backtest() {
           </div>
           {result.best !== result.comparison[0].name && (
             <div className="text-[11px] mt-2" style={{ color: '#fbbf24' }}>
-              The trophy is not on the highest return, because an AI model may already know part of this period.
-              It marks the best result over the years no model could know.
+              The trophy is not on the highest return: an AI model may already know this period.
+              Only results that no model could know in advance count.
             </div>
           )}
         </div>

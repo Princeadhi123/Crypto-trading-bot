@@ -82,7 +82,7 @@ def main() -> None:
         runs = {}
         for name, weights in books.items():
             if ("LLM" in name or name == "Average of 1-3") and period == "2022-2023":
-                continue                                    # inside the LLM's training data
+                continue                                    # the LLMs may know these years, and only three voted
             if "Kronos" in name and not period.startswith("Jul"):
                 continue
             hold = "hold" in name or "Equal" in name

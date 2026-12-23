@@ -1,23 +1,28 @@
 """
-LLM Overseer: an open-weight decoder model reviews the trend portfolio weekly.
+LLM Overseer: a panel of open-weight decoder models reviews the trend portfolio weekly.
 
 2026 evidence is that LLM agents mostly earn market exposure, not skill, when
 they pick trades freely (arXiv 2611.19530, 2609.34510), but follow an edge they
 are given reliably. So the trend rule supplies the edge (Donchian Ensemble on
-the 10 most traded coins) and Llama 3.3 70B, through Snowflake Cortex, may only
-scale each coin's trend position between 0 and 1.5 for the coming week.
+the 10 most traded coins) and the models, through Snowflake Cortex, may only
+scale each coin's trend position between 0 and 1.5 for the coming week. Each
+model votes alone and the average counts, so one odd answer or one retired model
+changes little. With fewer than MIN_VOTES answers the plain trend rule runs.
 
-Leakage control: coin names, dates and price levels are hidden from the model.
-Its training data ends in December 2023, so only results from January 2024 on
-are a fair test. Earlier years can be replayed too, but the model may recognise
-them; `unseen_since` lets the backtester say so. Decisions made at each Sunday's
-close are stored, so backtests replay them without new API calls. If a call
-fails, the plain trend rule runs.
+The panel replaced Llama 3.3 70B in December 2026. It was chosen on 2024-2025 and
+checked on 2026 (research/README.md).
+
+Leakage control: coin names, dates and price levels are hidden from the models.
+Their makers do not all say where the training data ends, so only days after the
+newest model's release are surely unseen; `unseen_since` lets the backtester say
+so. Decisions made at each Sunday's close are stored with every vote, so
+backtests replay them without new API calls.
 """
 import json
 import logging
 import random
 import re
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Optional
 
@@ -33,7 +38,10 @@ logger = logging.getLogger(__name__)
 BACKEND_DIR = Path(__file__).resolve().parents[2]
 HISTORY_FILE = BACKEND_DIR / "engine" / "model_weights" / "llm_decisions.json"   # shipped, for backtests
 LIVE_FILE = BACKEND_DIR / "data" / "llm_decisions_live.json"                     # written by the running bot
-MODEL_KNOWS_UNTIL = pd.Timestamp("2024-01-01")       # Llama 3.3: training data up to December 2023
+# Model -> most tokens it may use. The first two think before they answer.
+MODELS = {"kimi-k3.1-pro": 8000, "glm-5.3": 24000, "gemma-4-31b": 1500, "mistral-large3": 1500, "qwen3-next-80b-a3b": 1500}
+MIN_VOTES = 3
+MODEL_KNOWS_UNTIL = pd.Timestamp("2026-10-23")       # release of Kimi K3.1 Pro, the newest of them
 MAX_MULTIPLIER = 1.5
 RETRY_SECONDS = 900
 
@@ -108,6 +116,23 @@ def parse_reply(reply: str, labels: dict[str, str], score: pd.Series) -> dict:
     return {"view": str(data.get("view", ""))[:300], "multipliers": multipliers}
 
 
+def combine_votes(votes: dict[str, dict]) -> dict:
+    """{model: parsed reply} -> the panel's decision: the average multiplier per coin."""
+    if len(votes) < MIN_VOTES:
+        raise ValueError(f"only {len(votes)} of {len(MODELS)} models gave a usable answer")
+    votes = {m: votes[m] for m in MODELS if m in votes}
+    symbols = list(next(iter(votes.values()))["multipliers"])
+    return {"view": next(iter(votes.values()))["view"],         # the strongest model that answered
+            "multipliers": {s: round(float(np.mean([v["multipliers"][s] for v in votes.values()])), 3) for s in symbols},
+            "votes": {m: [v["multipliers"][s] for s in symbols] for m, v in votes.items()}}
+
+
+def save_decisions(path: Path, decisions: dict[str, dict]) -> None:
+    """One line per week."""
+    lines = ",\n".join(f"{json.dumps(day)}: {json.dumps(decisions[day])}" for day in sorted(decisions))
+    path.write_text(f"{{\n{lines}\n}}\n", encoding="utf-8")
+
+
 def load_decisions(path: Path) -> dict[str, dict]:
     try:
         return json.loads(path.read_text(encoding="utf-8"))
@@ -145,12 +170,19 @@ class LLMOverseerStrategy(PortfolioStrategy):
     def decide(self, date: pd.Timestamp, panel: Panel, context: Optional[pd.DataFrame]) -> dict:
         score = donchian_score(panel["close"])
         prompt, labels = build_prompt(date, panel, score, universe_mask(panel, self.top_n), context)
-        for _ in range(2):
-            try:
-                return parse_reply(llm_client.complete(prompt), labels, score.loc[date])
-            except (ValueError, KeyError, TypeError, AttributeError) as exc:
-                error = exc
-        raise llm_client.LLMError(f"Unusable LLM reply: {error}")
+
+        def vote(model: str) -> Optional[dict]:
+            for _ in range(2):
+                try:
+                    reply = llm_client.complete(prompt, model, MODELS[model], timeout=180)
+                    return parse_reply(reply, labels, score.loc[date])
+                except (llm_client.LLMError, ValueError, KeyError, TypeError, AttributeError) as exc:
+                    error = exc
+            logger.warning("LLM Overseer: no vote from %s (%s)", model, error)
+            return None
+        with ThreadPoolExecutor(len(MODELS)) as pool:
+            votes = dict(zip(MODELS, pool.map(vote, MODELS)))
+        return combine_votes({m: v for m, v in votes.items() if v})
 
     def prepare_live(self, panel: Panel) -> None:
         """Ask for this week's decision if the bot does not have it yet."""
@@ -174,10 +206,9 @@ class LLMOverseerStrategy(PortfolioStrategy):
             context = None
         try:
             decision = self.decide(sunday, {k: v.loc[:sunday] for k, v in panel.items()}, context)
-        except llm_client.LLMError as exc:
+        except ValueError as exc:
             logger.warning("LLM Overseer: %s, running the plain trend rule", exc)
             return
         LIVE_FILE.parent.mkdir(exist_ok=True)
-        stored = {**load_decisions(LIVE_FILE), key: decision}
-        LIVE_FILE.write_text(json.dumps(stored, indent=1), encoding="utf-8")
-        logger.info("LLM Overseer %s: %s", key, decision["view"])
+        save_decisions(LIVE_FILE, {**load_decisions(LIVE_FILE), key: decision})
+        logger.info("LLM Overseer %s, %d of %d models: %s", key, len(decision["votes"]), len(MODELS), decision["view"])

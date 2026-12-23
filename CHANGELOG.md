@@ -2,6 +2,15 @@
 
 Newest first. Older entries describe strategies and features that have since been removed.
 
+## Dec 23, 2026 — Better LLMs and a better encoder
+
+- LLM Overseer: a panel of five open-weight models replaces Llama 3.3 70B. Kimi K3.1 Pro, GLM-5.3, Gemma 4 31B, Mistral Large 3
+  and Qwen3-Next 80B each vote and the average counts. 8 years: +544% instead of +416%.
+- Encoder Filter: new training goal, more features, and it can now also enlarge positions. 8 years: +393% instead of +136%, with a
+  larger worst drop (-29% instead of -17%).
+- Neither beats the same rules without AI yet (+618% and +546%).
+- "Deploy Winner" only picks a strategy with an AI model if at least a year of the test is new to that model.
+
 ## Dec 23, 2026 — Backtest dates
 
 - BTC+ETH Trend tested alone now covers all the days you ask for. Its 200-day average used up the first 200 of them.

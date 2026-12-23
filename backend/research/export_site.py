@@ -85,7 +85,7 @@ def main() -> None:
             series[str(cost)] = {}
             for key, weights in books.items():
                 if key in ("llm", "nollm") and period == "2022-2023":
-                    continue                                # inside the LLM's training data
+                    continue                                # the LLMs may know these years, and only three voted
                 hold = key == "btc"
                 equity = simulate(weights, panel, start, end, stop_pct=0 if hold else 25, threshold=1e9 if hold else 0.2,
                                   fee_rate=0.001 * cost, slippage_bps=5 * cost).equity
