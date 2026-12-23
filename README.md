@@ -45,7 +45,7 @@ Growth up to 22 December 2026. x507 means $10,000 became $5.07 million.
 
 - **BTC+ETH Trend beat the other three strategies in every period.**
 - **Holding Bitcoin only wins if you started very early.** Counted until today, it is mostly ahead for start dates before August 2012. BTC+ETH Trend is ahead for 164 of 186 start months. Holding also fell by up to 93% on the way, and nobody could really have earned the 2010 result, because the market was tiny. In single good years, such as 2023 and 2024, holding still won.
-- **No other trend rule won in every period.** Fifteen were tested, such as moving averages, MACD, breakouts and coin rotation. Six earned more over 13 years, and all six did worse in the last five.
+- **No other trend rule won in every period.** Fifteen were tested, such as "the price is above its 50-day average", "the price is at a 20-day high" and "move into the 3 strongest coins". Six earned more over 13 years, and all six did worse in the last five.
 - **One-minute trading, machine-learning filters and 4-hour trend following** were tried earlier and removed.
 
 Everything that was tried is on the dashboard's **Research Notes** page, on the [results page](https://princeadhi123.github.io/Crypto-trading-bot/) and in the [research README](backend/research/README.md).

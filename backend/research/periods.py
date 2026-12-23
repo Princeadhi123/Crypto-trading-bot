@@ -3,12 +3,14 @@ start dates did holding Bitcoin beat BTC+ETH Trend?
 
     python -m research.data          # newest candles first
     python -m research.periods       # about 2 minutes; writes results_periods.json and the two pages' data
+    python -m research.periods --texts      # only rewrites the names and explanations
 
 Same prices, costs and limits as the Lab: 0.10% fee + 0.05% slippage, 25% emergency stop, and at most
 10% of a coin's daily volume per trade in tests that start before September 2018. The other rules were
 not tuned: each uses its usual textbook numbers and the same 95% of the account.
 """
 import json
+import sys
 from concurrent.futures import ProcessPoolExecutor
 from functools import lru_cache
 from pathlib import Path
@@ -87,37 +89,102 @@ def rotation(panel, keep=3, days=90):
     return weekly.reindex(panel["close"].index).ffill().fillna(0.0) * ALLOCATION / keep
 
 
+# key: (name, how it works, rule). Both texts are shown on the pages.
 STRATEGIES = {
-    "btc_trend": ("BTC+ETH Trend", lambda p: BtcTrendStrategy(symbols=tuple(PAIR)).weights_history(
-        {"close": p["close"][PAIR]}).reindex(columns=p["close"].columns, fill_value=0.0)),
-    "donchian": ("Donchian Ensemble", lambda p: DonchianEnsembleStrategy().weights_history(p)),
-    "llm": ("LLM Overseer", lambda p: LLMOverseerStrategy().weights_history(p)),
-    "llm_rules": ("LLM Overseer without the LLM", lambda p: DonchianEnsembleStrategy(
-        top_n=LLMOverseerStrategy().top_n).weights_history(p)),
-    "encoder": ("Encoder Filter", lambda p: EncoderFilterStrategy().weights_history(p)),
+    "btc_trend": (
+        "BTC+ETH Trend",
+        "Holds a coin while its price is above its average of the last 50, 100 and 200 days. Below any of them, it sells and waits in cash.",
+        lambda p: BtcTrendStrategy(symbols=tuple(PAIR)).weights_history(
+            {"close": p["close"][PAIR]}).reindex(columns=p["close"].columns, fill_value=0.0)),
+    "donchian": (
+        "Donchian Ensemble",
+        "Looks for new highs in the 20 most traded coins, with nine rules from 5 to 360 days. The more rules agree, the more it buys.",
+        lambda p: DonchianEnsembleStrategy().weights_history(p)),
+    "llm": (
+        "LLM Overseer",
+        "The new-high rules on the 10 most traded coins. Once a week, five language models vote on how large each position should be.",
+        lambda p: LLMOverseerStrategy().weights_history(p)),
+    "llm_rules": (
+        "LLM Overseer without the LLM",
+        "The same rules on the same coins, without the language models.",
+        lambda p: DonchianEnsembleStrategy(top_n=LLMOverseerStrategy().top_n).weights_history(p)),
+    "encoder": (
+        "Encoder Filter",
+        "The Donchian rules, with each position made smaller or larger by a small AI model trained for this project.",
+        lambda p: EncoderFilterStrategy().weights_history(p)),
 }
+LIVE_MIX = ("All four together (live setup)", "A quarter of the money in each of the bot's four strategies.")
 RULES = {
-    "btc_only": ("Same rule, Bitcoin only", on_coins(above(50, 100, 200), PAIR[:1])),
-    "top10": ("Same rule, top 10 coins", trend_on_top_coins),
-    "sma50": ("Above the 50-day average", on_coins(above(50))),
-    "sma100": ("Above the 100-day average", on_coins(above(100))),
-    "sma200": ("Above the 200-day average", on_coins(above(200))),
-    "golden": ("Golden cross (50-day above 200-day)", on_coins(
-        lambda c: c.rolling(50).mean() > c.rolling(200).mean())),
-    "ema": ("EMA 20 above 50, price above 200", on_coins(
-        lambda c: (ema(c, 20) > ema(c, 50)) & (c > ema(c, 200)))),
-    "macd": ("MACD crossover", on_coins(macd)),
-    "break20": ("20-day breakout, 10-day exit", on_coins(breakout(20, 10))),
-    "break55": ("55-day breakout, 20-day exit", on_coins(breakout(55, 20))),
-    "donchian_pair": ("Nine breakout rules, BTC+ETH", on_coins(lambda c: donchian_score(c))),
-    "mom90": ("Higher than 90 days ago", on_coins(lambda c: c > c.shift(90))),
-    "mom365": ("Higher than a year ago", on_coins(lambda c: c > c.shift(365))),
-    "voltarget": ("Top 10 above 50-day average, calmer coins larger", volatility_target),
-    "rotation": ("Coin rotation (3 strongest of 20)", rotation),
+    "btc_only": (
+        "Same rule, Bitcoin only",
+        "The BTC+ETH Trend rule with all the money in Bitcoin.",
+        on_coins(above(50, 100, 200), PAIR[:1])),
+    "top10": (
+        "Same rule, 10 coins",
+        "The BTC+ETH Trend rule on the 10 most traded coins, with a tenth of the money for each.",
+        trend_on_top_coins),
+    "sma50": (
+        "Price above its 50-day average",
+        "Holds a coin while its price is above its average of the last 50 days. Reacts fast, but buys and sells often.",
+        on_coins(above(50))),
+    "sma100": (
+        "Price above its 100-day average",
+        "The same with the last 100 days.",
+        on_coins(above(100))),
+    "sma200": (
+        "Price above its 200-day average",
+        "The same with the last 200 days. Reacts slowly: it buys late and sells late.",
+        on_coins(above(200))),
+    "golden": (
+        "Golden cross",
+        "Compares two averages instead of today's price. Holds a coin while its 50-day average is above its 200-day average.",
+        on_coins(lambda c: c.rolling(50).mean() > c.rolling(200).mean())),
+    "ema": (
+        "Averages that favour recent days (EMA)",
+        "Holds a coin while its 20-day average is above its 50-day average and its price is above its 200-day average. Recent days count more in each average.",
+        on_coins(lambda c: (ema(c, 20) > ema(c, 50)) & (c > ema(c, 200)))),
+    "macd": (
+        "Is the rise speeding up? (MACD)",
+        "Holds a coin while its 12-day average is pulling away upwards from its 26-day average, and sells when the move loses speed.",
+        on_coins(macd)),
+    "break20": (
+        "New 20-day high",
+        "Buys when the price is the highest in 20 days. Sells when it is the lowest in 10 days.",
+        on_coins(breakout(20, 10))),
+    "break55": (
+        "New 55-day high",
+        "Buys when the price is the highest in 55 days. Sells when it is the lowest in 20 days.",
+        on_coins(breakout(55, 20))),
+    "donchian_pair": (
+        "Nine new-high rules together",
+        "The Donchian rules, only on Bitcoin and Ethereum. The more of the nine agree, the more it buys.",
+        on_coins(lambda c: donchian_score(c))),
+    "mom90": (
+        "Higher than 90 days ago",
+        "Holds a coin while it costs more than it did 90 days ago.",
+        on_coins(lambda c: c > c.shift(90))),
+    "mom365": (
+        "Higher than a year ago",
+        "Holds a coin while it costs more than it did a year ago.",
+        on_coins(lambda c: c > c.shift(365))),
+    "voltarget": (
+        "Calmer coins get more money",
+        "Holds those of the 10 most traded coins that are above their 50-day average. Coins with wild price swings get less money.",
+        volatility_target),
+    "rotation": (
+        "The 3 strongest coins",
+        "Every Sunday, moves into the 3 coins that rose the most in the last 90 days, out of the 20 most traded.",
+        rotation),
 }
 HOLDS = {
-    "hold_btc": ("Hold Bitcoin", lambda p: on_coins(lambda c: c.notna(), PAIR[:1])(p) / ALLOCATION),
-    "hold_top20": ("Hold the top 20 equally", baselines.equal_weight_universe),
+    "hold_btc": (
+        "Hold Bitcoin",
+        "Buys Bitcoin on the first day and never sells.",
+        lambda p: on_coins(lambda c: c.notna(), PAIR[:1])(p) / ALLOCATION),
+    "hold_top20": (
+        "Hold the top 20 equally",
+        "Always holds the 20 most traded coins, with the same amount of money in each.",
+        baselines.equal_weight_universe),
 }
 
 
@@ -157,12 +224,10 @@ def measure(result):
 
 def test_one(key):
     if key == "live_mix":                                   # what the live bot does: the average of its four
-        name = "All four together (live setup)"
-        weights = sum(history(STRATEGIES[k][1]) for k in ("btc_trend", "donchian", "llm", "encoder")) / 4
+        weights = sum(history(STRATEGIES[k][-1]) for k in ("btc_trend", "donchian", "llm", "encoder")) / 4
     else:
-        name, rule = {**STRATEGIES, **RULES, **HOLDS}[key]
-        weights = history(rule)
-    row = {"name": name}
+        weights = history({**STRATEGIES, **RULES, **HOLDS}[key][-1])
+    row = {}
     for period, start in starts().items():
         result = run(weights, start, hold=key == "hold_btc")
         row[period] = measure(result)
@@ -174,13 +239,27 @@ def test_one(key):
 
 def test_month(month):
     """BTC+ETH Trend and holding Bitcoin from this day until now, and after 1, 3, 5 and 10 years."""
-    books = [history(STRATEGIES["btc_trend"][1])[PAIR], history(HOLDS["hold_btc"][1])[PAIR]]
+    books = [history(STRATEGIES["btc_trend"][-1])[PAIR], history(HOLDS["hold_btc"][-1])[PAIR]]
     values = [run(weights, month, hold=i == 1).equity / 10_000 for i, weights in enumerate(books)]
     ends = {"now": values[0].index[-1], **{str(y): month + pd.DateOffset(years=y) for y in LENGTHS}}
     return month, {name: [float(v[end]) for v in values] for name, end in ends.items() if end in values[0].index}
 
 
+def save(report):
+    """Adds the names and explanations, and writes the record and the data of both pages."""
+    texts = {**STRATEGIES, "live_mix": LIVE_MIX, **RULES, **HOLDS}
+    report["results"] = {key: {"name": texts[key][0], "how": texts[key][1],
+                               **{k: v for k, v in row.items() if k not in ("name", "how")}}
+                         for key, row in report["results"].items()}
+    text = json.dumps(report, separators=(",", ":"))
+    OUTPUT.write_text(text.replace('},"', '},\n"') + "\n", encoding="utf-8")
+    DASHBOARD.write_text(text + "\n", encoding="utf-8")
+    SITE.write_text(f"window.PERIODS={text};\n", encoding="utf-8")
+
+
 def main():
+    if "--texts" in sys.argv:                               # only the names and explanations changed
+        return save(json.loads(OUTPUT.read_text(encoding="utf-8")))
     keys = [*STRATEGIES, "live_mix", *RULES, *HOLDS]
     last = panels()[2]["close"].index[-1]
     months = [early_history.FIRST_PRICE, *pd.date_range("2010-08-01", last - pd.Timedelta(days=364), freq="MS")]
@@ -196,11 +275,8 @@ def main():
         "last_day": f"{last:%Y-%m-%d}", "starts": {k: f"{v:%Y-%m-%d}" for k, v in starts().items()}, "results": rows,
         "by_start_month": [[f"{m:%Y-%m-%d}", *(float(f"{v:.4g}") for v in ends["now"])] for m, ends in by_month],
         "windows": windows, "groups": {"strategies": [*STRATEGIES, "live_mix"], "rules": [*RULES], "holds": [*HOLDS]}}
-    text = json.dumps(report, separators=(",", ":"))
-    OUTPUT.write_text(text.replace('},"', '},\n"') + "\n", encoding="utf-8")
-    DASHBOARD.write_text(text + "\n", encoding="utf-8")
-    SITE.write_text(f"window.PERIODS={text};\n", encoding="utf-8")
-    for row in rows.values():
+    save(report)
+    for row in report["results"].values():
         print(f"{row['name'][:46]:46s}", *(f"{row[p]['return_pct']:>14,.0f}% {row[p]['drop_pct']:>4.0f}" for p in PERIODS))
     print(json.dumps(windows))
 

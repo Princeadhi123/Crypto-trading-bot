@@ -56,26 +56,45 @@ That depends on where the test stops, and Bitcoin has just fallen by more than h
 
 ### Other trend rules
 
-Fifteen well-known rules with their usual settings, not tuned. Unless the name says otherwise, each holds BTC and ETH, 47.5% each.
+Fifteen well-known rules with their usual settings, not tuned. Once a day, each decides whether to hold a coin or wait in cash. Unless
+a rule says otherwise, it holds BTC and ETH, 47.5% each.
+
+| Rule | How it works |
+|---|---|
+| Same rule, Bitcoin only | The BTC+ETH Trend rule with all the money in Bitcoin. |
+| Same rule, 10 coins | The BTC+ETH Trend rule on the 10 most traded coins, with a tenth of the money for each. |
+| Price above its 50-day average | Holds a coin while its price is above its average of the last 50 days. Reacts fast, but buys and sells often. |
+| Price above its 100-day average | The same with the last 100 days. |
+| Price above its 200-day average | The same with the last 200 days. Reacts slowly: it buys late and sells late. |
+| Golden cross | Compares two averages instead of today's price. Holds a coin while its 50-day average is above its 200-day average. |
+| Averages that favour recent days (EMA) | Holds a coin while its 20-day average is above its 50-day average and its price is above its 200-day average. Recent days count more in each average. |
+| Is the rise speeding up? (MACD) | Holds a coin while its 12-day average is pulling away upwards from its 26-day average, and sells when the move loses speed. |
+| New 20-day high | Buys when the price is the highest in 20 days. Sells when it is the lowest in 10 days. |
+| New 55-day high | Buys when the price is the highest in 55 days. Sells when it is the lowest in 20 days. |
+| Nine new-high rules together | The Donchian rules, only on Bitcoin and Ethereum. The more of the nine agree, the more it buys. |
+| Higher than 90 days ago | Holds a coin while it costs more than it did 90 days ago. |
+| Higher than a year ago | Holds a coin while it costs more than it did a year ago. |
+| Calmer coins get more money | Holds those of the 10 most traded coins that are above their 50-day average. Coins with wild price swings get less money. |
+| The 3 strongest coins | Every Sunday, moves into the 3 coins that rose the most in the last 90 days, out of the 20 most traded. |
 
 | Strategy | 1 year | 5 years | 10 years | 13 years | Since July 2010 |
 |---|---|---|---|---|---|
 | BTC+ETH Trend | +13%, -8% | +183%, -29% | x507, -35% | x855, -41% | x28,000, -49% |
 | Same rule, Bitcoin only | **+16%**, -7% | **+253%**, -26% | x155, -42% | x278, -42% | **x57,900**, -73% |
-| Same rule, top 10 coins | +2%, -19% | +6%, -45% | x56.5, -65% | x59.6, -65% | x72.7, -65% |
-| Above the 50-day average | **+19%**, -19% | +177%, -40% | **x744**, -55% | **x3,760**, -55% | **x403,000**, -49% |
-| Above the 100-day average | -4%, -19% | +70%, -40% | x354, -53% | **x1,510**, -53% | **x187,000**, -54% |
-| Above the 200-day average | -2%, -20% | +115%, -28% | x312, -59% | x649, -59% | x27,700, -60% |
-| Golden cross (50-day above 200-day) | -35%, -41% | -33%, -59% | x108, -69% | x195, -69% | x10,100, -69% |
-| EMA 20 above 50, price above 200 | +4%, -13% | +149%, -32% | **x559**, -43% | **x1,200**, -43% | **x65,200**, -45% |
-| MACD crossover | -17%, -38% | -16%, -51% | x155, -56% | **x1,000**, -56% | **x166,000**, -49% |
-| 20-day breakout, 10-day exit | -3%, -18% | +34%, -39% | **x564**, -39% | **x3,430**, -39% | **x315,000**, -43% |
-| 55-day breakout, 20-day exit | +3%, -15% | +90%, -27% | x328, -43% | **x1,720**, -43% | **x174,000**, -38% |
-| Nine breakout rules, BTC+ETH | -8%, -11% | +40%, -27% | x155, -35% | x575, -35% | **x40,200**, -35% |
+| Same rule, 10 coins | +2%, -19% | +6%, -45% | x56.5, -65% | x59.6, -65% | x72.7, -65% |
+| Price above its 50-day average | **+19%**, -19% | +177%, -40% | **x744**, -55% | **x3,760**, -55% | **x403,000**, -49% |
+| Price above its 100-day average | -4%, -19% | +70%, -40% | x354, -53% | **x1,510**, -53% | **x187,000**, -54% |
+| Price above its 200-day average | -2%, -20% | +115%, -28% | x312, -59% | x649, -59% | x27,700, -60% |
+| Golden cross | -35%, -41% | -33%, -59% | x108, -69% | x195, -69% | x10,100, -69% |
+| Averages that favour recent days (EMA) | +4%, -13% | +149%, -32% | **x559**, -43% | **x1,200**, -43% | **x65,200**, -45% |
+| Is the rise speeding up? (MACD) | -17%, -38% | -16%, -51% | x155, -56% | **x1,000**, -56% | **x166,000**, -49% |
+| New 20-day high | -3%, -18% | +34%, -39% | **x564**, -39% | **x3,430**, -39% | **x315,000**, -43% |
+| New 55-day high | +3%, -15% | +90%, -27% | x328, -43% | **x1,720**, -43% | **x174,000**, -38% |
+| Nine new-high rules together | -8%, -11% | +40%, -27% | x155, -35% | x575, -35% | **x40,200**, -35% |
 | Higher than 90 days ago | -34%, -35% | +16%, -45% | x237, -60% | x844, -60% | **x111,000**, -57% |
 | Higher than a year ago | +6%, -8% | +74%, -35% | x238, -80% | x258, -80% | x2,650, -80% |
-| Top 10 above 50-day average, calmer coins larger | +6%, -13% | +69%, -27% | x11.8, -30% | x13.4, -30% | x14.9, -30% |
-| Coin rotation (3 strongest of 20) | -38%, -58% | -92%, -93% | x21.3, -93% | x24.8, -93% | x52.1, -93% |
+| Calmer coins get more money | +6%, -13% | +69%, -27% | x11.8, -30% | x13.4, -30% | x14.9, -30% |
+| The 3 strongest coins | -38%, -58% | -92%, -93% | x21.3, -93% | x24.8, -93% | x52.1, -93% |
 
 No rule beat BTC+ETH Trend in every period. Six earned more over 13 years, but all six did worse in the last five, and five of them had
 larger drops. Bitcoin alone did better over 1 and 5 years and worse over 10 and 13. Choosing the best of fifteen now would mostly be

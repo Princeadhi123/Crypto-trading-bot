@@ -2,6 +2,11 @@
 
 Newest first. Older entries describe strategies and features that have since been removed.
 
+## Dec 23, 2026 — Trend rules explained
+
+- Research Notes and the results page explain in one sentence how every strategy and trend rule works, under its name.
+- Names such as "Golden cross" and "MACD crossover" are explained or replaced by plain ones.
+
 ## Dec 23, 2026 — Research Notes
 
 - New page with everything that was tried and how it did: the four strategies over 1, 5, 10 and 13 years and since Bitcoin began,
