@@ -222,9 +222,15 @@ export default function Backtest() {
               ))}
             </div>
             {coinInfo.length > 0 && (
-              <div className="text-[12px] text-slate-500 mt-2">
-                {coinInfo.map(s => `${s.name}: the ${s.picks_top} most traded`).join(' · ')}, picked again each month from{' '}
-                <span className="text-slate-400">{coinInfo[0].coins.join(', ')}</span>, plus coins that no longer trade in older tests.
+              <div className="text-[12px] text-slate-500 mt-2 space-y-1">
+                <div>
+                  {coinInfo.map(s => `${s.name}: the ${s.picks_top} most traded`).join(' · ')}, picked again each month from{' '}
+                  <span className="text-slate-400">{coinInfo[0].coins.join(', ')}</span>.
+                </div>
+                <div>
+                  Older tests also include coins that the live bot never buys, such as LUNA and FTT, which later collapsed.
+                  Without them, the results would look too good.
+                </div>
               </div>
             )}
           </div>
