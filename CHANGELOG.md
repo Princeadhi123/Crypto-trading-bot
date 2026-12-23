@@ -2,6 +2,12 @@
 
 Newest first. Older entries describe strategies and features that have since been removed.
 
+## Dec 23, 2026 — Backtest dates
+
+- BTC+ETH Trend tested alone now covers all the days you ask for. Its 200-day average used up the first 200 of them.
+- The Backtesting Lab shows the dates it really tested. Comparing strategies uses the dates all of them can
+  cover, so LLM Overseer shortens a 5-year comparison to January 2024 onwards. The page now says so.
+
 ## Dec 22, 2026 — Security audit
 
 Security

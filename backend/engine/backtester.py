@@ -181,6 +181,8 @@ class Backtester:
         # Thin the equity curve for the frontend chart (max ~500 points)
         stride = max(len(equity_curve) // 500, 1)
         thin_curve = equity_curve[::stride]
+        if thin_curve and thin_curve[-1] is not equity_curve[-1]:
+            thin_curve.append(equity_curve[-1])          # end on the last day and the final equity
 
         return {
             "config": {
@@ -211,6 +213,11 @@ class Backtester:
         }
 
 
+def _warmup_candles(strategies) -> int:
+    """Candles the indicators need before the first trade, e.g. 200 days for a 200-day average."""
+    return max([50] + [s.requires_minimum_candles() for s in strategies])
+
+
 class _BacktestRuntime:
     def __init__(self, backtester: Backtester, config: BacktestConfig,
                  data: dict[str, pd.DataFrame], strategy_names: list[str],
@@ -236,7 +243,7 @@ class _BacktestRuntime:
             strat.reset_state()
         # Align all symbols to shortest history
         self.min_len = min(len(df) for df in data.values())
-        self.start_index = max([50] + [s.requires_minimum_candles() for s in self.strategies.values()])
+        self.start_index = _warmup_candles(self.strategies.values())
         self.total_steps = max(self.min_len - self.start_index - 1, 1)
         first = next(iter(data.values()))
         self.bar_seconds = (
@@ -374,11 +381,13 @@ class _BacktestRuntime:
 # ── Worker-process entry point ───────────────────────────────────────────
 # Must be a plain module-level function (not a bound method) so it can be
 # pickled and sent to a fresh worker process on Windows (spawn start method).
-def _fetch_job_data(config: BacktestConfig) -> dict[str, pd.DataFrame]:
+def _fetch_job_data(config: BacktestConfig, registry: dict) -> dict[str, pd.DataFrame]:
+    """The requested days, plus the warm-up before them so that trading starts on the first one."""
+    warmup = _warmup_candles(registry[key] for key in config.strategies)
     data: dict[str, pd.DataFrame] = {}
     for sym in config.symbols:
-        df = Backtester.fetch_history_sync(sym, config.timeframe, config.days)
-        if len(df) > 60:
+        df = Backtester.fetch_history_sync(sym, config.timeframe, config.days + warmup)
+        if len(df) > warmup + 2:
             data[sym] = df
     return data
 
@@ -461,6 +470,20 @@ def _run_portfolio_job(job: Any, registry: dict, config: BacktestConfig, risk_kw
     job["result"] = {"mode": "compare", "comparison": comparison, "runs": results, "best": comparison[0]["name"]}
 
 
+def _tested_period(result: dict, registry: dict, config: BacktestConfig) -> Optional[dict]:
+    """The dates really tested, and which strategy made them shorter than requested."""
+    report = next(iter(result["runs"].values())) if "runs" in result else result
+    if not report["equity_curve"]:
+        return None
+    start, end = (pd.Timestamp(report["equity_curve"][i]["timestamp"]).normalize() for i in (0, -1))
+    days = (end - start).days + 1
+    short = days < config.days - 3                        # the newest candle is not closed yet
+    first_days = {registry[k].first_backtest_day(): registry[k].name for k in config.strategies
+                  if hasattr(registry[k], "first_backtest_day")}
+    return {"start": str(start.date()), "end": str(end.date()), "days": days, "requested_days": config.days,
+            "short": short, "limited_by": first_days.get(start) if short else None}
+
+
 def _execute_backtest_job(job: Any, registry: dict, config: BacktestConfig, risk_kwargs: Optional[dict]):
     """Runs an entire backtest job (data fetch + simulation) inside an isolated
     worker process so the CPU-heavy loop can't stall the API server.
@@ -470,11 +493,12 @@ def _execute_backtest_job(job: Any, registry: dict, config: BacktestConfig, risk
         job["status"] = "fetching_data"
         if any(getattr(registry[k], "is_portfolio", False) for k in config.strategies):
             _run_portfolio_job(job, registry, config, risk_kwargs)
+            job["period"] = _tested_period(job["result"], registry, config)
             job["status"] = "completed"
             job["progress"] = 1.0
             job["finished_at"] = datetime.now(timezone.utc).isoformat()
             return
-        data = _fetch_job_data(config)
+        data = _fetch_job_data(config, registry)
         if not data:
             job["status"] = "failed"
             job["error"] = "No historical data fetched"
@@ -482,6 +506,7 @@ def _execute_backtest_job(job: Any, registry: dict, config: BacktestConfig, risk
         job["status"] = "running"
         runner = _run_comparison if config.mode == "compare" else _run_single
         runner(job, backtester, config, data, risk_kwargs)
+        job["period"] = _tested_period(job["result"], registry, config)
         job["status"] = "completed"
         job["progress"] = 1.0
         job["finished_at"] = datetime.now(timezone.utc).isoformat()
@@ -522,7 +547,7 @@ class BacktestJobManager:
         job_proxy = BacktestJobManager._manager.dict({
             "id": job_id, "status": "queued", "progress": 0.0,
             "started_at": datetime.now(timezone.utc).isoformat(),
-            "config": vars(config), "result": None, "error": None,
+            "config": vars(config), "period": None, "result": None, "error": None,
         })
         self.jobs[job_id] = job_proxy
         # Mirror the exact risk parameters currently configured on the Settings

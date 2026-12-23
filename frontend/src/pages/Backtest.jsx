@@ -35,6 +35,31 @@ function MetricTile({ label, value, positive }) {
   )
 }
 
+const fmtDay = (day) => new Date(`${day}T00:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
+const dayOnly = (timestamp) => String(timestamp).slice(0, 10)
+
+/** The dates a run really covered, and why they are shorter than requested. */
+function TestedPeriod({ period, compared }) {
+  return (
+    <div className="rounded-xl p-3 text-[12px]" style={card}>
+      <span className="text-slate-400">Tested period: </span>
+      <span className="font-semibold" style={{ color: 'var(--text-primary)' }}>
+        {fmtDay(period.start)} – {fmtDay(period.end)}
+      </span>
+      <span className="text-slate-400"> ({period.days.toLocaleString()} days)</span>
+      {period.short && (
+        <div className="mt-1" style={{ color: '#fbbf24' }}>
+          You asked for {period.requested_days.toLocaleString()} days.{' '}
+          {period.limited_by
+            ? <>{period.limited_by} can only be tested from {fmtDay(period.start)}
+                {compared ? ', and all strategies are compared over the same dates. Leave it out for a longer test.' : '.'}</>
+            : 'There is no earlier price history for this test.'}
+        </div>
+      )}
+    </div>
+  )
+}
+
 export default function Backtest() {
   const [symbols, setSymbols] = useState(ALL_SYMBOLS)
   const [strategies, setStrategies] = useState(['btc_trend'])
@@ -194,8 +219,9 @@ export default function Backtest() {
         <div className="text-[11px] text-slate-500">
           The max drawdown limit comes from your{' '}
           <span style={{ color: 'var(--text-primary)' }}>Settings</span> page: once a run falls that far it stops
-          buying, as live trading would. Encoder Filter backtests start in 2022 and LLM Overseer backtests in
-          January 2024, because earlier dates were part of their training data.
+          buying, as live trading would. Encoder Filter can only be tested from 2022 and LLM Overseer from
+          January 2024, because earlier dates were part of their training data. When you compare strategies,
+          all of them start on the latest of these dates.
         </div>
 
         {error && (
@@ -213,6 +239,8 @@ export default function Backtest() {
           </div>
         )}
       </div>
+
+      {job?.period && <TestedPeriod period={job.period} compared={isCompare} />}
 
       {/* ── Compare leaderboard ──────────────────────────────── */}
       {isCompare && (
@@ -291,9 +319,9 @@ export default function Backtest() {
             <ResponsiveContainer width="100%" height={260}>
               <LineChart data={activeReport.equity_curve}>
                 <CartesianGrid strokeDasharray="3 3" stroke="rgba(100,116,139,0.1)" />
-                <XAxis dataKey="timestamp" tick={{ fontSize: 10, fill: '#64748b' }} minTickGap={60} />
+                <XAxis dataKey="timestamp" tickFormatter={dayOnly} tick={{ fontSize: 10, fill: '#64748b' }} minTickGap={60} />
                 <YAxis domain={['auto', 'auto']} tick={{ fontSize: 10, fill: '#64748b' }} width={70} />
-                <Tooltip contentStyle={{ backgroundColor: '#0f172a', border: '1px solid rgba(100,116,139,0.3)', borderRadius: 8, fontSize: 12 }} />
+                <Tooltip labelFormatter={dayOnly} contentStyle={{ backgroundColor: '#0f172a', border: '1px solid rgba(100,116,139,0.3)', borderRadius: 8, fontSize: 12 }} />
                 <ReferenceLine y={activeReport.config.initial_balance} stroke="#64748b" strokeDasharray="4 4" />
                 <Line type="monotone" dataKey="equity" stroke="#4ade80" strokeWidth={1.5} dot={false} />
               </LineChart>
@@ -383,7 +411,7 @@ export default function Backtest() {
                     : <Loader2 size={13} className="animate-spin" color="#60a5fa" />}
                   <span className="capitalize font-medium" style={{ color: 'var(--text-primary)' }}>{j.config?.mode}</span>
                   <span className="text-slate-500">{(j.config?.symbols || []).join(', ')}</span>
-                  <span className="text-slate-600">{j.config?.days}d · {j.config?.timeframe}</span>
+                  <span className="text-slate-600">{j.period?.days ?? j.config?.days}d · {j.config?.timeframe}</span>
                 </div>
                 <span className="text-[10px] text-slate-600">{new Date(j.started_at).toLocaleString()}</span>
               </button>

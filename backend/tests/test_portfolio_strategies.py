@@ -135,3 +135,33 @@ def test_llm_failure_falls_back_to_the_trend_rule(panel, monkeypatch, tmp_path):
     strategy = llm_strategy.LLMOverseerStrategy()
     strategy.prepare_live(panel)
     pd.testing.assert_frame_equal(strategy.weights_history(panel), DonchianEnsembleStrategy(top_n=10).weights_history(panel))
+
+
+def test_backtest_covers_the_requested_days(monkeypatch):
+    """The 200-day average is warmed up before the requested period, not inside it."""
+    from engine import backtester
+    from engine.trading_engine import STRATEGY_REGISTRY
+
+    def history(symbol, timeframe, days):
+        dates = pd.date_range(end="2026-12-23", periods=days + 1, freq="D")
+        close = 100 * np.exp(np.linspace(0, 1, len(dates)))
+        return pd.DataFrame({"timestamp": dates, "open": close, "high": close, "low": close, "close": close, "volume": 1.0})
+    monkeypatch.setattr(backtester.Backtester, "fetch_history_sync", staticmethod(history))
+    for days in (30, 1000):
+        job = {}
+        config = backtester.BacktestConfig(symbols=["BTC/USDT", "ETH/USDT"], days=days, strategies=["btc_trend"])
+        backtester._execute_backtest_job(job, STRATEGY_REGISTRY, config, {"max_drawdown_percent": 50.0})
+        assert job["status"] == "completed", job.get("error")
+        period = job["period"]
+        assert abs(period["days"] - days) <= 1 and not period["short"] and period["end"] == "2026-12-22"
+        assert job["result"]["trades"][0]["opened_at"][:10] == period["start"]      # it can buy on day one
+
+
+def test_backtest_names_the_strategy_that_shortens_it():
+    from engine.backtester import BacktestConfig, _tested_period
+    from engine.trading_engine import STRATEGY_REGISTRY as registry
+    first = registry["llm_overseer"].first_backtest_day()
+    curve = [{"timestamp": str(first)}, {"timestamp": "2026-12-22 00:00:00"}]
+    every = ["btc_trend", "donchian", "llm_overseer", "encoder"]
+    period = _tested_period({"runs": {"x": {"equity_curve": curve}}}, registry, BacktestConfig(symbols=[], days=1825, strategies=every))
+    assert period["short"] and period["limited_by"] == registry["llm_overseer"].name and period["days"] < 1100
