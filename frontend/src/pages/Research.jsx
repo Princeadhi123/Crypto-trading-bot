@@ -1,0 +1,307 @@
+import React from 'react'
+import { Link } from 'react-router-dom'
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ReferenceArea, Legend } from 'recharts'
+import { PageHeader } from '../components/ui'
+import data from '../data/periods.json'      // written by backend/research/periods.py
+
+const { results, groups, windows } = data
+const TREND = results.btc_trend
+const HOLD = results.hold_btc
+const PERIODS = [['1y', '1 year'], ['5y', '5 years'], ['10y', '10 years'], ['13y', '13 years'], ['all', 'Since Bitcoin began']]
+const BLUE = '#3b82f6'
+const GREY = '#94a3b8'
+
+const fmtDay = (day) => new Date(`${day}T00:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
+const fmtMonth = (day) => new Date(day).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' })
+const times = (multiple) => `×${Number(multiple.toPrecision(3)).toLocaleString('en-US')}`
+const signed = (pct) => `${pct < 0 ? '−' : '+'}${Math.abs(pct).toLocaleString('en-US', { maximumFractionDigits: 0 })}%`
+/** Up to five years in percent, longer periods as a multiple of the money: +50,639% is ×506 */
+const fmtReturn = (pct, period) => ['1y', '5y'].includes(period) ? signed(pct) : times(1 + pct / 100)
+
+// When holding Bitcoin was the better choice, by the month you started
+const byStart = data.by_start_month.map(([day, trend, hold]) => ({ time: Date.parse(day), trend, hold }))
+const lastEarlyWin = byStart.findIndex(m => m.trend > m.hold && m.time > Date.parse('2012-01-01'))
+const trendAhead = byStart.filter(m => m.trend > m.hold).length
+
+const LLM_ROWS = [
+  ['Five newer LLMs vote (used now)', '+35%', '+37%'],
+  ['Llama 3.3 70B alone (replaced)', '+15%', '+25%'],
+  ['Encoder that also resizes up (used now)', '+17%', '+51%'],
+  ['Encoder that could only cut (replaced)', '−2%', '+38%'],
+  ['Encoder that chose positions itself (removed)', '−36%', '+51%'],
+  ['Kronos, a ready-made price forecaster (never added)', '−29%', '+31%'],
+]
+
+const REMOVED = [
+  ['Trading every minute', 'RSI, MACD, Bollinger Bands, fast moving averages and BTC/ETH pairs trading.',
+    '888 paper trades lost $2,803. About half of them won, but the average win was $5.73 and the average loss $12.58. Fees ate about a third of every stop.'],
+  ['Other exits for those trades', '600 combinations of stop losses, profit targets and time limits, replayed on real prices.',
+    '97.5% still lost money. The few that made a profit did so in only one half of the test.'],
+  ['15-minute and 1-hour candles', 'Several strategies on six coins.', 'Every one lost money in 2025–2026.'],
+  ['Trend following on 4-hour candles', 'Moving averages with a trailing stop, on six coins.',
+    '+35% in 2022–2026, against +187% for BTC+ETH Trend. Running both together lowered the 5-year result from about +192% to about +115%.'],
+  ['Moving into the strongest coins', 'Coin rotation: always holding the two or three coins that rose the most.',
+    'Grew 50 to 130 times in 2019–2023, the years it was tuned on. After that it made between −17% and +64%, with drops of 50–65%.'],
+  ['A fixed profit target', 'Selling every winner at +75%.', 'Cut the 4-hour result from +80% to +14%, because a few very large wins carry a trend strategy.'],
+  ['Machine-learning filter', 'A model trained on 519 old trades that blocked weak-looking ones.',
+    'In its own test it would have cut the losses by 76%, but there was no profit to protect. Removed with the one-minute strategies.'],
+  ['Fear & Greed index and funding rates', 'Extra signals that could block a trade.', 'Only used by the one-minute strategies, and removed with them.'],
+  ['Market regime detection', 'Labels such as "trending" or "ranging".', 'Never changed a single trade.'],
+]
+
+function Section({ title, intro, children }) {
+  return (
+    <section className="card">
+      <h2 className="text-[15px] font-semibold" style={{ color: 'var(--text-primary)' }}>{title}</h2>
+      {intro && <p className="text-[13px] leading-relaxed mt-1.5 max-w-3xl text-slate-400">{intro}</p>}
+      <div className="mt-4">{children}</div>
+    </section>
+  )
+}
+
+function Finding({ title, children }) {
+  return (
+    <div className="stat-card">
+      <div className="text-[14px] font-semibold leading-snug" style={{ color: 'var(--text-primary)' }}>{title}</div>
+      <p className="text-[12px] leading-relaxed mt-1.5 text-slate-400">{children}</p>
+    </div>
+  )
+}
+
+const Note = ({ children }) => <p className="text-[12px] leading-relaxed mt-3 max-w-3xl text-slate-400">{children}</p>
+
+/** Return and largest drop for each period. A green arrow marks everything that beat BTC+ETH Trend. */
+function PeriodTable({ keys }) {
+  return (
+    <>
+      <div className="-mx-4 md:mx-0 overflow-x-auto">
+        <table className="data-table stacked">
+          <thead>
+            <tr><th>Strategy</th>{PERIODS.map(([id, label]) => <th key={id}>{label}</th>)}</tr>
+          </thead>
+          <tbody>
+            {keys.map(key => (
+              <tr key={key}>
+                <td className="col-span-6 font-semibold" style={{ color: key === 'btc_trend' ? '#60a5fa' : 'var(--text-primary)' }}>
+                  {results[key].name}
+                </td>
+                {PERIODS.map(([id, label]) => {
+                  const cell = results[key][id]
+                  return (
+                    <td key={id} data-label={label} className="mono whitespace-nowrap">
+                      <span className="font-semibold" style={{ color: 'var(--text-primary)' }}>{fmtReturn(cell.return_pct, id)}</span>
+                      {cell.return_pct > TREND[id].return_pct &&
+                        <span role="img" aria-label="earned more than BTC+ETH Trend" className="ml-1 text-[10px] text-green-400">▲</span>}
+                      <div className="text-[11px] text-slate-400">drop {signed(cell.drop_pct)}</div>
+                    </td>
+                  )
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <Note>
+        <span className="text-green-400">▲</span> earned more than BTC+ETH Trend. &ldquo;Drop&rdquo; is the largest fall from a
+        high point. ×507 means $10,000 became $5.07 million.
+      </Note>
+    </>
+  )
+}
+
+function StartChart() {
+  return (
+    <ResponsiveContainer width="100%" height={300}>
+      <LineChart data={byStart} margin={{ top: 4, right: 8, bottom: 0, left: 0 }}>
+        <CartesianGrid stroke="rgba(100,116,139,0.12)" vertical={false} />
+        <ReferenceArea x1={byStart[0].time} x2={byStart[lastEarlyWin].time} fill={GREY} fillOpacity={0.12} />
+        <XAxis dataKey="time" type="number" domain={['dataMin', 'dataMax']} minTickGap={24} tickLine={false}
+          ticks={[2012, 2014, 2016, 2018, 2020, 2022, 2024].map(y => Date.UTC(y, 0, 1))}
+          tickFormatter={t => new Date(t).getUTCFullYear()} tick={{ fontSize: 11, fill: GREY }} />
+        <YAxis scale="log" domain={[0.1, 1e6]} ticks={[1, 10, 100, 1000, 1e4, 1e5, 1e6]} allowDataOverflow
+          tickFormatter={v => `×${v.toLocaleString('en-US')}`} tick={{ fontSize: 11, fill: GREY }} width={74} tickLine={false} axisLine={false} />
+        <Tooltip labelFormatter={t => `Started in ${fmtMonth(t)}`} formatter={times}
+          contentStyle={{ backgroundColor: '#0f172a', border: '1px solid rgba(100,116,139,0.3)', borderRadius: 8, fontSize: 12 }}
+          itemStyle={{ color: '#f1f5f9' }} />
+        <Legend verticalAlign="top" align="left" height={30} iconType="plainline"
+          formatter={name => <span className="text-[12px] text-slate-300">{name}</span>} />
+        <Line name="BTC+ETH Trend" dataKey="trend" stroke={BLUE} strokeWidth={2} dot={false} isAnimationActive={false} />
+        <Line name="Hold Bitcoin" dataKey="hold" stroke={GREY} strokeWidth={2} dot={false} isAnimationActive={false} />
+      </LineChart>
+    </ResponsiveContainer>
+  )
+}
+
+function YearTable() {
+  return (
+    <table className="w-full text-[13px] mono">
+      <thead>
+        <tr className="text-[11px] text-slate-400 text-right">
+          <th className="py-1.5 text-left font-medium">Year</th>
+          <th className="py-1.5 font-medium">BTC+ETH Trend</th>
+          <th className="py-1.5 font-medium">Hold Bitcoin</th>
+        </tr>
+      </thead>
+      <tbody>
+        {Object.keys(TREND.by_year_pct).map(year => {
+          const trend = TREND.by_year_pct[year], hold = HOLD.by_year_pct[year]
+          const style = (wins) => ({ color: wins ? 'var(--text-primary)' : GREY, fontWeight: wins ? 600 : 400 })
+          return (
+            <tr key={year} className="border-t text-right" style={{ borderColor: 'var(--border)' }}>
+              <td className="py-1.5 text-left text-slate-400">{year}</td>
+              <td className="py-1.5" style={style(trend > hold)}>{signed(trend)}</td>
+              <td className="py-1.5" style={style(hold > trend)}>{signed(hold)}</td>
+            </tr>
+          )
+        })}
+      </tbody>
+    </table>
+  )
+}
+
+function WindowTable() {
+  return (
+    <table className="w-full text-[13px] mono">
+      <thead>
+        <tr className="text-[11px] text-slate-400 text-right">
+          <th className="py-1.5 text-left font-medium">Kept for</th>
+          <th className="py-1.5 font-medium">BTC+ETH Trend ahead</th>
+        </tr>
+      </thead>
+      <tbody>
+        {Object.entries(windows).map(([years, { tests, trend_won: won }]) => (
+          <tr key={years} className="border-t text-right" style={{ borderColor: 'var(--border)' }}>
+            <td className="py-1.5 text-left text-slate-400">{years} year{years === '1' ? '' : 's'}</td>
+            <td className="py-1.5">
+              <span className="font-semibold" style={{ color: 'var(--text-primary)' }}>{Math.round(won / tests * 100)}%</span>
+              <span className="text-slate-400"> ({won} of {tests} start months)</span>
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  )
+}
+
+export default function Research() {
+  return (
+    <div className="p-4 md:p-6 space-y-5">
+      <PageHeader title="Research Notes" subtitle={`Everything tried for this bot, and how it did. Prices up to ${fmtDay(data.last_day)}.`} />
+
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <Finding title="BTC+ETH Trend beat the other three strategies in every period">
+          Over 1, 5, 10 and 13 years and since Bitcoin began. The newer ideas, with and without AI, all earned less.
+        </Finding>
+        <Finding title="Holding Bitcoin only wins if you started very early">
+          Counted until today, it is mostly ahead for people who bought before August 2012. For {trendAhead} of {byStart.length} start
+          months, BTC+ETH Trend is ahead.
+        </Finding>
+        <Finding title="No other trend rule won in every period">
+          Fifteen were tested. Six of them earned more over 13 years, but all six fell behind in the last five.
+        </Finding>
+        <Finding title="The AI has not added profit">
+          The LLMs and the encoder both earned less than the same rules without them.
+        </Finding>
+      </div>
+
+      <Section title="The bot's strategies in every period"
+        intro="Each test starts with $10,000 and pays a 0.10% fee and 0.05% for worse prices on every trade. These are the same periods as in the Backtesting Lab.">
+        <PeriodTable keys={[...groups.strategies, ...groups.holds]} />
+        <Note>
+          The live bot runs all four strategies together. That earned less than BTC+ETH Trend alone in every period, but its
+          largest drops over 5 years and longer were smaller.
+        </Note>
+      </Section>
+
+      <Section title="When does holding Bitcoin win?"
+        intro={`What your money became by ${fmtDay(data.last_day)}, depending on the month you started. Each step up is ten times more. In the grey area, holding Bitcoin was mostly ahead.`}>
+        <StartChart />
+        <Note>
+          Nobody could really have earned the results from 2010 to 2012. All Bitcoin trading was about $4,600 a day in early 2011,
+          and Mt. Gox, the largest exchange, collapsed in 2014 with its customers&rsquo; coins. Holding also meant watching your money
+          fall by {Math.abs(Math.round(HOLD.all.drop_pct))}% on the way, against {Math.abs(Math.round(TREND.all.drop_pct))}% for BTC+ETH Trend.
+        </Note>
+        <div className="grid gap-x-10 gap-y-6 md:grid-cols-2 mt-6">
+          <div>
+            <h3 className="text-[13px] font-semibold mb-2" style={{ color: 'var(--text-primary)' }}>Year by year</h3>
+            <YearTable />
+          </div>
+          <div>
+            <h3 className="text-[13px] font-semibold mb-2" style={{ color: 'var(--text-primary)' }}>If you stop after a fixed time</h3>
+            <WindowTable />
+            <Note>
+              Holding won 6 of these 13 years, including 2023 and 2024. BTC+ETH Trend gets ahead by
+              staying out of the crashes of 2014, 2018, 2022 and 2026. Today&rsquo;s result also flatters it, because Bitcoin has just
+              fallen by more than half.
+            </Note>
+          </div>
+        </div>
+      </Section>
+
+      <Section title="Other trend rules"
+        intro="Fifteen other well-known ways to follow a trend, with their usual settings. Unless the name says otherwise, each trades Bitcoin and Ethereum with half of the money each.">
+        <PeriodTable keys={['btc_trend', ...groups.rules]} />
+        <Note>
+          Why not switch to one with more green arrows? The six that won over 13 years all did worse in the last five, and five of
+          them had larger drops. Picking the winner of fifteen after seeing the answers is also partly luck. The same goes for BTC+ETH
+          Trend, which was itself chosen after comparing several rules. Using only Bitcoin did better in the last five years
+          and worse over 10 and 13.
+        </Note>
+      </Section>
+
+      <Section title="Ideas with AI"
+        intro="Each AI idea next to the same or the closest rules without AI. Results from 2024 to December 2026, on data the encoder had never seen.">
+        <div className="-mx-4 md:mx-0 overflow-x-auto">
+          <table className="data-table stacked">
+            <thead><tr><th>Idea</th><th>With AI</th><th>Without AI</th></tr></thead>
+            <tbody>
+              {LLM_ROWS.map(([idea, withAi, without]) => (
+                <tr key={idea}>
+                  <td className="col-span-6 font-semibold" style={{ color: 'var(--text-primary)' }}>{idea}</td>
+                  <td data-label="With AI" className="col-span-3 mono text-slate-300">{withAi}</td>
+                  <td data-label="Without AI" className="col-span-3 mono text-slate-300">{without}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <Note>
+          Start dates differ a little, so compare only the two numbers in one row. Kronos starts in July 2024. The LLMs came out in
+          2025 and 2026 and may know these years, so their results may even be too good.
+        </Note>
+      </Section>
+
+      <Section title="Tried and dropped" intro="The bot started with fast trading. None of this is in the bot now.">
+        <div className="-mx-4 md:mx-0">
+          <table className="data-table stacked">
+            <thead><tr><th>Idea</th><th>What it did</th><th>What happened</th></tr></thead>
+            <tbody>
+              {REMOVED.map(([idea, what, result]) => (
+                <tr key={idea} className="align-top">
+                  <td className="col-span-6 font-semibold" style={{ color: 'var(--text-primary)' }}>{idea}</td>
+                  <td data-label="What it did" className="col-span-6 text-slate-400">{what}</td>
+                  <td data-label="What happened" className="col-span-6 text-slate-300">{result}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </Section>
+
+      <Section title="Keep in mind">
+        <ul className="list-disc pl-5 space-y-1.5 text-[13px] leading-relaxed max-w-3xl text-slate-400">
+          <li>These are tests on old prices, not real profits. Past results do not predict future ones.</li>
+          <li>One year is very short: BTC+ETH Trend made only {TREND['1y'].trades} trades in the last one.</li>
+          <li>Ethereum had no price before August 2015, so until then half of the BTC+ETH Trend money stayed in cash.</li>
+          <li>Prices before September 2018 are daily closes from Coin Metrics, and no trade was larger than 10% of a coin&rsquo;s volume that day.</li>
+          <li>This is for information only and is not investment advice.</li>
+        </ul>
+        <p className="text-[13px] mt-4 flex flex-wrap gap-x-5 gap-y-2" style={{ color: '#60a5fa' }}>
+          <Link to="/backtest" className="hover:underline">Test it yourself in the Backtesting Lab</Link>
+          <a href="https://github.com/Princeadhi123/Crypto-trading-bot/blob/master/backend/research/README.md"
+            target="_blank" rel="noreferrer" className="hover:underline">Full method and limits</a>
+        </p>
+      </Section>
+    </div>
+  )
+}

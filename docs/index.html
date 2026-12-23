@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Crypto strategy results</title>
-<meta name="description" content="Interactive backtest results for the CryptoBot Pro trading strategies, 2022 to 2026, after trading costs.">
+<meta name="description" content="Every strategy tried for CryptoBot Pro, tested from 2010 to 2026 after trading costs, and compared with holding Bitcoin.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@600&display=swap">
 <style>
@@ -28,21 +28,27 @@ fieldset{border:0;padding:0;margin:0}legend,.lab{font-size:13px;color:var(--soft
 #amount{font:inherit;width:130px;height:44px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
 .plot{position:relative}#chart{display:block;width:100%;height:clamp(300px,48vh,460px);touch-action:pan-y;border-radius:4px}
 #chart text{font:13px Inter,system-ui,sans-serif;fill:var(--soft)}#chart .name{fill:var(--ink);font-weight:500}
-#tip{position:absolute;top:8px;pointer-events:none;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:14px;box-shadow:0 6px 20px #0002;white-space:nowrap}
-#tip[hidden]{display:none}#tip div{display:flex;align-items:center;gap:8px}#tip i,td i{width:16px;height:3px;border-radius:2px;flex:none;display:inline-block}#tip b{margin-left:auto;padding-left:14px;font-variant-numeric:tabular-nums}
+#tip,.tip{position:absolute;top:8px;pointer-events:none;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:14px;box-shadow:0 6px 20px #0002;white-space:nowrap}
+#tip[hidden],.tip[hidden]{display:none}#tip div,.tip div{display:flex;align-items:center;gap:8px}#tip i,.tip i,.key i,td i{width:16px;height:3px;border-radius:2px;flex:none;display:inline-block}#tip b,.tip b{margin-left:auto;padding-left:14px;font-variant-numeric:tabular-nums}
 .scroll{overflow-x:auto;margin-top:20px}table{border-collapse:collapse;width:100%}
 th,td{text-align:right;padding:9px 10px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}th{font-size:13px;font-weight:500;color:var(--soft)}
 th:first-child,td:first-child{text-align:left}td label{display:flex;align-items:center;gap:10px;min-height:28px;cursor:pointer}td input{width:18px;height:18px;accent-color:var(--strip);flex:none;margin:0}
 tr.off td:not(:first-child),tr.na{color:var(--soft)}.note{font-size:14px;color:var(--soft);margin-top:14px}
 .zone{background:var(--zone)}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:28px 36px}.grid p{font-size:15.5px}
+.strip .in p+p a{white-space:nowrap}section{scroll-margin-top:8px}section>.in>h2+p{color:var(--soft)}
+.long td:not(:first-child){white-space:nowrap;font-weight:500}.long small{display:block;font-size:12.5px;font-weight:400;color:var(--soft)}.long tr.me td:first-child{color:var(--accent);font-weight:600}
+.up{color:light-dark(#008a17,#3ecf5a);font-size:.75em}.key{display:flex;gap:20px;font-size:14px;margin-top:18px}.key span{display:flex;align-items:center;gap:8px}
+#starts{display:block;width:100%;height:clamp(280px,42vh,400px);touch-action:pan-y;border-radius:4px}#starts text{font:13px Inter,system-ui,sans-serif;fill:var(--soft)}#starts:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:28px 56px;margin-top:32px}.pair td.lost{color:var(--soft)}.pair td.won{font-weight:600}
 ul{margin:0;padding-left:20px;max-width:80ch}li{margin-bottom:8px}
-@media(max-width:600px){th,td{padding:9px 5px;font-size:13.5px}td label{gap:7px}.wide{display:none}td i{display:inline-block;width:10px}}
+@media(max-width:600px){.long thead{display:none}.long,.long tbody{display:block}.long tr{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:14px 0;border-bottom:1px solid var(--line)}.long td{padding:0!important;border:0;text-align:left}.long td:first-child{grid-column:1/-1;font-weight:600;font-size:15px}.long td[data-l]::before{content:attr(data-l);display:block;font-size:12px;font-weight:400;color:var(--soft)}th,td{padding:9px 5px;font-size:13.5px}td label{gap:7px}.wide{display:none}td i{display:inline-block;width:10px}}
 </style>
 </head>
 <body>
 <header class="strip band"><div class="in">
 <h1>The simple trend rule beat all three new ideas</h1>
-<p>Three strategies from recent research, including a Transformer and an LLM, tested against the bot's existing Bitcoin and Ethereum rule on January 2024 to December 2026. Every result is a backtest after trading costs.</p>
+<p>Three strategies from recent research, including a Transformer and an LLM, tested against the bot's existing Bitcoin and Ethereum rule. Every result is a backtest after trading costs.</p>
+<p><a href="#periods">1 to 16 years</a> · <a href="#hold">Against holding Bitcoin</a> · <a href="#rules">15 other trend rules</a> · <a href="#ai">AI ideas</a> · <a href="#dropped">Tried and dropped</a></p>
 </div></header>
 
 <main>
@@ -65,18 +71,65 @@ ul{margin:0;padding-left:20px;max-width:80ch}li{margin-bottom:8px}
 <div><h3>Encoder Filter</h3><p>A small Transformer that resizes breakout positions, retrained for each year on earlier data only. The same rules earned more without it.</p></div>
 </div></div></section>
 
-<section class="band"><div class="in"><h2>Read this before trusting the numbers</h2><ul>
+<section class="band" id="periods"><div class="in"><h2>BTC+ETH Trend beat the other three strategies in every period</h2>
+<p>$10,000 at the start of each period, up to 22 December 2026. ×507 means it became $5.07 million.</p>
+<div class="scroll"><table class="long" id="t-main"></table></div>
+<p class="note"><b class="up">▲</b> earned more than BTC+ETH Trend. “Drop” is the largest fall from a high point. The live bot averages all four strategies: that earned less than BTC+ETH Trend alone, with smaller drops over 5 years and longer.</p>
+</div></section>
+
+<section class="band zone" id="hold"><div class="in"><h2>Holding Bitcoin only wins if you started very early</h2>
+<p>What your money became by 22 December 2026, depending on the month you started. Each step up is ten times more. In the shaded years, holding Bitcoin was mostly ahead. For 164 of the 186 start months, BTC+ETH Trend is ahead.</p>
+<p class="key"><span><i style="background:var(--trend)"></i>BTC+ETH Trend</span><span><i style="background:var(--btc)"></i>Hold Bitcoin</span></p>
+<div class="plot"><svg id="starts" tabindex="0" role="img" aria-label="Line chart of the growth of BTC+ETH Trend and holding Bitcoin by start month. Use the left and right arrow keys to read values."></svg><div id="tip2" class="tip" hidden></div></div>
+<p class="note">Nobody could really have earned the results from 2010 to 2012. All Bitcoin trading was about $4,600 a day in early 2011, and Mt. Gox, the largest exchange, collapsed in 2014 with its customers’ coins. Holding also meant a fall of 93% on the way, against 49% for BTC+ETH Trend.</p>
+<div class="pair"><div><h3>Year by year</h3><table id="t-years"></table></div>
+<div><h3>If you stop after a fixed time</h3><table id="t-windows"></table>
+<p class="note">Holding won 6 of these 13 years, including 2023 and 2024. BTC+ETH Trend gets ahead by staying out of the crashes of 2014, 2018, 2022 and 2026. Today’s result also flatters it, because Bitcoin has just fallen by more than half.</p></div></div>
+</div></section>
+
+<section class="band" id="rules"><div class="in"><h2>No other trend rule won in every period</h2>
+<p>Fifteen well-known ways to follow a trend, with their usual settings. Unless the name says otherwise, each trades Bitcoin and Ethereum with half of the money each.</p>
+<div class="scroll"><table class="long" id="t-rules"></table></div>
+<p class="note">Six rules earned more over 13 years, but all six did worse in the last five, and five of them had larger drops. Picking the winner of fifteen after seeing the answers is also partly luck. The same goes for BTC+ETH Trend, which was itself chosen after comparing several rules. Using only Bitcoin did better in the last five years and worse over 10 and 13.</p>
+</div></section>
+
+<section class="band zone" id="ai"><div class="in"><h2>The AI has not added profit</h2>
+<p>Each AI idea next to the same or the closest rules without AI, from 2024 to December 2026.</p>
+<div class="scroll"><table><thead><tr><th>Idea</th><th>With AI</th><th>Without AI</th></tr></thead><tbody>
+<tr><td>Five newer LLMs vote (used now)</td><td>+35%</td><td>+37%</td></tr>
+<tr><td>Llama 3.3 70B alone (replaced)</td><td>+15%</td><td>+25%</td></tr>
+<tr><td>Encoder that also resizes up (used now)</td><td>+17%</td><td>+51%</td></tr>
+<tr><td>Encoder that could only cut (replaced)</td><td>−2%</td><td>+38%</td></tr>
+<tr><td>Encoder that chose positions itself (removed)</td><td>−36%</td><td>+51%</td></tr>
+<tr><td>Kronos, a ready-made price forecaster (never added)</td><td>−29%</td><td>+31%</td></tr>
+</tbody></table></div>
+<p class="note">Start dates differ a little, so compare only the two numbers in one row. Kronos starts in July 2024.</p>
+</div></section>
+
+<section class="band" id="dropped"><div class="in"><h2>Tried and dropped</h2><div class="grid">
+<div><h3>Trading every minute</h3><p>RSI, MACD, Bollinger Bands, fast moving averages and pairs trading. 888 paper trades lost $2,803, and fees ate about a third of every stop. Of 600 other ways to exit those trades, 97.5% also lost money.</p></div>
+<div><h3>15-minute and 1-hour candles</h3><p>Several strategies on six coins. Every one lost money in 2025–2026.</p></div>
+<div><h3>Trend following on 4-hour candles</h3><p>+35% in 2022–2026, against +187% for BTC+ETH Trend. Running both together lowered the 5-year result from about +192% to about +115%.</p></div>
+<div><h3>Moving into the strongest coins</h3><p>Grew 50 to 130 times in 2019–2023, the years it was tuned on. After that it made between −17% and +64%, with drops of 50–65%.</p></div>
+<div><h3>A fixed profit target</h3><p>Selling every winner at +75% cut the 4-hour result from +80% to +14%, because a few very large wins carry a trend strategy.</p></div>
+<div><h3>Filters and labels</h3><p>A machine-learning filter, the Fear &amp; Greed index and funding rates went with the one-minute strategies they served. Market regime labels never changed a single trade.</p></div>
+</div></div></section>
+
+<section class="band zone"><div class="in"><h2>Read this before trusting the numbers</h2><ul>
 <li>These are backtests, not real trades. Past results do not predict future profit.</li>
-<li>Three years is a short test. The gap between Donchian and the trend rule could be luck.</li>
+<li>Three years is a short test, and one year is even shorter: BTC+ETH Trend made only 2 trades in the last one. The gap to Donchian since 2024 could be luck.</li>
 <li>The trend rule was chosen after comparing several rules on this same market history, so its own result may be flattering.</li>
 <li>Most of Donchian's gain came in 2024. Pick single years above to see how uneven the results are.</li>
 <li>The LLMs came out in 2025 and 2026 and may have learned about these markets, so their result may be flattering too.</li>
 <li>Normal costs are a 0.10% fee plus 0.05% slippage on every trade.</li>
+<li>Ethereum had no price before August 2015, so until then half of the BTC+ETH Trend money stayed in cash.</li>
+<li>Prices before September 2018 are daily closes from Coin Metrics. In tests that start before then, no trade is larger than 10% of the coin's volume that day.</li>
 </ul><p style="margin-top:22px"><a href="https://github.com/Princeadhi123/Crypto-trading-bot">Code and setup on GitHub</a> · <a href="https://github.com/Princeadhi123/Crypto-trading-bot/blob/master/backend/research/README.md">Full method and limits</a></p>
 <p class="note">For information only. This is not investment advice.</p></div></section>
 </main>
 
 <script src="data.js"></script>
+<script src="periods.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id), NS='http://www.w3.org/2000/svg';
@@ -145,6 +198,45 @@ const c=$('chart'),at=e=>{if(!geo)return;const b=c.getBoundingClientRect();point
 c.onpointermove=at;c.onpointerdown=at;c.onpointerleave=hide;c.onblur=hide;
 c.onkeydown=e=>{const d={ArrowLeft:-7,ArrowRight:7,Home:-1e9,End:1e9}[e.key];if(d&&geo){e.preventDefault();point(geo.i+d)}};
 update();const ro=new ResizeObserver(()=>{hide();draw()});ro.observe(c);
+}
+{
+// Long tests, from backend/research/periods.py
+const $=id=>document.getElementById(id),{results:R,groups:G,windows:W,by_start_month:M}=PERIODS,T=R.btc_trend,H=R.hold_btc;
+const names=[['1y','1 year'],['5y','5 years'],['10y','10 years'],['13y','13 years'],['all','Since Bitcoin began']];
+const pct=v=>(v<0?'−':'+')+Math.abs(v).toLocaleString('en-US',{maximumFractionDigits:0})+'%',times=v=>'×'+(+v.toPrecision(3)).toLocaleString('en-US');
+const tag=(n,text,at={})=>{const e=document.createElement(n);if(text!=null)e.textContent=text;for(const k in at)e.setAttribute(k,at[k]);return e};
+const row=(cells)=>{const tr=tag('tr');tr.append(...cells);return tr};
+const table=(id,heads,rows)=>{const head=tag('thead'),body=tag('tbody');head.append(row(heads.map(h=>tag('th',h))));body.append(...rows);$(id).append(head,body)};
+const long=(id,keys)=>table(id,['Strategy',...names.map(n=>n[1])],keys.map(k=>{const tr=row([tag('td',R[k].name),...names.map(([p,label])=>{
+  const c=R[k][p],td=tag('td',p==='1y'||p==='5y'?pct(c.return_pct):times(1+c.return_pct/100),{'data-l':label});
+  if(c.return_pct>T[p].return_pct)td.append(' ',tag('b','▲',{class:'up',role:'img','aria-label':'earned more than BTC+ETH Trend'}));
+  td.append(tag('small','drop '+pct(c.drop_pct)));return td})]);if(k==='btc_trend')tr.className='me';return tr}));
+long('t-main',[...G.strategies,...G.holds]);long('t-rules',['btc_trend',...G.rules]);
+table('t-years',['Year','BTC+ETH Trend','Hold Bitcoin'],Object.keys(T.by_year_pct).map(y=>{const t=T.by_year_pct[y],h=H.by_year_pct[y];
+  return row([tag('td',y),tag('td',pct(t),{class:t>h?'won':'lost'}),tag('td',pct(h),{class:h>t?'won':'lost'})])}));
+table('t-windows',['Kept for','BTC+ETH Trend ahead'],Object.entries(W).map(([y,w])=>row([tag('td',y+(y==='1'?' year':' years')),tag('td',`${Math.round(w.trend_won/w.tests*100)}% (${w.trend_won} of ${w.tests} start months)`)])));
+
+const svg=$('starts'),tip=$('tip2'),NS='http://www.w3.org/2000/svg',n=M.length,end=M.findIndex(m=>m[0]>='2012'&&m[1]>m[2]);let g=null;
+const el=(name,at,text)=>{const e=document.createElementNS(NS,name);for(const k in at)e.setAttribute(k,at[k]);if(text!=null)e.textContent=text;return e};
+const clear=()=>{tip.hidden=true;g?.cross.replaceChildren()};
+function draw(){
+  const w=svg.clientWidth,h=svg.clientHeight;if(!w)return;svg.setAttribute('viewBox',`0 0 ${w} ${h}`);svg.replaceChildren();
+  const L=82,right=12,top=10,B=28,x=i=>L+(w-L-right)*i/(n-1),y=v=>top+(h-top-B)*(6-Math.log10(v))/7;
+  svg.append(el('rect',{x:x(0),y:top,width:x(end)-x(0),height:h-top-B,fill:'var(--btc)',opacity:.16}));
+  for(let e=0;e<=6;e++)svg.append(el('line',{x1:L,x2:w-right,y1:y(10**e),y2:y(10**e),stroke:'var(--line)'}),el('text',{x:L-8,y:y(10**e)+4,'text-anchor':'end'},'×'+(10**e).toLocaleString('en-US')));
+  M.forEach(([d],i)=>{if(d.endsWith('-01-01')&&(+d.slice(0,4))%(w>600?2:4)===0)svg.append(el('text',{x:x(i),y:h-8,'text-anchor':'middle'},d.slice(0,4)))});
+  for(const [col,color] of [[2,'btc'],[1,'trend']])svg.append(el('polyline',{points:M.map((m,i)=>x(i).toFixed(1)+','+y(m[col]).toFixed(1)).join(' '),fill:'none',stroke:`var(--${color})`,'stroke-width':2,'stroke-linejoin':'round'}));
+  const cross=el('g',{});svg.append(cross);g={x,y,L,right,w,h,cross,i:n-1}}
+function show(i){
+  if(!g)return;i=Math.max(0,Math.min(n-1,i));g.i=i;const px=g.x(i),m=M[i];
+  g.cross.replaceChildren(el('line',{x1:px,x2:px,y1:10,y2:g.h-28,stroke:'var(--soft)'}),...[[1,'trend'],[2,'btc']].map(([c,k])=>el('circle',{cx:px,cy:g.y(m[c]),r:4.5,fill:`var(--${k})`,stroke:'var(--zone)','stroke-width':2})));
+  const lines=[['BTC+ETH Trend',m[1],'trend'],['Hold Bitcoin',m[2],'btc']].sort((a,b)=>b[1]-a[1]).map(([name,v,k])=>{const d=tag('div'),c=tag('i');c.style.background=`var(--${k})`;d.append(c,name,tag('b',times(v)));return d});
+  tip.replaceChildren(tag('strong','Started in '+new Date(m[0]).toLocaleDateString('en-GB',{month:'long',year:'numeric',timeZone:'UTC'})),...lines);
+  tip.hidden=false;const t=tip.offsetWidth;tip.style.left=Math.max(0,px+t+16>g.w?px-t-14:px+14)+'px'}
+const at=e=>{if(!g)return;const b=svg.getBoundingClientRect();show(Math.round((e.clientX-b.left-g.L)/(g.w-g.L-g.right)*(n-1)))};
+svg.onpointermove=at;svg.onpointerdown=at;svg.onpointerleave=clear;svg.onblur=clear;
+svg.onkeydown=e=>{const d={ArrowLeft:-1,ArrowRight:1,Home:-1e9,End:1e9}[e.key];if(d&&g){e.preventDefault();show(g.i+d)}};
+new ResizeObserver(()=>{clear();draw()}).observe(svg);
 }
 </script>
 </body>

@@ -31,6 +31,25 @@ The start date matters: starting one day earlier gives BTC+ETH Trend +88% instea
 
 The three newer strategies come from recent research, including a Transformer and a panel of five LLMs. **None beat the simple trend rule**, and neither AI strategy earned more than the same rules without AI. The gap to Donchian could be luck, because three years is a short test. Method, limits and failed attempts: [research README](backend/research/README.md).
 
+### Over longer periods
+
+Growth up to 22 December 2026. x507 means $10,000 became $5.07 million.
+
+| Strategy | 1 year | 5 years | 10 years | 13 years | Since July 2010 |
+|---|---|---|---|---|---|
+| BTC+ETH Trend | +13% | +183% | x507 | x855 | x28,000 |
+| Donchian Ensemble | +2% | +68% | x34.1 | x55.5 | x129 |
+| LLM Overseer | -6% | +53% | x29 | x44.5 | x103 |
+| Encoder Filter | +1% | +44% | x25.9 | x42.2 | x97.8 |
+| Hold Bitcoin | -46% | -6% | x53.8 | x70.7 | **x598,000** |
+
+- **BTC+ETH Trend beat the other three strategies in every period.**
+- **Holding Bitcoin only wins if you started very early.** Counted until today, it is mostly ahead for start dates before August 2012. BTC+ETH Trend is ahead for 164 of 186 start months. Holding also fell by up to 93% on the way, and nobody could really have earned the 2010 result, because the market was tiny. In single good years, such as 2023 and 2024, holding still won.
+- **No other trend rule won in every period.** Fifteen were tested, such as moving averages, MACD, breakouts and coin rotation. Six earned more over 13 years, and all six did worse in the last five.
+- **One-minute trading, machine-learning filters and 4-hour trend following** were tried earlier and removed.
+
+Everything that was tried is on the dashboard's **Research Notes** page, on the [results page](https://princeadhi123.github.io/Crypto-trading-bot/) and in the [research README](backend/research/README.md).
+
 ## Screenshots
 
 | Dashboard | Backtesting Lab |
@@ -41,6 +60,7 @@ The three newer strategies come from recent research, including a Transformer an
 
 - **Four strategies**, all buy-only and decided on closed daily candles
 - **Backtesting Lab** that runs the live strategy code over any period back to Bitcoin's first market price (July 2010), with costs, and ranks it against buying and keeping Bitcoin
+- **Research Notes** with every idea that was tried and how it did
 - **Risk controls:** drawdown limit, emergency stops, no leverage
 - **Live dashboard:** prices, positions, profit and loss, trade history, today's target portfolio
 - **Paper mode** on real market prices, with a virtual $10,000
@@ -186,6 +206,7 @@ pip install pyarrow            # price cache
 python -m research.data        # download price history
 python -m research.evaluate    # compare all strategies
 python -m research.export_site # refresh the results page in docs/
+python -m research.periods     # long tests for the results page and Research Notes
 ```
 
 The interactive page is served from the `gh-pages` branch. After committing changes in `docs/`, publish them with `git subtree push --prefix docs origin gh-pages`.

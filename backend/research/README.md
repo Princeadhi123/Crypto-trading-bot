@@ -26,6 +26,61 @@ With doubled costs: existing +69.6%, Donchian +41.0%, LLM +25.4%, Encoder +2.7%.
 Three years is a short test. The 90% confidence interval for Donchian minus existing Sharpe is
 -0.84 to +0.52, so the gap between those two could be luck.
 
+### Every period of the Backtesting Lab
+
+Up to 22 December 2026: growth and largest drop. Bold means more than BTC+ETH Trend. Tests that start before September 2018 limit
+each trade to 10% of the coin's volume that day.
+
+| Strategy | 1 year | 5 years | 10 years | 13 years | Since July 2010 |
+|---|---|---|---|---|---|
+| BTC+ETH Trend | +13%, -8% | +183%, -29% | x507, -35% | x855, -41% | x28,000, -49% |
+| Donchian Ensemble | +2%, -15% | +68%, -29% | x34.1, -36% | x55.5, -36% | x129, -36% |
+| LLM Overseer | -6%, -15% | +53%, -30% | x29, -36% | x44.5, -36% | x103, -36% |
+| LLM Overseer without the LLM | -5%, -17% | +60%, -30% | x36.9, -39% | x60.1, -39% | x139, -39% |
+| Encoder Filter | +1%, -14% | +44%, -29% | x25.9, -29% | x42.2, -29% | x97.8, -30% |
+| All four together (live setup) | +3%, -12% | +81%, -21% | x65.4, -29% | x105, -29% | x565, -30% |
+| Hold Bitcoin | -46%, -56% | -6%, -69% | x53.8, -84% | x70.7, -84% | **x598,000**, -93% |
+| Hold the top 20 equally | -35%, -49% | -80%, -82% | x42.6, -91% | x49.5, -91% | x300, -91% |
+
+BTC+ETH Trend beat the other three strategies in every period. The live setup, all four together, earned less than BTC+ETH Trend
+alone every time, with smaller drops over 5 years and longer.
+
+### When does holding Bitcoin win?
+
+Both were started on the first day of every month since July 2010 and kept until 22 December 2026. BTC+ETH Trend is ahead for 164 of
+the 186 start months. Holding is ahead for 21 of the first 25, up to July 2012, and by a hair for January 2023.
+
+That depends on where the test stops, and Bitcoin has just fallen by more than half. Over fixed lengths, BTC+ETH Trend was ahead in
+89 of 186 tests of 1 year, 94 of 162 of 3 years, 95 of 138 of 5 years and 52 of 78 of 10 years. Holding won 2015, 2016, 2019,
+2020, 2023 and 2024; BTC+ETH Trend won 2014, 2017, 2018, 2021, 2022, 2025 and 2026.
+
+### Other trend rules
+
+Fifteen well-known rules with their usual settings, not tuned. Unless the name says otherwise, each holds BTC and ETH, 47.5% each.
+
+| Strategy | 1 year | 5 years | 10 years | 13 years | Since July 2010 |
+|---|---|---|---|---|---|
+| BTC+ETH Trend | +13%, -8% | +183%, -29% | x507, -35% | x855, -41% | x28,000, -49% |
+| Same rule, Bitcoin only | **+16%**, -7% | **+253%**, -26% | x155, -42% | x278, -42% | **x57,900**, -73% |
+| Same rule, top 10 coins | +2%, -19% | +6%, -45% | x56.5, -65% | x59.6, -65% | x72.7, -65% |
+| Above the 50-day average | **+19%**, -19% | +177%, -40% | **x744**, -55% | **x3,760**, -55% | **x403,000**, -49% |
+| Above the 100-day average | -4%, -19% | +70%, -40% | x354, -53% | **x1,510**, -53% | **x187,000**, -54% |
+| Above the 200-day average | -2%, -20% | +115%, -28% | x312, -59% | x649, -59% | x27,700, -60% |
+| Golden cross (50-day above 200-day) | -35%, -41% | -33%, -59% | x108, -69% | x195, -69% | x10,100, -69% |
+| EMA 20 above 50, price above 200 | +4%, -13% | +149%, -32% | **x559**, -43% | **x1,200**, -43% | **x65,200**, -45% |
+| MACD crossover | -17%, -38% | -16%, -51% | x155, -56% | **x1,000**, -56% | **x166,000**, -49% |
+| 20-day breakout, 10-day exit | -3%, -18% | +34%, -39% | **x564**, -39% | **x3,430**, -39% | **x315,000**, -43% |
+| 55-day breakout, 20-day exit | +3%, -15% | +90%, -27% | x328, -43% | **x1,720**, -43% | **x174,000**, -38% |
+| Nine breakout rules, BTC+ETH | -8%, -11% | +40%, -27% | x155, -35% | x575, -35% | **x40,200**, -35% |
+| Higher than 90 days ago | -34%, -35% | +16%, -45% | x237, -60% | x844, -60% | **x111,000**, -57% |
+| Higher than a year ago | +6%, -8% | +74%, -35% | x238, -80% | x258, -80% | x2,650, -80% |
+| Top 10 above 50-day average, calmer coins larger | +6%, -13% | +69%, -27% | x11.8, -30% | x13.4, -30% | x14.9, -30% |
+| Coin rotation (3 strongest of 20) | -38%, -58% | -92%, -93% | x21.3, -93% | x24.8, -93% | x52.1, -93% |
+
+No rule beat BTC+ETH Trend in every period. Six earned more over 13 years, but all six did worse in the last five, and five of them had
+larger drops. Bitcoin alone did better over 1 and 5 years and worse over 10 and 13. Choosing the best of fifteen now would mostly be
+choosing the luckiest, so the default stays.
+
 ### Which LLM?
 
 Five newer open-weight models got the same 156 weekly questions as Llama 3.3 70B. The choice was made on the Sharpe ratio of
@@ -110,6 +165,22 @@ candlestick decoder. July 2024 to December 2026: -29.3%. Its 1,280 forecasts had
 happened next (rank correlation -0.002). This fits a study of
 [seven frozen forecasting models](https://arxiv.org/abs/2612.03609) that all lost money on hourly Bitcoin.
 
+## Tried before and removed
+
+Measured in December 2026, before the strategies above existed. The code is in Git history, commit `20ae613` and earlier.
+
+| Idea | Result |
+|---|---|
+| One-minute trading: RSI, MACD, Bollinger Bands, EMA scalping, BTC/ETH pairs | 888 paper trades lost $2,803. 51.5% won, but the average win was $5.73 and the average loss $12.58 |
+| 600 other stops, targets and time limits for those trades | 97.5% lost money; the rest lost in one half of the sample |
+| Several strategies on 15-minute and 1-hour candles, 6 coins | All lost money in 2025-2026 |
+| Trend following on 4-hour candles, 6 coins | +34.6% in 2022-2026, against +187% for BTC+ETH Trend. Together they made less than BTC+ETH Trend alone |
+| The same with a fixed +75% profit target | +14% instead of +80% |
+| Coin rotation into the 2 to 3 strongest coins | +5,000 to +13,000% in 2019-2023, where it was tuned, then -17% to +64% with drops of 50 to 65% |
+| Machine-learning filter trained on 519 trades | Would have cut past losses by 76%, but there was no profit to protect. Removed with one-minute trading |
+| Fear & Greed index, funding rates | Only served one-minute trading. Removed with it |
+| Market regime detection | Never influenced a trade |
+
 ## How the test avoids fooling itself
 
 - **No look-ahead.** Weights for a day use candles up to that day and earn from the next one.
@@ -135,6 +206,7 @@ python -m research.run_llm --start 2024-01-01
 python -m research.run_llm --models gemma-4-31b mistral-large3 qwen3-next-80b-a3b
 python -m research.evaluate
 python -m research.export_site
+python -m research.periods
 python -m pytest tests
 ```
 

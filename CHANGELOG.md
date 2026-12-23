@@ -2,6 +2,15 @@
 
 Newest first. Older entries describe strategies and features that have since been removed.
 
+## Dec 23, 2026 — Research Notes
+
+- New page with everything that was tried and how it did: the four strategies over 1, 5, 10 and 13 years and since Bitcoin began,
+  15 other trend rules, the AI ideas and the strategies that were removed. The README and the public results page show the same.
+- Holding Bitcoin beats BTC+ETH Trend only for start dates before about August 2012, counted until today. In single years it won 6 of the last 13.
+- Six of the 15 other trend rules earned more over 13 years, but none did in every period, so BTC+ETH Trend stays the default.
+- The numbers come from `python -m research.periods`.
+- Correction: the entry of 17 December gives +44% for BTC+ETH Trend in 2021. New tests give about +100%.
+
 ## Dec 23, 2026 — Clearer strategy and coin choice in the Backtesting Lab
 
 - Each strategy now shows the coins it trades. The BTC and ETH choice is inside BTC+ETH Trend, the only strategy that uses it.
