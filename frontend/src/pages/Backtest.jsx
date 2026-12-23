@@ -117,6 +117,8 @@ function TestedPeriod({ period, strategies }) {
   )
 }
 
+const isDone = (job) => job.status === 'completed' || job.status === 'failed'
+
 export default function Backtest() {
   const [symbols, setSymbols] = useState(ALL_SYMBOLS)
   const [coinInfo, setCoinInfo] = useState([])  // which coins each strategy can trade
@@ -127,7 +129,9 @@ export default function Backtest() {
   const [days, setDays] = useState(1825)
   const [balance, setBalance] = useState(10000)
 
-  const [job, setJob] = useState(null)          // active/last job detail
+  const [job, setJob] = useState(null)          // the test shown on the page
+  const [active, setActive] = useState(null)    // the test that is running; never replaces a test you opened
+  const [finished, setFinished] = useState(null) // ended while another test was open
   const [jobs, setJobs] = useState([])          // history
   const [running, setRunning] = useState(false)
   const [error, setError] = useState(null)
@@ -135,37 +139,62 @@ export default function Backtest() {
   const [selectedRun, setSelectedRun] = useState(null) // the run shown in detail
   const pollRef = useRef(null)
   const detailRef = useRef(null)
+  const resultRef = useRef(null)
+  const wantedRef = useRef(null)                // the test clicked last
 
   const fetchJobs = async () => {
-    try { setJobs((await botApi.getBacktestJobs()).data) } catch { /* noop */ }
+    try {
+      const { data } = await botApi.getBacktestJobs()
+      setJobs(data)
+      return data
+    } catch { return [] }
   }
-  useEffect(() => { fetchJobs() }, [])
+  useEffect(() => {
+    let left = false
+    // A test goes on when you leave the page, so pick it up again
+    fetchJobs().then(all => {
+      const unfinished = all.find(j => !isDone(j))
+      if (unfinished && !left && !pollRef.current) pollJob(unfinished.id)
+    })
+    return () => {
+      left = true
+      clearInterval(pollRef.current)
+      pollRef.current = null
+    }
+  }, [])
   useEffect(() => {
     botApi.getStrategies().then(r => setCoinInfo(r.data.filter(s => s.picks_top))).catch(() => { /* only a hint */ })
   }, [])
-  useEffect(() => () => clearInterval(pollRef.current), [])
 
   const pollJob = (jobId) => {
     clearInterval(pollRef.current)
-    pollRef.current = setInterval(async () => {
+    setRunning(true)
+    const timer = pollRef.current = setInterval(async () => {
       try {
         const { data } = await botApi.getBacktestJob(jobId)
-        setJob(data)
-        if (data.status === 'completed' || data.status === 'failed') {
-          clearInterval(pollRef.current)
-          setRunning(false)
-          fetchJobs()
-        }
+        if (timer !== pollRef.current) return
+        if (!isDone(data)) { setActive(data); return }
+        clearInterval(timer)
+        pollRef.current = null
+        setRunning(false); setActive(null)
+        fetchJobs()
+        if (data.status === 'failed') setError(data.error || 'The backtest failed')
+        else if (wantedRef.current) setFinished(data)
+        else setJob(data)
       } catch {
-        clearInterval(pollRef.current)
-        setRunning(false)
+        if (timer !== pollRef.current) return
+        clearInterval(timer)
+        pollRef.current = null
+        setRunning(false); setActive(null)
       }
     }, 1500)
   }
 
   const startBacktest = async () => {
-    setError(null); setApplied(false); setSelectedRun(null); setJob(null)
+    setError(null)
     if (!symbols.length || !strategies.length) { setError('Select at least one symbol and strategy'); return }
+    wantedRef.current = null
+    setApplied(false); setSelectedRun(null); setJob(null); setFinished(null)
     setRunning(true)
     try {
       const { data } = await botApi.runBacktest({
@@ -189,8 +218,18 @@ export default function Backtest() {
   }
 
   const loadJob = async (jobId) => {
-    setSelectedRun(null); setApplied(false)
-    try { setJob((await botApi.getBacktestJob(jobId)).data) } catch { /* noop */ }
+    wantedRef.current = jobId
+    try {
+      const { data } = await botApi.getBacktestJob(jobId)
+      if (wantedRef.current !== jobId) return      // another test was clicked meanwhile
+      if (!isDone(data)) { wantedRef.current = null; pollJob(jobId); return }
+      setError(data.status === 'failed' ? data.error || 'The backtest failed' : null)
+      setSelectedRun(null); setApplied(false); setJob(data)
+      setFinished(cur => cur?.id === jobId ? null : cur)
+      requestAnimationFrame(() => resultRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
+    } catch (e) {
+      setError(errorText(e, 'Could not open this test'))
+    }
   }
 
   const showRun = (name) => {
@@ -321,17 +360,27 @@ export default function Backtest() {
             <XCircle size={14} /> {error}
           </div>
         )}
-        {running && job && (
+        {active && (
           <div className="space-y-1">
-            <div className="text-[11px] text-slate-500 capitalize">{job.status?.replace('_', ' ')}…</div>
+            <div className="text-[11px] text-slate-500 capitalize">{active.status?.replace('_', ' ')}…</div>
             <div className="h-1.5 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--bg-base)' }}>
               <div className="h-full rounded-full transition-all"
-                style={{ width: `${(job.progress || 0) * 100}%`, background: 'linear-gradient(90deg,#10b981,#3b82f6)' }} />
+                style={{ width: `${(active.progress || 0) * 100}%`, background: 'linear-gradient(90deg,#10b981,#3b82f6)' }} />
             </div>
+          </div>
+        )}
+        {finished && (
+          <div className="flex flex-wrap items-center gap-3 text-[12px]" style={{ color: '#4ade80' }}>
+            <span className="flex items-center gap-2"><CheckCircle2 size={14} /> Your new test is finished.</span>
+            <button onClick={() => loadJob(finished.id)} className="px-2.5 py-1 rounded-lg font-medium"
+              style={{ backgroundColor: 'rgba(34,197,94,0.15)', border: '1px solid rgba(34,197,94,0.4)' }}>
+              Show the results
+            </button>
           </div>
         )}
       </div>
 
+      <div ref={resultRef} className="!mt-0" />
       {job?.period && <TestedPeriod period={job.period} strategies={job.config?.strategies || []} />}
 
       {/* ── Leaderboard ──────────────────────────────────────── */}
@@ -538,7 +587,7 @@ export default function Backtest() {
             {jobs.map(j => (
               <button key={j.id} onClick={() => loadJob(j.id)}
                 className="w-full flex flex-wrap items-center justify-between gap-x-3 p-2 rounded-lg text-left transition-all hover:opacity-80"
-                style={{ backgroundColor: 'var(--bg-base)' }}>
+                style={{ backgroundColor: 'var(--bg-base)', border: `1px solid ${j.id === job?.id ? 'rgba(59,130,246,0.4)' : 'transparent'}` }}>
                 <div className="flex items-center gap-2 text-[12px]">
                   {j.status === 'completed' ? <CheckCircle2 size={13} color="#4ade80" />
                     : j.status === 'failed' ? <XCircle size={13} color="#f87171" />

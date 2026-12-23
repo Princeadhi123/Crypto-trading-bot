@@ -2,6 +2,13 @@
 
 Newest first. Older entries describe strategies and features that have since been removed.
 
+## Dec 23, 2026 — Opening an earlier backtest while one is running
+
+- Clicking a previous run during a new test showed its results for a moment and then they vanished. Now they stay open, and a
+  button shows the new results when that test is finished.
+- A running test is picked up again when you leave the Backtesting Lab and come back.
+- A failed test now says why it failed.
+
 ## Dec 23, 2026 — Who decides what on the Strategies page
 
 - The target portfolio now says that trend rules pick the coins, which LLMs voted on the sizes and which one wrote the comment.
