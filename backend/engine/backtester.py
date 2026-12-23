@@ -1,7 +1,8 @@
 """
 Backtesting framework for the bot's strategy (BTC+ETH Trend).
 
-Simulates the full portfolio lifecycle over real Binance history with the
+Simulates the full portfolio lifecycle over real Binance history (and Coin
+Metrics prices before it, see early_history.py) with the
 SAME strategy objects and RiskManager the live engine uses:
 - entries on closed candles, each strategy's own trail / trend-exit rules
 - taker fees, slippage, risk-based or allocation sizing, max positions
@@ -26,7 +27,10 @@ from typing import Any, Optional
 
 import pandas as pd
 
+from engine import early_history
+from engine.portfolio_backtester import simulate
 from engine.risk_manager import RiskManager
+from engine.strategies.portfolio_strategy import panel_from_frames
 from engine.strategy_performance_tracker import StrategyPerformanceTracker
 
 logger = logging.getLogger(__name__)
@@ -147,6 +151,12 @@ class Backtester:
         return breakdown
 
     @staticmethod
+    def _coin_breakdown(trades: list[dict]) -> list[dict]:
+        per_coin = Backtester._trade_breakdown(trades, "symbol", False)
+        return [{"coin": symbol.split("/")[0], "trades": v["trades"], "total_pnl": round(v["pnl"], 2)}
+                for symbol, v in sorted(per_coin.items(), key=lambda item: -item[1]["pnl"])]
+
+    @staticmethod
     def _strategy_breakdown(trades: list[dict]) -> list[dict]:
         per_strategy = Backtester._trade_breakdown(trades, "strategy", True)
         return [
@@ -196,6 +206,7 @@ class Backtester:
                 "final_equity": round(final_equity, 2),
                 "total_return_pct": round(total_return_pct, 2),
                 "total_trades": len(trades),
+                "coins": len({t["symbol"] for t in trades}),
                 "wins": len(wins),
                 "losses": len(losses),
                 "win_rate": round(len(wins) / len(trades) * 100, 1) if trades else 0,
@@ -208,6 +219,7 @@ class Backtester:
                 "avg_hold_candles": round(sum(t["held_candles"] for t in trades) / len(trades), 1) if trades else 0,
             },
             "strategy_breakdown": strategy_breakdown,
+            "coin_breakdown": self._coin_breakdown(trades),
             "equity_curve": thin_curve,
             "trades": trades[-200:],  # last 200 for UI
         }
@@ -437,29 +449,44 @@ def _run_single(job: Any, backtester: Backtester, config: BacktestConfig,
 def _run_portfolio_job(job: Any, registry: dict, config: BacktestConfig, risk_kwargs: Optional[dict]):
     """Target-weight strategies: full coin universe, one simulator shared with live trading."""
     from engine.candles import download_universe
-    from engine.portfolio_backtester import simulate
-    from engine.strategies.portfolio_strategy import panel_from_frames
 
     panel = panel_from_frames(download_universe())
+    begin = max(panel["close"].index[-1] - pd.Timedelta(days=config.days), early_history.FIRST_PRICE)
+    early = early_history.load_early_panel() if begin < early_history.BINANCE_ERA else None
+    volume_share = early_history.MAX_VOLUME_SHARE if early else None
+
+    def weights_for(key: str, prices: dict) -> pd.DataFrame:
+        if getattr(registry[key], "is_portfolio", False):
+            return registry[key].weights_history(prices)
+        close = prices["close"]                           # this one trades only the coins picked on the page
+        chosen = close[[s for s in close if s in config.symbols]]
+        return registry[key].weights_history({"close": chosen}).reindex(columns=close.columns, fill_value=0.0)
+
     job["status"] = "running"
     weights = {}
     for index, key in enumerate(config.strategies):
-        weights[key] = registry[key].weights_history(panel)
+        weights[key] = weights_for(key, panel)
+        if early:                                         # recent years stay the same however long the test is
+            weights[key] = early_history.join(weights_for(key, early), weights[key]).fillna(0.0)
         job["progress"] = round((index + 1) / (len(config.strategies) + 1), 3)
     runs = {key: [key] for key in config.strategies} if config.mode == "compare" else {}
     if config.mode != "compare" or len(config.strategies) > 1:
         runs["combined"] = config.strategies
-    begin = panel["close"].index[-1] - pd.Timedelta(days=config.days)
+    if early:
+        panel = {name: early_history.join(early[name], panel[name]) for name in panel}
+    job["hold_btc_pct"] = _hold_bitcoin(panel, begin, config, volume_share)
     unseen = _unseen_since(registry, config)
     results = {}
     for name, keys in runs.items():
         label = " + ".join(registry[k].name for k in keys)
         run = simulate(sum(weights[k] for k in keys) / len(keys), panel, begin, initial=config.initial_balance,
                        fee_rate=config.fee_rate, slippage_bps=config.slippage_bps, label=label,
-                       max_drawdown_pct=(risk_kwargs or {}).get("max_drawdown_percent", 100.0))
+                       max_drawdown_pct=(risk_kwargs or {}).get("max_drawdown_percent", 100.0),
+                       max_volume_share=volume_share)
         curve = [{"timestamp": str(t), "equity": round(v, 2)} for t, v in run.equity.items()]
         report = Backtester(registry)._build_report(config, run.trades, curve, keys)
         report["config"].update(symbols=[f"top coins of {panel['close'].shape[1]}"], days=len(curve))
+        report["metrics"]["halted_on"] = str(run.halted_on.date()) if run.halted_on is not None else None
         if unseen and unseen > begin:                     # the part no trained model could know in advance
             known = run.equity[:unseen - pd.Timedelta(days=1)]
             report["metrics"]["unseen_return_pct"] = round((run.equity.iloc[-1] / known.iloc[-1] - 1) * 100, 2)
@@ -472,6 +499,17 @@ def _run_portfolio_job(job: Any, registry: dict, config: BacktestConfig, risk_kw
     # Never pick the winner on years a model may have known
     best = max(comparison, key=lambda r: r.get("unseen_return_pct", r["total_return_pct"]))
     job["result"] = {"mode": "compare", "comparison": comparison, "runs": results, "best": best["name"]}
+
+
+def _hold_bitcoin(panel: dict, begin: pd.Timestamp, config: BacktestConfig,
+                  volume_share: Optional[float] = None) -> Optional[float]:
+    """Return of simply buying Bitcoin on the first day and keeping it, after the same costs."""
+    if "BTC/USDT" not in panel["close"]:
+        return None
+    everything = pd.DataFrame({"BTC/USDT": 1.0}, index=panel["close"].index)
+    run = simulate(everything, panel, begin, initial=config.initial_balance, fee_rate=config.fee_rate,
+                   slippage_bps=config.slippage_bps, threshold=0.02, stop_pct=0, max_volume_share=volume_share)
+    return round((run.equity.iloc[-1] / config.initial_balance - 1) * 100, 2)
 
 
 def _unseen_since(registry: dict, config: BacktestConfig) -> Optional[pd.Timestamp]:
@@ -505,7 +543,8 @@ def _execute_backtest_job(job: Any, registry: dict, config: BacktestConfig, risk
     try:
         backtester = Backtester(registry)
         job["status"] = "fetching_data"
-        if any(getattr(registry[k], "is_portfolio", False) for k in config.strategies):
+        before_binance = pd.Timestamp.now() - pd.Timedelta(days=config.days) < early_history.BINANCE_ERA
+        if before_binance or any(getattr(registry[k], "is_portfolio", False) for k in config.strategies):
             _run_portfolio_job(job, registry, config, risk_kwargs)
             job["period"] = _tested_period(job["result"], registry, config)
             job["status"] = "completed"
@@ -521,6 +560,9 @@ def _execute_backtest_job(job: Any, registry: dict, config: BacktestConfig, risk
         runner = _run_comparison if config.mode == "compare" else _run_single
         runner(job, backtester, config, data, risk_kwargs)
         job["period"] = _tested_period(job["result"], registry, config)
+        if job["period"]:
+            closed = {name: table.iloc[:-1] for name, table in panel_from_frames(data).items()}
+            job["hold_btc_pct"] = _hold_bitcoin(closed, pd.Timestamp(job["period"]["start"]), config)
         job["status"] = "completed"
         job["progress"] = 1.0
         job["finished_at"] = datetime.now(timezone.utc).isoformat()
@@ -561,7 +603,7 @@ class BacktestJobManager:
         job_proxy = BacktestJobManager._manager.dict({
             "id": job_id, "status": "queued", "progress": 0.0,
             "started_at": datetime.now(timezone.utc).isoformat(),
-            "config": vars(config), "period": None, "result": None, "error": None,
+            "config": vars(config), "period": None, "hold_btc_pct": None, "result": None, "error": None,
         })
         self.jobs[job_id] = job_proxy
         # Mirror the exact risk parameters currently configured on the Settings

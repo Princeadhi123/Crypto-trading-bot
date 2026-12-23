@@ -5,12 +5,12 @@ import {
 } from 'lucide-react'
 import {
   LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip,
-  ResponsiveContainer, BarChart, Bar, ReferenceLine, ReferenceArea
+  ResponsiveContainer, BarChart, Bar, ReferenceLine
 } from 'recharts'
 import { botApi, errorText } from '../api'
 import { PageHeader } from '../components/ui'
 
-// Only BTC+ETH Trend uses this choice; the other strategies pick from ~45 coins themselves
+// Only BTC+ETH Trend uses this choice; the other strategies pick their coins themselves
 const ALL_SYMBOLS = ['BTC/USDT', 'ETH/USDT']
 const ALL_STRATEGIES = [
   { id: 'btc_trend', label: 'BTC+ETH Trend' },
@@ -20,18 +20,24 @@ const ALL_STRATEGIES = [
 ]
 // Every strategy is defined on daily candles
 const TIMEFRAMES = ['1d']
-// Up to 8 years of history (matches the API limit)
-const maxDaysFor = () => 2920
+// Bitcoin started in January 2009, but its first market price is from this day
+const FIRST_PRICE = '2010-07-18'
+const BINANCE_ERA = '2018-09-01'
+const maxDaysFor = () => 8000          // the API limit; longer than any price history
+const daysSinceFirstPrice = () => Math.floor((Date.now() - Date.parse(`${FIRST_PRICE}T00:00:00Z`)) / 86400000) - 1
+const PERIODS = [
+  { label: '1 year', days: () => 365 }, { label: '5 years', days: () => 1825 },
+  { label: '8 years', days: () => 2920 }, { label: 'Since Bitcoin began', days: daysSinceFirstPrice },
+]
 
 const card = { backgroundColor: 'var(--bg-surface)', border: '1px solid var(--border)' }
 
-function MetricTile({ label, value, positive, note }) {
+function MetricTile({ label, value, positive }) {
   const color = positive === undefined ? 'var(--text-primary)' : positive ? '#4ade80' : '#f87171'
   return (
     <div className="rounded-xl p-3" style={card}>
       <div className="text-[10px] uppercase tracking-wide text-slate-500">{label}</div>
       <div className="text-lg font-bold mt-0.5" style={{ color }}>{value}</div>
-      {note && <div className="text-[11px] text-slate-400">{note}</div>}
     </div>
   )
 }
@@ -39,10 +45,25 @@ function MetricTile({ label, value, positive, note }) {
 const fmtDay = (day) => new Date(`${day}T00:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
 const dayOnly = (timestamp) => String(timestamp).slice(0, 10)
 
-const signed = (pct) => `${pct >= 0 ? '+' : ''}${pct}%`
+// Very large returns read better as a multiple: +2,800,000% is ×28,001
+const signed = (pct) => pct >= 10000
+  ? `×${Math.round(1 + pct / 100).toLocaleString()}` : `${pct >= 0 ? '+' : ''}${pct}%`
+const money = (value) => (value < 0 ? '-$' : '$') + Math.abs(value).toLocaleString(
+  undefined, Math.abs(value) >= 1e6 ? { notation: 'compact', maximumFractionDigits: 2 } : undefined)
 
-/** The dates a run really covered, and which of them an AI model may already know. */
-function TestedPeriod({ period }) {
+/** Growth over many years only fits a chart where each step is ten times the last. */
+function logAxis(curve) {
+  const values = curve.map(p => p.equity)
+  const low = Math.min(...values), high = Math.max(...values)
+  if (!(low > 0) || high / low < 30) return { domain: ['auto', 'auto'] }
+  const from = Math.floor(Math.log10(low)), to = Math.ceil(Math.log10(high))
+  const ticks = Array.from({ length: to - from + 1 }, (_, i) => 10 ** (from + i))
+  return { scale: 'log', domain: [ticks[0], ticks[ticks.length - 1]], ticks }
+}
+
+/** The dates a run really covered, and what to keep in mind about the early ones. */
+function TestedPeriod({ period, holdBtcPct, strategies }) {
+  const noSmallMarkets = strategies.filter(s => s !== 'btc_trend').map(s => ALL_STRATEGIES.find(a => a.id === s)?.label)
   return (
     <div className="rounded-xl p-3 text-[12px] space-y-1" style={card}>
       <div>
@@ -54,17 +75,38 @@ function TestedPeriod({ period }) {
       </div>
       {period.short && (
         <div style={{ color: '#fbbf24' }}>
-          You asked for {period.requested_days.toLocaleString()} days, but there is no earlier price history for this test.
+          You asked for {period.requested_days.toLocaleString()} days, but{' '}
+          {period.start === FIRST_PRICE
+            ? `Bitcoin had no market price before ${fmtDay(FIRST_PRICE)}, so the test starts there.`
+            : 'there is no earlier price history for this test.'}
         </div>
       )}
-      {(period.may_know || []).map(m => (
-        <div key={m.strategy} style={{ color: '#fbbf24' }}>
-          {m.strategy} may already know what happened before {fmtDay(m.before)}, because its model learned from
-          those years. They can look better than they would have been.
+      {holdBtcPct != null && (
+        <div className="text-slate-400">
+          Just buying Bitcoin at the start and keeping it:{' '}
+          <span className="font-semibold" style={{ color: 'var(--text-primary)' }}>{signed(holdBtcPct)}</span>
         </div>
-      ))}
-      {period.unseen_since && (
-        <div className="text-slate-400">For a fair comparison, look at the return since {fmtDay(period.unseen_since)}.</div>
+      )}
+      {period.start < BINANCE_ERA && (
+        <ul className="list-disc pl-4 pt-1 space-y-0.5 text-slate-400">
+          {period.start < '2014-01-01' && (
+            <li>
+              Read the early years as history, not as a profit you could really have made. In early 2011 all Bitcoin
+              trading was about $4,600 a day, and the largest exchange, Mt. Gox, collapsed in 2014 with its customers&apos; coins.
+            </li>
+          )}
+          <li>Each trade is limited to 10% of what the whole market traded in that coin that day.</li>
+          {strategies.includes('btc_trend') && period.start < '2015-08-08' && (
+            <li>Ethereum has prices since August 2015. Until then, its half of BTC+ETH Trend stays in cash.</li>
+          )}
+          {noSmallMarkets.length > 0 && period.start < '2013-03-31' && (
+            <li>
+              {noSmallMarkets.join(', ')} {noSmallMarkets.length > 1 ? 'wait' : 'waits'} in cash until the end of March 2013,
+              because {noSmallMarkets.length > 1 ? 'they never trade' : 'it never trades'} a market below $2 million a day.
+            </li>
+          )}
+          <li>Prices before {fmtDay(BINANCE_ERA)} are daily closing prices from Coin Metrics, later ones are from Binance.</li>
+        </ul>
       )}
     </div>
   )
@@ -72,6 +114,7 @@ function TestedPeriod({ period }) {
 
 export default function Backtest() {
   const [symbols, setSymbols] = useState(ALL_SYMBOLS)
+  const [coinInfo, setCoinInfo] = useState([])  // which coins each strategy can trade
   const [strategies, setStrategies] = useState(['btc_trend'])
   const [compare, setCompare] = useState(true)
   const mode = compare && strategies.length > 1 ? 'compare' : 'solo'
@@ -91,6 +134,9 @@ export default function Backtest() {
     try { setJobs((await botApi.getBacktestJobs()).data) } catch { /* noop */ }
   }
   useEffect(() => { fetchJobs() }, [])
+  useEffect(() => {
+    botApi.getStrategies().then(r => setCoinInfo(r.data.filter(s => s.picks_top))).catch(() => { /* only a hint */ })
+  }, [])
   useEffect(() => () => clearInterval(pollRef.current), [])
 
   const pollJob = (jobId) => {
@@ -146,7 +192,6 @@ export default function Backtest() {
 
   const result = job?.result
   const isCompare = result?.mode === 'compare'
-  const unseenSince = job?.period?.unseen_since
   const activeReport = isCompare
     ? (selectedRun ? result.runs[selectedRun] : null)
     : result
@@ -156,15 +201,16 @@ export default function Backtest() {
       <PageHeader
         icon={FlaskConical}
         title="Backtesting Lab"
-        subtitle="Replay strategies over real Binance history — rank, validate, then deploy to paper trading"
+        subtitle="Replay strategies over real market history — rank, validate, then deploy to paper trading"
       />
 
       {/* ── Config panel ─────────────────────────────────────── */}
       <div className="rounded-xl p-4 space-y-4" style={card}>
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <div>
-            <div className="text-[11px] uppercase tracking-wide text-slate-500 mb-2">Symbols</div>
-            <div className="flex flex-wrap gap-2">
+            <div className="text-[11px] uppercase tracking-wide text-slate-500 mb-2">Coins</div>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-[12px] text-slate-500">BTC+ETH Trend:</span>
               {ALL_SYMBOLS.map(s => (
                 <button key={s} onClick={() => toggle(symbols, setSymbols, s)}
                   className="px-2.5 py-1 rounded-lg text-[12px] font-medium transition-all"
@@ -175,6 +221,12 @@ export default function Backtest() {
                 </button>
               ))}
             </div>
+            {coinInfo.length > 0 && (
+              <div className="text-[12px] text-slate-500 mt-2">
+                {coinInfo.map(s => `${s.name}: the ${s.picks_top} most traded`).join(' · ')}, picked again each month from{' '}
+                <span className="text-slate-400">{coinInfo[0].coins.join(', ')}</span>, plus coins that no longer trade in older tests.
+              </div>
+            )}
           </div>
           <div>
             <div className="text-[11px] uppercase tracking-wide text-slate-500 mb-2">Strategies</div>
@@ -227,11 +279,23 @@ export default function Backtest() {
           </button>
         </div>
 
+        <div className="flex flex-wrap items-center gap-2 text-[12px]">
+          <span className="text-slate-500">Test period:</span>
+          {PERIODS.map(p => (
+            <button key={p.label} onClick={() => setDays(p.days())} className="px-2.5 py-1 rounded-lg font-medium"
+              style={days === p.days()
+                ? { backgroundColor: 'rgba(59,130,246,0.15)', border: '1px solid rgba(59,130,246,0.4)', color: '#60a5fa' }
+                : { backgroundColor: 'transparent', border: '1px solid var(--border)', color: 'var(--text-muted)' }}>
+              {p.label}
+            </button>
+          ))}
+        </div>
+
         <div className="text-[11px] text-slate-500">
           The max drawdown limit comes from your{' '}
           <span style={{ color: 'var(--text-primary)' }}>Settings</span> page: once a run falls that far it stops
-          buying, as live trading would. You can test every strategy over any period, up to 8 years. LLM Overseer&apos;s model
-          learned from data up to December 2023, so only its results since January 2024 are a fair test.
+          buying, as live trading would. You can test every strategy over any period, back to Bitcoin&apos;s first market price in July 2010.
+          LLM Overseer&apos;s model learned from data up to December 2023, so its earlier results may flatter it.
         </div>
 
         {error && (
@@ -250,7 +314,7 @@ export default function Backtest() {
         )}
       </div>
 
-      {job?.period && <TestedPeriod period={job.period} />}
+      {job?.period && <TestedPeriod period={job.period} holdBtcPct={job.hold_btc_pct} strategies={job.config?.strategies || []} />}
 
       {/* ── Compare leaderboard ──────────────────────────────── */}
       {isCompare && (
@@ -271,7 +335,7 @@ export default function Backtest() {
             <table className="w-full text-[12px]">
               <thead>
                 <tr className="text-slate-500 text-left">
-                  {['#', 'Configuration', 'Return %', ...(unseenSince ? [`Since ${fmtDay(unseenSince)}`] : []), 'Win Rate', 'Trades', 'Sharpe', 'Max DD %', 'Profit Factor', ''].map(h => (
+                  {['#', 'Configuration', 'Return %', 'Coins', 'Win Rate', 'Trades', 'Sharpe', 'Max DD %', 'Profit Factor', ''].map(h => (
                     <th key={h} className="py-2 pr-4 font-medium">{h}</th>
                   ))}
                 </tr>
@@ -280,15 +344,14 @@ export default function Backtest() {
                 {result.comparison.map((row, i) => (
                   <tr key={row.name} className="border-t" style={{ borderColor: 'rgba(100,116,139,0.1)' }}>
                     <td className="py-2 pr-4">{row.name === result.best ? '🏆' : i + 1}</td>
-                    <td className="py-2 pr-4 font-semibold capitalize" style={{ color: 'var(--text-primary)' }}>{row.name}</td>
+                    <td className="py-2 pr-4 font-semibold capitalize" style={{ color: 'var(--text-primary)' }}>
+                      {row.name}
+                      {row.halted_on && <div className="text-[10px] font-normal normal-case" style={{ color: '#fbbf24' }}>stopped buying {fmtDay(row.halted_on)}</div>}
+                    </td>
                     <td className="py-2 pr-4 font-bold" style={{ color: row.total_return_pct >= 0 ? '#4ade80' : '#f87171' }}>
                       {signed(row.total_return_pct)}
                     </td>
-                    {unseenSince && (
-                      <td className="py-2 pr-4 font-bold" style={{ color: row.unseen_return_pct >= 0 ? '#4ade80' : '#f87171' }}>
-                        {signed(row.unseen_return_pct)}
-                      </td>
-                    )}
+                    <td className="py-2 pr-4">{row.coins}</td>
                     <td className="py-2 pr-4">{row.win_rate}%</td>
                     <td className="py-2 pr-4">{row.total_trades}</td>
                     <td className="py-2 pr-4">{row.sharpe_ratio}</td>
@@ -305,9 +368,10 @@ export default function Backtest() {
               </tbody>
             </table>
           </div>
-          {unseenSince && (
-            <div className="text-[11px] text-slate-500 mt-2">
-              🏆 marks the best return since {fmtDay(unseenSince)}, the part no AI model could know in advance.
+          {result.best !== result.comparison[0].name && (
+            <div className="text-[11px] mt-2" style={{ color: '#fbbf24' }}>
+              The trophy is not on the highest return, because an AI model may already know part of this period.
+              It marks the best result over the years no model could know.
             </div>
           )}
         </div>
@@ -321,14 +385,19 @@ export default function Backtest() {
               Detail view: <span className="font-semibold" style={{ color: 'var(--text-primary)' }}>{selectedRun}</span>
             </div>
           )}
+          {activeReport.metrics.halted_on && (
+            <div className="text-[12px]" style={{ color: '#fbbf24' }}>
+              This run reached your max drawdown limit on {fmtDay(activeReport.metrics.halted_on)} and stopped buying. Raise the
+              limit on the Settings page to see how it would have gone on.
+            </div>
+          )}
           <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-3">
-            <MetricTile label="Final Equity" value={`$${activeReport.metrics.final_equity.toLocaleString()}`} />
-            <MetricTile label="Total Return" value={signed(activeReport.metrics.total_return_pct)} positive={activeReport.metrics.total_return_pct >= 0}
-              note={unseenSince && `${signed(activeReport.metrics.unseen_return_pct)} since ${fmtDay(unseenSince)}`} />
+            <MetricTile label="Final Equity" value={money(activeReport.metrics.final_equity)} />
+            <MetricTile label="Total Return" value={signed(activeReport.metrics.total_return_pct)} positive={activeReport.metrics.total_return_pct >= 0} />
             <MetricTile label="Win Rate" value={`${activeReport.metrics.win_rate}%`} positive={activeReport.metrics.win_rate >= 50} />
             <MetricTile label="Sharpe" value={activeReport.metrics.sharpe_ratio} positive={activeReport.metrics.sharpe_ratio > 1} />
             <MetricTile label="Max Drawdown" value={`${activeReport.metrics.max_drawdown_pct}%`} positive={false} />
-            <MetricTile label="Trades / Fees" value={`${activeReport.metrics.total_trades} / $${activeReport.metrics.total_fees}`} />
+            <MetricTile label="Trades / Fees" value={`${activeReport.metrics.total_trades} / ${money(activeReport.metrics.total_fees)}`} />
           </div>
 
           {/* Equity curve */}
@@ -336,24 +405,36 @@ export default function Backtest() {
             <div className="flex items-center gap-2 mb-3">
               <TrendingUp size={15} color="#4ade80" />
               <span className="text-[13px] font-semibold" style={{ color: 'var(--text-primary)' }}>Equity Curve</span>
+              {logAxis(activeReport.equity_curve).scale && <span className="text-[11px] text-slate-500">each step is ten times the last</span>}
             </div>
             <ResponsiveContainer width="100%" height={260}>
               <LineChart data={activeReport.equity_curve}>
                 <CartesianGrid strokeDasharray="3 3" stroke="rgba(100,116,139,0.1)" />
                 <XAxis dataKey="timestamp" tickFormatter={dayOnly} tick={{ fontSize: 10, fill: '#64748b' }} minTickGap={60} />
-                <YAxis domain={['auto', 'auto']} tick={{ fontSize: 10, fill: '#64748b' }} width={70} />
-                <Tooltip labelFormatter={dayOnly} contentStyle={{ backgroundColor: '#0f172a', border: '1px solid rgba(100,116,139,0.3)', borderRadius: 8, fontSize: 12 }} />
-                {unseenSince && (
-                  <ReferenceArea x1={activeReport.equity_curve[0].timestamp}
-                    x2={activeReport.equity_curve.find(p => dayOnly(p.timestamp) >= unseenSince)?.timestamp}
-                    fill="#fbbf24" fillOpacity={0.07}
-                    label={{ value: 'AI may know these years', position: 'insideTopLeft', fontSize: 10, fill: '#fbbf24' }} />
-                )}
+                <YAxis {...logAxis(activeReport.equity_curve)} tickFormatter={money} tick={{ fontSize: 10, fill: '#64748b' }} width={70} />
+                <Tooltip labelFormatter={dayOnly} formatter={money} contentStyle={{ backgroundColor: '#0f172a', border: '1px solid rgba(100,116,139,0.3)', borderRadius: 8, fontSize: 12 }} />
                 <ReferenceLine y={activeReport.config.initial_balance} stroke="#64748b" strokeDasharray="4 4" />
                 <Line type="monotone" dataKey="equity" stroke="#4ade80" strokeWidth={1.5} dot={false} />
               </LineChart>
             </ResponsiveContainer>
           </div>
+
+          {activeReport.coin_breakdown?.length > 0 && (
+            <div className="rounded-xl p-4" style={card}>
+              <div className="text-[13px] font-semibold mb-3" style={{ color: 'var(--text-primary)' }}>
+                Profit by Coin <span className="text-slate-500 font-normal">({activeReport.coin_breakdown.length} coins traded)</span>
+              </div>
+              <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-2 text-[12px]">
+                {activeReport.coin_breakdown.map(c => (
+                  <div key={c.coin} className="flex justify-between gap-2 rounded-lg px-2 py-1.5" style={{ backgroundColor: 'var(--bg-base)' }}
+                    title={`${c.trades} trades`}>
+                    <span style={{ color: 'var(--text-primary)' }}>{c.coin}</span>
+                    <span style={{ color: c.total_pnl >= 0 ? '#4ade80' : '#f87171' }}>{money(Math.round(c.total_pnl))}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
 
           <div className="grid grid-cols-1 gap-4">
             {/* Per-strategy PnL */}
@@ -366,7 +447,7 @@ export default function Backtest() {
                 <BarChart data={activeReport.strategy_breakdown}>
                   <CartesianGrid strokeDasharray="3 3" stroke="rgba(100,116,139,0.1)" />
                   <XAxis dataKey="strategy" tick={{ fontSize: 10, fill: '#64748b' }} />
-                  <YAxis tick={{ fontSize: 10, fill: '#64748b' }} />
+                  <YAxis tickFormatter={money} tick={{ fontSize: 10, fill: '#64748b' }} width={70} />
                   <Tooltip contentStyle={{ backgroundColor: '#0f172a', border: '1px solid rgba(100,116,139,0.3)', borderRadius: 8, fontSize: 12 }} />
                   <Bar dataKey="total_pnl" fill="#60a5fa" radius={[4, 4, 0, 0]} />
                 </BarChart>
@@ -377,7 +458,7 @@ export default function Backtest() {
                     <span className="text-slate-400">{s.strategy}</span>
                     <span>
                       <span className="text-slate-500 mr-3">{s.trades} trades · {s.win_rate}% WR</span>
-                      <span style={{ color: s.total_pnl >= 0 ? '#4ade80' : '#f87171' }}>${s.total_pnl}</span>
+                      <span style={{ color: s.total_pnl >= 0 ? '#4ade80' : '#f87171' }}>{money(s.total_pnl)}</span>
                     </span>
                   </div>
                 ))}

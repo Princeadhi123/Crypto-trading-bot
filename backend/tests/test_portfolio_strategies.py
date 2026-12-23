@@ -172,7 +172,7 @@ def test_backtest_marks_years_a_model_may_know_and_picks_the_winner_without_them
     from engine import backtester
     from engine.trading_engine import STRATEGY_REGISTRY as registry
     monkeypatch.setattr("engine.candles.download_universe", dict)
-    monkeypatch.setattr("engine.strategies.portfolio_strategy.panel_from_frames", lambda _: panel)
+    monkeypatch.setattr(backtester, "panel_from_frames", lambda _: panel)
     last = panel["close"].index[-1]
     cutoff = last - pd.Timedelta(days=200)
     monkeypatch.setattr(llm_strategy, "MODEL_KNOWS_UNTIL", cutoff)
@@ -195,3 +195,71 @@ def test_backtest_marks_years_a_model_may_know_and_picks_the_winner_without_them
     period, result = run(100)                                                  # all after the cutoff: nothing to mark
     assert period["may_know"] == [] and period["unseen_since"] is None
     assert "unseen_return_pct" not in result["comparison"][0] and result["best"] == result["comparison"][0]["name"]
+
+
+def test_simulator_volume_limit_and_drawdown_day():
+    market = _flat([100.0] * 12)
+    market["quote_volume"] = pd.DataFrame(10_000.0, index=market["close"].index, columns=["X/USDT"])
+    half = pd.DataFrame({"X/USDT": 0.5}, index=market["close"].index)
+    run = simulate(half, market, None, max_volume_share=0.10)                  # at most $1,000 a day
+    assert run.exposure.iloc[0] == pytest.approx(0.10, abs=0.001) and run.exposure.iloc[1] == pytest.approx(0.20, abs=0.001)
+    assert 0.39 < run.exposure.iloc[-1] < 0.51                                 # and gets there over several days
+    half.iloc[-3:] = 0.0
+    sales = [t for t in simulate(half, market, None, max_volume_share=0.10).trades if t["exit_reason"] == "signal_exit"]
+    assert len(sales) == 3 and all(t["quantity"] * 100 == pytest.approx(1_000) for t in sales)
+    crash = _flat([100, 50, 100])
+    always = pd.DataFrame({"X/USDT": 0.9}, index=crash["close"].index)
+    assert simulate(always, crash, None, max_drawdown_pct=20).halted_on == crash["close"].index[1]
+    assert simulate(always, crash, None).halted_on is None
+
+
+def test_backtest_before_binance_joins_both_price_sources(monkeypatch):
+    from engine import backtester, early_history
+    from engine.trading_engine import STRATEGY_REGISTRY as registry
+    era, last = early_history.BINANCE_ERA, pd.Timestamp.now().normalize() - pd.Timedelta(days=1)
+
+    def prices(start, end, coins):
+        days = pd.date_range(start, end, freq="D")
+        growth = (days - early_history.FIRST_PRICE).days.to_numpy() * 0.001
+        close = pd.DataFrame({c: np.exp(growth) for c in coins}, index=days)
+        return {**{f: close for f in ("open", "high", "low", "close")}, "quote_volume": close * 0 + 1e9}
+    recent = prices("2017-08-17", last, ["BTC/USDT", "ETH/USDT", "ADA/USDT"])
+    old = prices(early_history.FIRST_PRICE, era - pd.Timedelta(days=1), ["BTC/USDT", "ETH/USDT", "MAID/USDT"])
+    old["close"].loc[:"2015-08-07", "ETH/USDT"] = np.nan                       # Ethereum did not exist yet
+    monkeypatch.setattr("engine.candles.download_universe", dict)
+    monkeypatch.setattr(backtester, "panel_from_frames", lambda _: recent)
+    monkeypatch.setattr(early_history, "load_early_panel", lambda: old)
+
+    def run(symbols, days=8000, strategies=("btc_trend",)):
+        job = {}
+        config = backtester.BacktestConfig(symbols=symbols, days=days, strategies=list(strategies))
+        backtester._execute_backtest_job(job, registry, config, {"max_drawdown_percent": 100.0})
+        assert job["status"] == "completed", job.get("error")
+        return job
+    job = run(["BTC/USDT", "ETH/USDT"])
+    assert job["period"]["start"] == "2010-07-18" and job["period"]["end"] == str(last.date()) and job["period"]["short"]
+    trades = job["result"]["trades"]
+    assert min(t["opened_at"] for t in trades if t["symbol"] == "BTC/USDT")[:10] == "2011-02-02"    # after 200 days
+    assert min(t["opened_at"] for t in trades if t["symbol"] == "ETH/USDT")[:10] > "2015-08-08"
+    assert {c["coin"] for c in job["result"]["coin_breakdown"]} == {"BTC", "ETH"} and job["result"]["metrics"]["coins"] == 2
+    assert job["hold_btc_pct"] > job["result"]["metrics"]["total_return_pct"] > 0
+    assert {c["coin"] for c in run(["BTC/USDT"])["result"]["coin_breakdown"]} == {"BTC"}
+    # A coin that only the old source knows is sold when that source ends
+    sold = [t for t in run(["BTC/USDT"], strategies=("donchian",))["result"]["trades"] if t["symbol"] == "MAID/USDT"]
+    assert all(t["closed_at"][:10] <= str(era.date()) for t in sold)
+
+
+def test_early_prices_keep_the_shape_of_the_binance_panel(tmp_path, monkeypatch):
+    import gzip
+    from engine import early_history
+    cache = tmp_path / "early.csv.gz"
+    cache.write_bytes(gzip.compress(b"day,coin,close,quote_volume\n2010-07-18,BTC,0.08,\n2010-07-19,BTC,0.10,50\n2010-07-20,BTC,0.05,60\n"))
+    monkeypatch.setattr(early_history, "CACHE_FILE", cache)
+    panel = early_history.load_early_panel()
+    assert set(panel) == {"open", "high", "low", "close", "quote_volume"} and list(panel["close"]) == ["BTC/USDT"]
+    assert panel["close"].index[-1] == early_history.BINANCE_ERA - pd.Timedelta(days=1)
+    row = {k: v["BTC/USDT"].iloc[2] for k, v in panel.items()}
+    assert row == {"open": 0.10, "high": 0.10, "low": 0.05, "close": 0.05, "quote_volume": 60}
+    joined = early_history.join(panel["close"], pd.DataFrame({"ADA/USDT": 1.0}, index=pd.date_range("2018-08-01", "2018-09-03")))
+    assert joined.index.is_unique and joined.index.is_monotonic_increasing
+    assert joined["ADA/USDT"].first_valid_index() == early_history.BINANCE_ERA

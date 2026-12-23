@@ -40,7 +40,7 @@ The three newer strategies come from recent research, including a Transformer an
 ## Features
 
 - **Four strategies**, all buy-only and decided on closed daily candles
-- **Backtesting Lab** that runs the live strategy code on up to 8 years of Binance prices, with costs
+- **Backtesting Lab** that runs the live strategy code over any period back to Bitcoin's first market price (July 2010), with costs
 - **Risk controls:** drawdown limit, emergency stops, no leverage
 - **Live dashboard:** prices, positions, profit and loss, trade history, today's target portfolio
 - **Paper mode** on real market prices, with a virtual $10,000
@@ -110,8 +110,10 @@ Choose which strategies trade under **Settings → Active Strategies**. The swit
 - If one of them is active with other strategies, their target weights are averaged.
 - Stop the bot before switching back to BTC+ETH Trend alone. **Stopping the bot closes its open positions.**
 - LLM Overseer needs `SNOWFLAKE_ENV_FILE`. Without it, the plain breakout rules run.
-- Every strategy can be backtested over up to 8 years. LLM Overseer's model learned from data up to December 2023, so the
-  Backtesting Lab marks earlier years as "may know" and picks the winner without them.
+- Every strategy can be backtested back to 18 July 2010, Bitcoin's first market price. Prices before September 2018 come from
+  [Coin Metrics](https://coinmetrics.io/) community data, downloaded once and kept in `backend/data`. Read the early years as
+  history: those markets were too small to really trade, so each trade is limited to 10% of the coin's volume that day.
+- LLM Overseer's model learned from data up to December 2023, so its earlier results may flatter it. "Deploy Winner" ignores them.
 - To trade Bitcoin alone, set `BTC_TREND_SYMBOLS=BTC/USDT`.
 
 ## Settings

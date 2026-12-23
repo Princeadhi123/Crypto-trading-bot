@@ -7,6 +7,7 @@ pays the fee and slippage. Targets for day t use candles up to day t, so they
 only earn returns from day t+1.
 """
 from dataclasses import dataclass, field
+from typing import Optional
 
 import numpy as np
 import pandas as pd
@@ -31,18 +32,24 @@ class SimResult:
     trades: list[dict]
     turnover: float                 # traded value / equity, summed over the run
     exposure: pd.Series = field(default_factory=pd.Series)
+    halted_on: Optional[pd.Timestamp] = None    # day the drawdown limit stopped all buying
 
 
 def simulate(weights: pd.DataFrame, panel: Panel, start, end=None, *, initial: float = 10_000.0,
              fee_rate: float = 0.001, slippage_bps: float = 5.0, threshold: float = 0.20,
              stop_pct: float = 25.0, label: str = "",
-             max_drawdown_pct: float = 100.0) -> SimResult:
-    """max_drawdown_pct mirrors the live circuit breaker: past it, nothing new is bought."""
+             max_drawdown_pct: float = 100.0, max_volume_share: Optional[float] = None) -> SimResult:
+    """max_drawdown_pct mirrors the live circuit breaker: past it, nothing new is bought.
+    max_volume_share limits each trade to that part of the coin's volume of the day; the rest
+    follows on later days. For early markets, which were too small to buy or sell at once."""
     dates = weights.loc[start:end].index
     symbols = list(weights.columns)
     target = weights.loc[dates].to_numpy()
     close = panel["close"][symbols].loc[dates].to_numpy()
     low = panel["low"][symbols].loc[dates].to_numpy()
+    limit = np.full(close.shape, np.inf)
+    if max_volume_share:
+        limit = max_volume_share * panel["quote_volume"][symbols].loc[dates].fillna(0.0).to_numpy()
     slip = slippage_bps / 10_000
     n = len(symbols)
     qty, entry, opened = np.zeros(n), np.zeros(n), np.zeros(n, dtype=int)
@@ -70,7 +77,7 @@ def simulate(weights: pd.DataFrame, panel: Panel, start, end=None, *, initial: f
             qty[j] = 0.0
 
     value = peak = initial
-    halted = False
+    halted, halted_on = False, None
     for day in range(len(dates)):
         price = close[day]
         held = np.flatnonzero(qty)
@@ -83,7 +90,8 @@ def simulate(weights: pd.DataFrame, panel: Panel, start, end=None, *, initial: f
         value = cash + float(qty @ last_price)
 
         peak = max(peak, value)
-        halted = halted or (peak - value) / peak * 100 >= max_drawdown_pct
+        if not halted and (peak - value) / peak * 100 >= max_drawdown_pct:
+            halted, halted_on = True, dates[day]
 
         want = np.where(np.isnan(price), 0.0, np.nan_to_num(target[day])) * value
         have = qty * last_price
@@ -91,11 +99,14 @@ def simulate(weights: pd.DataFrame, panel: Panel, start, end=None, *, initial: f
         trade = trade_mask(want, have, threshold)
         for j in np.flatnonzero(trade & (gap < 0)):
             closing = want[j] == 0
-            sell(j, qty[j] if closing else -gap[j] / last_price[j], last_price[j], day,
+            amount = min(qty[j] if closing else -gap[j] / last_price[j], limit[day, j] / last_price[j])
+            if amount <= 0:
+                continue
+            sell(j, amount, last_price[j], day,
                  "signal_exit" if closing else "rebalance")
         for j in np.flatnonzero(trade & (gap > 0) & (not halted)):
             fill = last_price[j] * (1 + slip)
-            spend = min(gap[j], cash / (1 + fee_rate))
+            spend = min(gap[j], cash / (1 + fee_rate), limit[day, j])
             if spend < MIN_TRADE_USD:
                 continue
             bought = spend / fill
@@ -113,7 +124,7 @@ def simulate(weights: pd.DataFrame, panel: Panel, start, end=None, *, initial: f
         sell(j, qty[j], last_price[j], len(dates) - 1, "end_of_backtest")
     if equity:
         equity[-1] = cash
-    return SimResult(pd.Series(equity, index=dates), trades, turnover, pd.Series(exposure, index=dates))
+    return SimResult(pd.Series(equity, index=dates), trades, turnover, pd.Series(exposure, index=dates), halted_on)
 
 
 def performance(equity: pd.Series) -> dict:

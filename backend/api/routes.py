@@ -9,6 +9,7 @@ from sqlalchemy import delete, select, func, desc, and_, Integer, case
 from models.database import AsyncSessionLocal, get_db_session, BotSettings, PausedStrategy, TradeRecord
 from models.schemas import ALLOWED_SYMBOLS, BacktestRequestSchema, BotSettingsSchema, TradeRecordSchema
 from engine.trading_engine import trading_engine, STRATEGY_REGISTRY
+from engine.candles import LIVE_SYMBOLS
 from engine.backtester import BacktestConfig, BacktestJobManager
 from api.auth import require_auth, rate_limit, validate_symbol, validate_status, validate_strategy_id
 
@@ -337,6 +338,9 @@ async def get_strategies(session: SessionDep):
             "name": strategy.name,
             "enabled": strategy.enabled,
             "selected": key in selected,    # only strategies selected in Settings trade
+            # The coins it can trade; with picks_top it chooses that many of them, by trading volume
+            "coins": [s.split("/")[0] for s in getattr(strategy, "symbols", LIVE_SYMBOLS)],
+            "picks_top": getattr(strategy, "top_n", None),
         })
     return strategy_info
 

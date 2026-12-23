@@ -1,4 +1,1985 @@
 {
+ "2013-03-31": {
+  "view": "The market is strongly trending with all assets above their 100-day average and a high average trend score.",
+  "multipliers": {
+   "BTC/USDT": 1.0
+  }
+ },
+ "2013-04-07": {
+  "view": "The market is strongly trending with all assets above their 100-day average and a high average trend score.",
+  "multipliers": {
+   "BTC/USDT": 1.0
+  }
+ },
+ "2013-04-21": {
+  "view": "The market is strongly bullish with all assets above their 100-day average, but the average trend score is relatively low, indicating a cautious outlook.",
+  "multipliers": {
+   "BTC/USDT": 1.0
+  }
+ },
+ "2013-04-28": {
+  "view": "The market is strongly bullish with all assets above their 100-day average, but the average trend score is low, indicating a cautious outlook.",
+  "multipliers": {
+   "BTC/USDT": 0.0
+  }
+ },
+ "2013-05-05": {
+  "view": "The market is extremely bullish with all assets above their 100-day average, but the average trend score is low, indicating a potential for caution.",
+  "multipliers": {
+   "BTC/USDT": 0.0
+  }
+ },
+ "2013-05-12": {
+  "view": "The market is broadly trending with all assets above their 100-day average, but the average trend score is low, indicating a cautious outlook.",
+  "multipliers": {
+   "BTC/USDT": 1.0
+  }
+ },
+ "2013-05-19": {
+  "view": "The market is broadly trending with all assets above their 100-day average, but the average trend score is low, indicating a cautious outlook.",
+  "multipliers": {
+   "BTC/USDT": 1.0
+  }
+ },
+ "2013-05-26": {
+  "view": "The market is broadly trending with all assets above their 100-day average, but the average trend score is relatively low at 0.33, indicating a mixed outlook.",
+  "multipliers": {
+   "BTC/USDT": 1.0
+  }
+ },
+ "2013-06-02": {
+  "view": "The market is broadly strong with all assets above their 100-day average, but the average trend score is low, indicating a cautious outlook.",
+  "multipliers": {
+   "BTC/USDT": 0.0
+  }
+ },
+ "2013-07-14": {
+  "view": "The market is bearish with no assets above their 100-day average and a low average trend score, indicating a cautious approach.",
+  "multipliers": {
+   "BTC/USDT": 0.5
+  }
+ },
+ "2013-07-28": {
+  "view": "The market is bearish with no assets above their 100-day average and a low average trend score, indicating a cautious approach.",
+  "multipliers": {
+   "BTC/USDT": 0.5
+  }
+ },
+ "2013-08-04": {
+  "view": "The market is bearish with no assets above their 100-day average and a low average trend score, indicating a cautious approach.",
+  "multipliers": {
+   "BTC/USDT": 0.5
+  }
+ },
+ "2013-08-11": {
+  "view": "The market is bearish with no assets above their 100-day average and a low average trend score, indicating a cautious approach.",
+  "multipliers": {
+   "BTC/USDT": 0.5
+  }
+ },
+ "2013-08-18": {
+  "view": "The market is bearish with no assets above their 100-day average and a low average trend score, indicating a cautious approach.",
+  "multipliers": {
+   "BTC/USDT": 0.5
+  }
+ },
+ "2013-08-25": {
+  "view": "The market is broadly trending with all assets above their 100-day average, but the average trend score is moderate at 0.56.",
+  "multipliers": {
+   "BTC/USDT": 1.0
+  }
+ },
+ "2013-09-01": {
+  "view": "The market is strongly trending with all assets above their 100-day average, but the average trend score is moderate at 0.67.",
+  "multipliers": {
+   "BTC/USDT": 1.0
+  }
+ },
+ "2013-09-08": {
+  "view": "The market is broadly trending with all assets above their 100-day average, but the average trend score is moderate at 0.44.",
+  "multipliers": {
+   "BTC/USDT": 1.0
+  }
+ },
+ "2013-09-15": {
+  "view": "The market is strongly trending with all assets above their 100-day average, but the average trend score is moderate at 0.67.",
+  "multipliers": {
+   "BTC/USDT": 1.0
+  }
+ },
+ "2013-09-22": {
+  "view": "The market is broadly trending with all assets above their 100-day average, but the average trend score is relatively low at 0.33, indicating a mixed outlook.",
+  "multipliers": {
+   "BTC/USDT": 1.0
+  }
+ },
+ "2013-09-29": {
+  "view": "The market is broadly trending with all assets above their 100-day average, but the average trend score is moderate at 0.56.",
+  "multipliers": {
+   "BTC/USDT": 1.0
+  }
+ },
+ "2013-10-06": {
+  "view": "The market is broadly trending with all assets above their 100-day average, but the average trend score is relatively low, indicating a cautious outlook.",
+  "multipliers": {
+   "BTC/USDT": 1.0
+  }
+ },
+ "2013-10-13": {
+  "view": "The market is strong with all assets above their 100-day average and a high average trend score, suggesting a favorable environment for trend-following strategies.",
+  "multipliers": {
+   "BTC/USDT": 1.0
+  }
+ },
+ "2013-10-20": {
+  "view": "The market is strongly trending with all assets above their 100-day average and a high average trend score, suggesting a favorable environment for risk-taking.",
+  "multipliers": {
+   "BTC/USDT": 1.0
+  }
+ },
+ "2013-10-27": {
+  "view": "The market is strongly trending with all assets above their 100-day average, but the average trend score is moderate at 0.67.",
+  "multipliers": {
+   "BTC/USDT": 1.0
+  }
+ },
+ "2013-11-03": {
+  "view": "The market is strongly trending with all assets above their 100-day average and a high average trend score, suggesting a favorable environment for risk-taking.",
+  "multipliers": {
+   "BTC/USDT": 1.0
+  }
+ },
+ "2013-11-10": {
+  "view": "The market is strongly trending with all assets above their 100-day average and a high average trend score.",
+  "multipliers": {
+   "BTC/USDT": 1.0
+  }
+ },
+ "2013-11-17": {
+  "view": "The market is strongly trending with all assets above their 100-day average and a high average trend score.",
+  "multipliers": {
+   "BTC/USDT": 1.0
+  }
+ },
+ "2013-11-24": {
+  "view": "The market is strongly trending with all assets above their 100-day average and a high average trend score.",
+  "multipliers": {
+   "BTC/USDT": 1.0
+  }
+ },
+ "2013-12-01": {
+  "view": "The market is strongly trending with all assets above their 100-day average and a high average trend score, suggesting a favorable environment for trend-following strategies.",
+  "multipliers": {
+   "BTC/USDT": 1.0
+  }
+ },
+ "2013-12-08": {
+  "view": "The market is strongly trending with all assets above their 100-day average, but high volatility and a high average trend score suggest caution.",
+  "multipliers": {
+   "BTC/USDT": 1.0
+  }
+ },
+ "2013-12-15": {
+  "view": "The market is strongly trending with all assets above their 100-day average, but the average trend score is moderate, suggesting a balanced approach to position sizing.",
+  "multipliers": {
+   "BTC/USDT": 1.0
+  }
+ },
+ "2013-12-29": {
+  "view": "The market is broadly trending with all assets above their 100-day average, but the average trend score is low, indicating a cautious outlook.",
+  "multipliers": {
+   "BTC/USDT": 1.0
+  }
+ },
+ "2014-01-05": {
+  "view": "The market is broadly trending with all assets above their 100-day average, but the average trend score is relatively low at 0.33, indicating a mixed outlook.",
+  "multipliers": {
+   "BTC/USDT": 1.0
+  }
+ },
+ "2014-01-12": {
+  "view": "The market is strongly bullish with all assets above their 100-day average, but the average trend score is low, indicating a cautious outlook.",
+  "multipliers": {
+   "BTC/USDT": 0.0
+  }
+ },
+ "2014-02-02": {
+  "view": "The market is broadly strong with all assets above their 100-day average, but the average trend score is low, indicating a cautious outlook.",
+  "multipliers": {
+   "BTC/USDT": 0.0
+  }
+ },
+ "2014-03-09": {
+  "view": "The market is bearish with no assets above their 100-day average and a low average trend score, indicating a cautious approach.",
+  "multipliers": {
+   "BTC/USDT": 0.5
+  }
+ },
+ "2014-03-16": {
+  "view": "The market is bearish with no assets above their 100-day average and a low average trend score, indicating a cautious outlook.",
+  "multipliers": {
+   "BTC/USDT": 0.0
+  }
+ },
+ "2014-04-20": {
+  "view": "The market is bearish with all assets volatile and tending to fall together, as indicated by 0% of assets above their 100-day average and a low average trend score of 0.22.",
+  "multipliers": {
+   "BTC/USDT": 0.0
+  }
+ },
+ "2014-05-18": {
+  "view": "The market is bearish with no assets above their 100-day average and a low average trend score.",
+  "multipliers": {
+   "BTC/USDT": 0.0
+  }
+ },
+ "2014-05-25": {
+  "view": "The market is broadly trending with all assets above their 100-day average, but the average trend score is moderate at 0.56.",
+  "multipliers": {
+   "BTC/USDT": 1.0
+  }
+ },
+ "2014-06-01": {
+  "view": "The market is broadly trending with all assets above their 100-day average, but the average trend score is moderate at 0.56.",
+  "multipliers": {
+   "BTC/USDT": 1.0
+  }
+ },
+ "2014-06-08": {
+  "view": "The market is broadly trending with all assets above their 100-day average, but the average trend score is moderate at 0.56.",
+  "multipliers": {
+   "BTC/USDT": 1.0
+  }
+ },
+ "2014-06-15": {
+  "view": "The market is broadly trending with all assets above their 100-day average, but the average trend score is relatively low at 0.33, indicating a mixed outlook.",
+  "multipliers": {
+   "BTC/USDT": 1.0
+  }
+ },
+ "2014-06-22": {
+  "view": "The market is broadly trending with all assets above their 100-day average, but the average trend score is low, indicating a cautious outlook.",
+  "multipliers": {
+   "BTC/USDT": 1.0
+  }
+ },
+ "2014-06-29": {
+  "view": "The market is broadly trending with all assets above their 100-day average, but the average trend score is moderate at 0.44.",
+  "multipliers": {
+   "BTC/USDT": 1.0
+  }
+ },
+ "2014-07-06": {
+  "view": "The market is broadly trending with all assets above their 100-day average, but the average trend score is moderate at 0.44.",
+  "multipliers": {
+   "BTC/USDT": 1.0
+  }
+ },
+ "2014-07-13": {
+  "view": "The market is broadly trending with all assets above their 100-day average, but the average trend score is moderate at 0.44.",
+  "multipliers": {
+   "BTC/USDT": 1.0
+  }
+ },
+ "2014-07-20": {
+  "view": "The market is broadly trending with all assets above their 100-day average, but the average trend score is relatively low at 0.33, indicating a mixed outlook.",
+  "multipliers": {
+   "BTC/USDT": 1.0
+  }
+ },
+ "2014-07-27": {
+  "view": "The market is broadly strong with all assets above their 100-day average, but the average trend score is low, indicating a cautious outlook.",
+  "multipliers": {
+   "BTC/USDT": 0.0
+  }
+ },
+ "2014-08-03": {
+  "view": "The market is broadly trending with all assets above their 100-day average, but the average trend score is low, indicating a cautious outlook.",
+  "multipliers": {
+   "BTC/USDT": 1.0
+  }
+ },
+ "2014-08-10": {
+  "view": "The market is broadly strong with all assets above their 100-day average, but the average trend score is low, indicating a cautious outlook.",
+  "multipliers": {
+   "BTC/USDT": 1.0
+  }
+ },
+ "2014-08-24": {
+  "view": "The market is bearish with no assets above their 100-day average and a low average trend score, indicating a cautious approach.",
+  "multipliers": {
+   "BTC/USDT": 0.0
+  }
+ },
+ "2014-10-12": {
+  "view": "The market is bearish with no assets above their 100-day average and a low average trend score, indicating a cautious outlook.",
+  "multipliers": {
+   "BTC/USDT": 0.5
+  }
+ },
+ "2014-10-19": {
+  "view": "The market is bearish with all assets volatile and tending to fall together, and a low average trend score.",
+  "multipliers": {
+   "BTC/USDT": 0.0
+  }
+ },
+ "2014-11-09": {
+  "view": "The market is bearish with no assets above their 100-day average and a low average trend score, indicating a cautious approach.",
+  "multipliers": {
+   "BTC/USDT": 0.5
+  }
+ },
+ "2014-11-16": {
+  "view": "The market is bearish with no assets above their 100-day average and a low average trend score, indicating a cautious approach.",
+  "multipliers": {
+   "BTC/USDT": 0.5
+  }
+ },
+ "2014-11-30": {
+  "view": "The market is bearish with no assets above their 100-day average and a low average trend score, indicating a cautious approach.",
+  "multipliers": {
+   "BTC/USDT": 0.5
+  }
+ },
+ "2014-12-14": {
+  "view": "The market is bearish with no assets above their 100-day average and a low average trend score, indicating a cautious outlook.",
+  "multipliers": {
+   "BTC/USDT": 0.0
+  }
+ },
+ "2015-01-25": {
+  "view": "The market is bearish with no assets above their 100-day average and a low average trend score, indicating a cautious approach.",
+  "multipliers": {
+   "BTC/USDT": 0.0
+  }
+ },
+ "2015-02-08": {
+  "view": "The market is bearish with no assets above their 100-day average and a low average trend score, indicating a high-risk environment.",
+  "multipliers": {
+   "BTC/USDT": 0.0
+  }
+ },
+ "2015-03-01": {
+  "view": "The market is bearish with no assets above their 100-day average and a low average trend score, indicating a cautious approach.",
+  "multipliers": {
+   "BTC/USDT": 0.5
+  }
+ },
+ "2015-03-08": {
+  "view": "The market is bearish with no assets above their 100-day average and a low average trend score, indicating a cautious approach.",
+  "multipliers": {
+   "BTC/USDT": 0.5
+  }
+ },
+ "2015-03-15": {
+  "view": "The market is broadly trending upwards with all assets above their 100-day average, but the average trend score is relatively low at 0.33, indicating a mixed outlook.",
+  "multipliers": {
+   "BTC/USDT": 1.0
+  }
+ },
+ "2015-03-22": {
+  "view": "The market is broadly trending upwards with all assets above their 100-day average, but the average trend score is low, indicating a cautious outlook.",
+  "multipliers": {
+   "BTC/USDT": 0.5
+  }
+ },
+ "2015-04-05": {
+  "view": "The market is broadly trending upwards with all assets above their 100-day average, but the average trend score is low, indicating a cautious outlook.",
+  "multipliers": {
+   "BTC/USDT": 0.5
+  }
+ },
+ "2015-05-03": {
+  "view": "The market is bearish with no assets above their 100-day average and a low average trend score, indicating a cautious outlook.",
+  "multipliers": {
+   "BTC/USDT": 0.5
+  }
+ },
+ "2015-05-10": {
+  "view": "The market is bearish with all assets volatile and tending to fall together, and a low average trend score.",
+  "multipliers": {
+   "BTC/USDT": 0.5
+  }
+ },
+ "2015-05-17": {
+  "view": "The market is bearish with all assets below their 100-day average and a low average trend score.",
+  "multipliers": {
+   "BTC/USDT": 0.0
+  }
+ },
+ "2015-05-24": {
+  "view": "The market is bearish with all assets volatile and tending to fall together, as indicated by 0% of assets above their 100-day average and a low average trend score of 0.22.",
+  "multipliers": {
+   "BTC/USDT": 0.0
+  }
+ },
+ "2015-06-14": {
+  "view": "The market is bearish with all assets volatile and tending to fall together, as indicated by 0% of assets being above their 100-day average and a low average trend score of 0.22.",
+  "multipliers": {
+   "BTC/USDT": 0.0
+  }
+ },
+ "2015-06-21": {
+  "view": "The market is broadly trending with all assets above their 100-day average, but the average trend score is moderate at 0.44.",
+  "multipliers": {
+   "BTC/USDT": 1.0
+  }
+ },
+ "2015-06-28": {
+  "view": "The market is broadly trending with all assets above their 100-day average, but the average trend score is moderate at 0.56.",
+  "multipliers": {
+   "BTC/USDT": 1.0
+  }
+ },
+ "2015-07-05": {
+  "view": "The market is broadly trending with all assets above their 100-day average, but the average trend score is moderate at 0.67.",
+  "multipliers": {
+   "BTC/USDT": 1.0
+  }
+ },
+ "2015-07-12": {
+  "view": "The market is strongly trending with all assets above their 100-day average and a high average trend score, suggesting a favorable environment for risk-taking.",
+  "multipliers": {
+   "BTC/USDT": 1.0
+  }
+ },
+ "2015-07-19": {
+  "view": "The market is broadly trending with all assets above their 100-day average, but the average trend score is relatively low at 0.33, indicating a mixed outlook.",
+  "multipliers": {
+   "BTC/USDT": 1.0
+  }
+ },
+ "2015-07-26": {
+  "view": "The market is strong with all assets above their 100-day average, but the average trend score is moderate, suggesting a balanced approach to position sizing.",
+  "multipliers": {
+   "BTC/USDT": 1.0
+  }
+ },
+ "2015-08-02": {
+  "view": "The market is broadly trending with all assets above their 100-day average, but the average trend score is relatively low, indicating a mixed outlook.",
+  "multipliers": {
+   "BTC/USDT": 1.0
+  }
+ },
+ "2015-08-30": {
+  "view": "The market is bearish with no assets above their 100-day average and a low average trend score, indicating a cautious approach.",
+  "multipliers": {
+   "BTC/USDT": 0.0
+  }
+ },
+ "2015-09-06": {
+  "view": "The market is bearish with no assets above their 100-day average and a low average trend score, indicating a cautious approach.",
+  "multipliers": {
+   "BTC/USDT": 0.5
+  }
+ },
+ "2015-09-13": {
+  "view": "The market is bearish with all assets volatile and tending to fall together, and a low average trend score.",
+  "multipliers": {
+   "BTC/USDT": 0.0
+  }
+ },
+ "2015-09-20": {
+  "view": "The market is bearish with no assets above their 100-day average and a low average trend score, indicating a cautious approach.",
+  "multipliers": {
+   "BTC/USDT": 0.0
+  }
+ },
+ "2015-09-27": {
+  "view": "The market is bearish with no assets above their 100-day average and a low average trend score, indicating a cautious approach.",
+  "multipliers": {
+   "BTC/USDT": 0.5
+  }
+ },
+ "2015-10-04": {
+  "view": "The market is bearish with no assets above their 100-day average and a low average trend score, indicating a cautious approach.",
+  "multipliers": {
+   "BTC/USDT": 0.5
+  }
+ },
+ "2015-10-11": {
+  "view": "The market is bearish with no assets above their 100-day average and a low average trend score, indicating a cautious approach.",
+  "multipliers": {
+   "BTC/USDT": 0.5
+  }
+ },
+ "2015-10-18": {
+  "view": "The market is broadly trending with all assets above their 100-day average, but the average trend score is moderate at 0.56.",
+  "multipliers": {
+   "BTC/USDT": 1.0
+  }
+ },
+ "2015-10-25": {
+  "view": "The market is broadly trending with all assets above their 100-day average, but the average trend score is moderate at 0.56.",
+  "multipliers": {
+   "BTC/USDT": 1.0
+  }
+ },
+ "2015-11-01": {
+  "view": "The market is strongly trending with all assets above their 100-day average and a high average trend score, suggesting a favorable environment for trend-following strategies.",
+  "multipliers": {
+   "BTC/USDT": 1.0
+  }
+ },
+ "2015-11-08": {
+  "view": "The market is strongly trending with all assets above their 100-day average and a high average trend score, suggesting a favorable environment for trend-following strategies.",
+  "multipliers": {
+   "BTC/USDT": 1.0
+  }
+ },
+ "2015-11-15": {
+  "view": "The market is broadly trending with all assets above their 100-day average, but the average trend score is relatively low at 0.33, indicating a mixed outlook.",
+  "multipliers": {
+   "BTC/USDT": 1.0
+  }
+ },
+ "2015-11-22": {
+  "view": "The market is broadly trending with all assets above their 100-day average, but the average trend score is relatively low at 0.33, indicating a mixed outlook.",
+  "multipliers": {
+   "BTC/USDT": 1.0
+  }
+ },
+ "2015-11-29": {
+  "view": "The market is strong with all assets above their 100-day average, but the average trend score is moderate at 0.67.",
+  "multipliers": {
+   "BTC/USDT": 1.0
+  }
+ },
+ "2015-12-06": {
+  "view": "The market is strong with all assets above their 100-day average and a high average trend score, suggesting a favorable environment for trend-following strategies.",
+  "multipliers": {
+   "BTC/USDT": 1.0
+  }
+ },
+ "2015-12-13": {
+  "view": "The market is strongly trending with all assets above their 100-day average and a high average trend score.",
+  "multipliers": {
+   "BTC/USDT": 1.0
+  }
+ },
+ "2015-12-20": {
+  "view": "The market is strongly trending with all assets above their 100-day average and a high average trend score, suggesting a favorable environment for trend-following strategies.",
+  "multipliers": {
+   "BTC/USDT": 1.0
+  }
+ },
+ "2015-12-27": {
+  "view": "The market is strong with all assets above their 100-day average, but the average trend score is moderate at 0.67.",
+  "multipliers": {
+   "BTC/USDT": 1.0
+  }
+ },
+ "2016-01-03": {
+  "view": "The market is strongly trending with all assets above their 100-day average, but the average trend score is moderate at 0.67.",
+  "multipliers": {
+   "BTC/USDT": 1.0
+  }
+ },
+ "2016-01-10": {
+  "view": "The market is strongly trending with all assets above their 100-day average and a high average trend score, suggesting a favorable environment for risk-taking.",
+  "multipliers": {
+   "BTC/USDT": 1.0
+  }
+ },
+ "2016-01-17": {
+  "view": "The market is broadly trending with all assets above their 100-day average, but the average trend score is moderate at 0.44.",
+  "multipliers": {
+   "BTC/USDT": 1.0
+  }
+ },
+ "2016-01-24": {
+  "view": "The market is broadly trending with all assets above their 100-day average, but the average trend score is moderate at 0.44.",
+  "multipliers": {
+   "BTC/USDT": 1.0
+  }
+ },
+ "2016-01-31": {
+  "view": "The market is bearish with all assets being volatile and tending to fall together, as indicated by 0% of assets being above their 100-day average and an average trend score of 0.33.",
+  "multipliers": {
+   "BTC/USDT": 0.0
+  }
+ },
+ "2016-02-07": {
+  "view": "The market is bearish with no assets above their 100-day average and a low average trend score, indicating a cautious approach.",
+  "multipliers": {
+   "BTC/USDT": 0.5
+  }
+ },
+ "2016-02-14": {
+  "view": "The market is strongly trending with all assets above their 100-day average, but the average trend score is moderate at 0.67.",
+  "multipliers": {
+   "BTC/USDT": 1.0
+  }
+ },
+ "2016-02-21": {
+  "view": "The market is strongly trending with all assets above their 100-day average and a high average trend score, suggesting a favorable environment for trend-following strategies.",
+  "multipliers": {
+   "BTC/USDT": 1.0
+  }
+ },
+ "2016-02-28": {
+  "view": "The market is broadly trending with all assets above their 100-day average, but high volatility and a high average trend score suggest caution.",
+  "multipliers": {
+   "BTC/USDT": 1.0
+  }
+ },
+ "2016-03-06": {
+  "view": "The market is bearish with all assets volatile and tending to fall together, and a low average trend score of 0.33.",
+  "multipliers": {
+   "BTC/USDT": 0.5
+  }
+ },
+ "2016-03-13": {
+  "view": "The market is bearish with no assets above their 100-day average and a low average trend score, indicating a cautious approach.",
+  "multipliers": {
+   "BTC/USDT": 0.5
+  }
+ },
+ "2016-03-20": {
+  "view": "The market is bearish with all assets volatile and tending to fall together, as indicated by 0% of assets above their 100-day average and an average trend score of 0.33.",
+  "multipliers": {
+   "BTC/USDT": 0.0
+  }
+ },
+ "2016-03-27": {
+  "view": "The market is broadly trending with all assets above their 100-day average, but the average trend score is moderate at 0.67.",
+  "multipliers": {
+   "BTC/USDT": 1.0
+  }
+ },
+ "2016-04-03": {
+  "view": "The market is broadly trending with all assets above their 100-day average, but the average trend score is moderate at 0.44.",
+  "multipliers": {
+   "BTC/USDT": 1.0
+  }
+ },
+ "2016-04-10": {
+  "view": "The market is broadly trending with all assets above their 100-day average, but the average trend score is moderate at 0.44.",
+  "multipliers": {
+   "BTC/USDT": 1.0
+  }
+ },
+ "2016-04-17": {
+  "view": "The market is strong with all assets above their 100-day average and a high average trend score, suggesting a favorable environment for trend-following strategies.",
+  "multipliers": {
+   "BTC/USDT": 1.0
+  }
+ },
+ "2016-04-24": {
+  "view": "The market is strongly trending with all assets above their 100-day average and a high average trend score.",
+  "multipliers": {
+   "BTC/USDT": 1.0
+  }
+ },
+ "2016-05-01": {
+  "view": "The market is broadly trending with all assets above their 100-day average, but high volatility and a high average trend score suggest caution.",
+  "multipliers": {
+   "BTC/USDT": 1.0
+  }
+ },
+ "2016-05-08": {
+  "view": "The market is strongly trending with all assets above their 100-day average and a high average trend score, suggesting a favorable environment for trend-following strategies.",
+  "multipliers": {
+   "BTC/USDT": 1.0
+  }
+ },
+ "2016-05-15": {
+  "view": "The market is broadly trending with all assets above their 100-day average, but high volatility warrants caution.",
+  "multipliers": {
+   "BTC/USDT": 1.0
+  }
+ },
+ "2016-05-22": {
+  "view": "The market is broadly trending with all assets above their 100-day average, but the average trend score is moderate at 0.44.",
+  "multipliers": {
+   "BTC/USDT": 1.0
+  }
+ },
+ "2016-05-29": {
+  "view": "The market is strongly trending upwards with all assets above their 100-day average and a high average trend score.",
+  "multipliers": {
+   "BTC/USDT": 1.0
+  }
+ },
+ "2016-06-05": {
+  "view": "The market is strongly trending with all assets above their 100-day average and a high average trend score.",
+  "multipliers": {
+   "BTC/USDT": 1.0
+  }
+ },
+ "2016-06-12": {
+  "view": "The market is strongly trending with all assets above their 100-day average and a high average trend score.",
+  "multipliers": {
+   "BTC/USDT": 1.0
+  }
+ },
+ "2016-06-19": {
+  "view": "The market is strongly trending with all assets above their 100-day average and a high average trend score.",
+  "multipliers": {
+   "BTC/USDT": 1.0
+  }
+ },
+ "2016-06-26": {
+  "view": "The market is broadly trending with all assets above their 100-day average, but the average trend score is moderate at 0.44.",
+  "multipliers": {
+   "BTC/USDT": 1.0
+  }
+ },
+ "2016-07-03": {
+  "view": "The market is strong with all assets above their 100-day average, but the average trend score is moderate at 0.44.",
+  "multipliers": {
+   "BTC/USDT": 1.0
+  }
+ },
+ "2016-07-10": {
+  "view": "The market is broadly trending with all assets above their 100-day average, but the average trend score is moderate at 0.44.",
+  "multipliers": {
+   "BTC/USDT": 1.0
+  }
+ },
+ "2016-07-17": {
+  "view": "The market is broadly trending with all assets above their 100-day average, but the average trend score is moderate at 0.67.",
+  "multipliers": {
+   "BTC/USDT": 1.0
+  }
+ },
+ "2016-07-24": {
+  "view": "The market is broadly trending with all assets above their 100-day average, but the average trend score is moderate at 0.44.",
+  "multipliers": {
+   "BTC/USDT": 1.0
+  }
+ },
+ "2016-07-31": {
+  "view": "The market is broadly trending with all assets above their 100-day average, but the average trend score is moderate at 0.44.",
+  "multipliers": {
+   "BTC/USDT": 1.0
+  }
+ },
+ "2016-08-07": {
+  "view": "The market is broadly trending with all assets above their 100-day average, but the average trend score is low, indicating a cautious outlook.",
+  "multipliers": {
+   "BTC/USDT": 0.5
+  }
+ },
+ "2016-08-14": {
+  "view": "The market is bearish with all assets volatile and tending to fall together, and a low average trend score.",
+  "multipliers": {
+   "BTC/USDT": 0.0
+  }
+ },
+ "2016-08-21": {
+  "view": "The market is bearish with no assets above their 100-day average and a low average trend score, indicating a cautious approach.",
+  "multipliers": {
+   "BTC/USDT": 0.5
+  }
+ },
+ "2016-08-28": {
+  "view": "The market is bearish with no assets above their 100-day average and a low average trend score, indicating a cautious outlook.",
+  "multipliers": {
+   "BTC/USDT": 0.0
+  }
+ },
+ "2016-09-04": {
+  "view": "The market is bearish with no assets above their 100-day average and a low average trend score, indicating a cautious approach.",
+  "multipliers": {
+   "ETH/USDT": 0.0,
+   "BTC/USDT": 1.0
+  }
+ },
+ "2016-09-11": {
+  "view": "The market is bearish with no assets above their 100-day average and a low average trend score, indicating a cautious approach.",
+  "multipliers": {
+   "BTC/USDT": 0.8,
+   "ETH/USDT": 0.8
+  }
+ },
+ "2016-09-18": {
+  "view": "The market is neutral with half of the assets above their 100-day average and an average trend score of 0.44, suggesting a balanced outlook.",
+  "multipliers": {
+   "ETH/USDT": 1.0,
+   "BTC/USDT": 1.0
+  }
+ },
+ "2016-09-25": {
+  "view": "The market is neutral with half of the assets above their 100-day average and a low average trend score, suggesting a cautious approach.",
+  "multipliers": {
+   "ETH/USDT": 0.8,
+   "BTC/USDT": 0.0
+  }
+ },
+ "2016-10-02": {
+  "view": "The market is moderately bullish with 67% of assets above their 100-day average, but overall trend scores are relatively low, suggesting a cautious approach.",
+  "multipliers": {
+   "ETH/USDT": 0.8,
+   "BTC/USDT": 1.0,
+   "XMR/USDT": 0.0
+  }
+ },
+ "2016-10-09": {
+  "view": "The market is broadly trending upwards with all assets above their 100-day average, but the average trend score is low, indicating a cautious outlook.",
+  "multipliers": {
+   "BTC/USDT": 0.8,
+   "ETH/USDT": 1.0,
+   "XMR/USDT": 0.8
+  }
+ },
+ "2016-10-16": {
+  "view": "The market is moderately bullish with 67% of assets above their 100-day average, but overall trend scores are relatively low, suggesting a cautious approach.",
+  "multipliers": {
+   "ETH/USDT": 0.0,
+   "BTC/USDT": 1.2,
+   "XMR/USDT": 1.0
+  }
+ },
+ "2016-10-23": {
+  "view": "The market is moderately bullish with 67% of assets above their 100-day average, but the average trend score is relatively low at 0.22, indicating a mixed trend environment.",
+  "multipliers": {
+   "XMR/USDT": 1.0,
+   "BTC/USDT": 1.2,
+   "ETH/USDT": 1.0
+  }
+ },
+ "2016-10-30": {
+  "view": "The market is bearish with a low percentage of assets above their 100-day average and a low average trend score, indicating a cautious approach to position sizing.",
+  "multipliers": {
+   "ETH/USDT": 1.0,
+   "XMR/USDT": 1.0,
+   "BTC/USDT": 0.8
+  }
+ },
+ "2016-11-06": {
+  "view": "The market is weak with only 33% of assets above their 100-day average and a low average trend score of 0.26, suggesting caution.",
+  "multipliers": {
+   "BTC/USDT": 0.8,
+   "XMR/USDT": 0.0,
+   "ETH/USDT": 0.0
+  }
+ },
+ "2016-11-13": {
+  "view": "The market is moderately bullish with 67% of assets above their 100-day average, but overall trend scores are relatively low, suggesting a cautious approach.",
+  "multipliers": {
+   "BTC/USDT": 0.8,
+   "XMR/USDT": 1.2,
+   "ETH/USDT": 1.0
+  }
+ },
+ "2016-11-20": {
+  "view": "The market is generally weak with only 33% of assets above their 100-day average and a low average trend score of 0.33, indicating a cautious approach to position sizing.",
+  "multipliers": {
+   "BTC/USDT": 0.8,
+   "XMR/USDT": 0.5,
+   "ETH/USDT": 1.0
+  }
+ },
+ "2016-11-27": {
+  "view": "The market is moderately bullish with 67% of assets above their 100-day average, but overall trend scores are relatively low, suggesting a cautious approach.",
+  "multipliers": {
+   "ETH/USDT": 1.0,
+   "XMR/USDT": 1.2,
+   "BTC/USDT": 1.0
+  }
+ },
+ "2016-12-04": {
+  "view": "The market is weak with only 33% of assets above their 100-day average and a low average trend score of 0.44, suggesting caution.",
+  "multipliers": {
+   "BTC/USDT": 1.0,
+   "XMR/USDT": 0.0,
+   "ETH/USDT": 1.0
+  }
+ },
+ "2016-12-11": {
+  "view": "The market is moderately bullish with 67% of assets above their 100-day average, but overall trend scores are relatively low, suggesting a cautious approach.",
+  "multipliers": {
+   "ETH/USDT": 0.0,
+   "BTC/USDT": 1.2,
+   "XMR/USDT": 0.8
+  }
+ },
+ "2016-12-18": {
+  "view": "The market is moderately bullish with a majority of assets above their 100-day average, but overall trend scores are relatively low, suggesting a cautious approach.",
+  "multipliers": {
+   "ETH/USDT": 1.0,
+   "XMR/USDT": 0.8,
+   "BTC/USDT": 1.2
+  }
+ },
+ "2016-12-25": {
+  "view": "The market is in a cautiously optimistic state with a majority of assets above their 100-day average, but overall trend scores are moderate.",
+  "multipliers": {
+   "ETH/USDT": 1.0,
+   "BTC/USDT": 1.2,
+   "XMR/USDT": 0.8
+  }
+ },
+ "2017-01-01": {
+  "view": "The market is in a strong uptrend with most assets above their 100-day average, but high volatility warrants caution.",
+  "multipliers": {
+   "XMR/USDT": 0.8,
+   "ETH/USDT": 0.0,
+   "BTC/USDT": 1.2
+  }
+ },
+ "2017-01-08": {
+  "view": "The market is broadly trending with all assets above their 100-day average, but the average trend score is moderate, suggesting a neutral stance.",
+  "multipliers": {
+   "XMR/USDT": 1.0,
+   "ETH/USDT": 1.0,
+   "BTC/USDT": 1.0
+  }
+ },
+ "2017-01-15": {
+  "view": "The market is broadly trending with all assets above their 100-day average, but the average trend score is relatively low, suggesting a cautious approach.",
+  "multipliers": {
+   "BTC/USDT": 0.0,
+   "ETH/USDT": 1.0,
+   "XMR/USDT": 1.0
+  }
+ },
+ "2017-01-22": {
+  "view": "The market is broadly trending with all assets above their 100-day average, but the average trend score is moderate at 0.48, suggesting a cautious approach to position sizing.",
+  "multipliers": {
+   "ETH/USDT": 0.8,
+   "BTC/USDT": 1.2,
+   "XMR/USDT": 1.2
+  }
+ },
+ "2017-01-29": {
+  "view": "The market is broadly trending with all assets above their 100-day average, but the average trend score is moderate at 0.44, suggesting a cautious approach to position sizing.",
+  "multipliers": {
+   "ETH/USDT": 0.0,
+   "XMR/USDT": 1.2,
+   "BTC/USDT": 1.0
+  }
+ },
+ "2017-02-05": {
+  "view": "The market is strong with all assets above their 100-day average, but the average trend score is moderate, suggesting a cautious approach to position sizing.",
+  "multipliers": {
+   "ETH/USDT": 1.0,
+   "XMR/USDT": 0.8,
+   "BTC/USDT": 1.2
+  }
+ },
+ "2017-02-12": {
+  "view": "The market is broadly trending with all assets above their 100-day average, but the average trend score is relatively low, suggesting a cautious approach.",
+  "multipliers": {
+   "ETH/USDT": 0.8,
+   "BTC/USDT": 1.2,
+   "XMR/USDT": 1.0
+  }
+ },
+ "2017-02-19": {
+  "view": "The market is strongly trending with all assets above their 100-day average, but high volatility and some overextended moves warrant caution.",
+  "multipliers": {
+   "BTC/USDT": 1.0,
+   "XMR/USDT": 0.8,
+   "ETH/USDT": 1.0
+  }
+ },
+ "2017-02-26": {
+  "view": "The market is strong with all assets above their 100-day average and a high average trend score, suggesting a favorable environment for trend-following strategies.",
+  "multipliers": {
+   "BTC/USDT": 1.2,
+   "XMR/USDT": 0.0,
+   "ETH/USDT": 1.1
+  }
+ },
+ "2017-03-05": {
+  "view": "The market is strongly trending with all assets above their 100-day average and a high average trend score, suggesting a favorable environment for trend-following strategies.",
+  "multipliers": {
+   "XMR/USDT": 1.0,
+   "BTC/USDT": 1.0,
+   "ETH/USDT": 1.0
+  }
+ },
+ "2017-03-12": {
+  "view": "The market is strongly trending with all assets above their 100-day average and a high average trend score, suggesting a favorable environment for trend-following strategies.",
+  "multipliers": {
+   "ETH/USDT": 1.2,
+   "XMR/USDT": 1.0,
+   "BTC/USDT": 0.8
+  }
+ },
+ "2017-03-19": {
+  "view": "The market is strongly trending with all assets above their 100-day average, but high volatility and potential overextension warrant caution.",
+  "multipliers": {
+   "ETH/USDT": 0.8,
+   "BTC/USDT": 0.0,
+   "XMR/USDT": 1.2
+  }
+ },
+ "2017-03-26": {
+  "view": "The market is in a strong uptrend with most assets above their 100-day average, but high volatility and potential overextension warrant caution.",
+  "multipliers": {
+   "ETH/USDT": 0.8,
+   "XMR/USDT": 0.8,
+   "BTC/USDT": 0.0
+  }
+ },
+ "2017-04-02": {
+  "view": "The market is strongly trending upwards with all assets above their 100-day average, but high volatility and some overextended moves warrant caution.",
+  "multipliers": {
+   "XMR/USDT": 0.8,
+   "DASH/USDT": 1.0,
+   "BTC/USDT": 0.8,
+   "ETH/USDT": 1.2,
+   "XRP/USDT": 1.2
+  }
+ },
+ "2017-04-09": {
+  "view": "The market is broadly trending with all assets above their 100-day average, but the average trend score is moderate, suggesting a cautious approach to position sizing.",
+  "multipliers": {
+   "DASH/USDT": 1.0,
+   "BTC/USDT": 0.8,
+   "XRP/USDT": 1.0,
+   "ETH/USDT": 1.2,
+   "XMR/USDT": 1.2
+  }
+ },
+ "2017-04-16": {
+  "view": "The market is broadly trending with all assets above their 100-day average, but the average trend score is relatively low at 0.40, suggesting a cautious approach.",
+  "multipliers": {
+   "XRP/USDT": 1.0,
+   "XMR/USDT": 0.8,
+   "DASH/USDT": 0.8,
+   "ETH/USDT": 1.2,
+   "BTC/USDT": 0.8
+  }
+ },
+ "2017-04-23": {
+  "view": "The market is broadly trending with all assets above their 100-day average, but the average trend score is relatively low at 0.40, indicating a mixed outlook.",
+  "multipliers": {
+   "DASH/USDT": 1.0,
+   "XRP/USDT": 1.0,
+   "ETH/USDT": 1.2,
+   "XMR/USDT": 0.8,
+   "BTC/USDT": 1.2
+  }
+ },
+ "2017-04-30": {
+  "view": "The market is strongly trending with all assets above their 100-day average and a high average trend score, suggesting a favorable environment for trend-following strategies.",
+  "multipliers": {
+   "DASH/USDT": 0.0,
+   "BTC/USDT": 1.0,
+   "ETH/USDT": 1.2,
+   "XRP/USDT": 0.0,
+   "XMR/USDT": 1.0,
+   "LTC/USDT": 1.0
+  }
+ },
+ "2017-05-07": {
+  "view": "The market is strongly trending with all assets above their 100-day average and a high average trend score, suggesting a favorable environment for trend-following strategies.",
+  "multipliers": {
+   "XRP/USDT": 1.2,
+   "XMR/USDT": 1.0,
+   "DASH/USDT": 0.0,
+   "ETH/USDT": 0.8,
+   "BTC/USDT": 0.8,
+   "LTC/USDT": 1.2
+  }
+ },
+ "2017-05-14": {
+  "view": "The market is strongly trending with all assets above their 100-day average and a high average trend score, suggesting a favorable environment for trend-following strategies.",
+  "multipliers": {
+   "BTC/USDT": 1.0,
+   "ETH/USDT": 1.2,
+   "DASH/USDT": 0.0,
+   "XMR/USDT": 0.8,
+   "LTC/USDT": 1.2,
+   "XRP/USDT": 1.5
+  }
+ },
+ "2017-05-21": {
+  "view": "The market is strongly trending with all assets above their 100-day average and a high average trend score, suggesting a favorable environment for trend-following strategies.",
+  "multipliers": {
+   "XRP/USDT": 1.2,
+   "XMR/USDT": 1.0,
+   "LTC/USDT": 0.8,
+   "BTC/USDT": 1.0,
+   "DASH/USDT": 0.8,
+   "ETH/USDT": 1.2
+  }
+ },
+ "2017-05-28": {
+  "view": "The market is strongly trending with all assets above their 100-day average, but high volatility and some overextended moves warrant caution.",
+  "multipliers": {
+   "ETH/USDT": 1.0,
+   "LTC/USDT": 0.8,
+   "BTC/USDT": 1.0,
+   "DASH/USDT": 0.8,
+   "XRP/USDT": 1.2,
+   "XMR/USDT": 0.0
+  }
+ },
+ "2017-06-04": {
+  "view": "The market is strongly trending with all assets above their 100-day average, suggesting a favorable environment for trend-following strategies.",
+  "multipliers": {
+   "ETH/USDT": 1.0,
+   "XEM/USDT": 0.0,
+   "XMR/USDT": 0.0,
+   "XLM/USDT": 0.0,
+   "XRP/USDT": 0.0,
+   "BTC/USDT": 1.0,
+   "DOGE/USDT": 1.0,
+   "DGB/USDT": 1.2,
+   "LTC/USDT": 0.0,
+   "DASH/USDT": 1.0
+  }
+ },
+ "2017-06-11": {
+  "view": "The market is strongly trending with all assets above their 100-day average, suggesting a favorable environment for trend-following strategies.",
+  "multipliers": {
+   "LTC/USDT": 1.0,
+   "XLM/USDT": 0.0,
+   "ETH/USDT": 1.2,
+   "DOGE/USDT": 1.0,
+   "DASH/USDT": 1.0,
+   "XEM/USDT": 0.8,
+   "DGB/USDT": 0.8,
+   "XMR/USDT": 1.0,
+   "XRP/USDT": 0.0,
+   "BTC/USDT": 1.0
+  }
+ },
+ "2017-06-18": {
+  "view": "The market is broadly trending with all assets above their 100-day average, but with a mixed trend score and high volatility, suggesting a cautious approach.",
+  "multipliers": {
+   "DOGE/USDT": 0.8,
+   "BTC/USDT": 0.9,
+   "DASH/USDT": 1.2,
+   "XMR/USDT": 1.0,
+   "XEM/USDT": 0.8,
+   "LTC/USDT": 1.2,
+   "XLM/USDT": 1.0,
+   "DGB/USDT": 1.0,
+   "XRP/USDT": 0.8,
+   "ETH/USDT": 1.1
+  }
+ },
+ "2017-06-25": {
+  "view": "The market is broadly trending with all assets above their 100-day average, but the average trend score is relatively low, suggesting a cautious approach.",
+  "multipliers": {
+   "DOGE/USDT": 0.8,
+   "BTC/USDT": 1.0,
+   "DGB/USDT": 1.0,
+   "XEM/USDT": 0.8,
+   "XLM/USDT": 1.0,
+   "DASH/USDT": 1.2,
+   "XMR/USDT": 1.0,
+   "LTC/USDT": 1.2,
+   "XRP/USDT": 0.8,
+   "ETH/USDT": 1.0
+  }
+ },
+ "2017-07-02": {
+  "view": "The market is broadly trending with all assets above their 100-day average, but the average trend score is moderate at 0.44, suggesting a cautious approach to position sizing.",
+  "multipliers": {
+   "BTC/USDT": 1.0,
+   "LTC/USDT": 1.2,
+   "ETH/USDT": 1.0,
+   "DASH/USDT": 1.0,
+   "XMR/USDT": 0.8,
+   "BTS/USDT": 0.8,
+   "XLM/USDT": 1.0,
+   "XRP/USDT": 0.8,
+   "SC/USDT": 1.0,
+   "DGB/USDT": 1.0
+  }
+ },
+ "2017-07-09": {
+  "view": "The market is strong with 90% of assets above their 100-day average, but the average trend score is relatively low at 0.39, suggesting a cautious approach.",
+  "multipliers": {
+   "LTC/USDT": 1.2,
+   "DGB/USDT": 1.0,
+   "XMR/USDT": 0.8,
+   "XLM/USDT": 1.0,
+   "DASH/USDT": 1.2,
+   "ETH/USDT": 0.8,
+   "SC/USDT": 1.0,
+   "BTC/USDT": 0.8,
+   "BTS/USDT": 1.0,
+   "XRP/USDT": 0.8
+  }
+ },
+ "2017-07-16": {
+  "view": "The market is bearish with most assets below their 100-day average and a low average trend score, suggesting a cautious approach.",
+  "multipliers": {
+   "SC/USDT": 1.0,
+   "LTC/USDT": 0.8,
+   "BTC/USDT": 0.6,
+   "ETH/USDT": 1.0,
+   "XMR/USDT": 1.0,
+   "XLM/USDT": 1.0,
+   "BTS/USDT": 1.0,
+   "XRP/USDT": 1.0,
+   "DGB/USDT": 1.0,
+   "DASH/USDT": 0.8
+  }
+ },
+ "2017-07-23": {
+  "view": "The market is in a strong uptrend with 80% of assets above their 100-day average, but the average trend score is relatively low at 0.36, suggesting a cautious approach.",
+  "multipliers": {
+   "SC/USDT": 0.0,
+   "BTS/USDT": 0.0,
+   "XMR/USDT": 0.0,
+   "ETH/USDT": 0.0,
+   "LTC/USDT": 1.0,
+   "XLM/USDT": 0.0,
+   "DASH/USDT": 1.0,
+   "XRP/USDT": 0.0,
+   "BTC/USDT": 1.0,
+   "DGB/USDT": 0.0
+  }
+ },
+ "2017-07-30": {
+  "view": "The market is weak with only 40% of assets above their 100-day average and a low average trend score of 0.14, suggesting a cautious approach.",
+  "multipliers": {
+   "BTC/USDT": 0.8,
+   "LTC/USDT": 0.8,
+   "XLM/USDT": 1.0,
+   "BTS/USDT": 1.0,
+   "XMR/USDT": 1.0,
+   "XRP/USDT": 1.0,
+   "DASH/USDT": 0.8,
+   "ETH/USDT": 1.0,
+   "DGB/USDT": 1.0,
+   "SC/USDT": 1.0
+  }
+ },
+ "2017-08-06": {
+  "view": "The market is generally trending upwards with 80% of assets above their 100-day average, but with a relatively low average trend score of 0.44, suggesting a cautious approach.",
+  "multipliers": {
+   "BTS/USDT": 0.0,
+   "XRP/USDT": 0.0,
+   "ETC/USDT": 1.0,
+   "DGB/USDT": 0.0,
+   "DASH/USDT": 1.0,
+   "XLM/USDT": 1.0,
+   "BTC/USDT": 1.5,
+   "ETH/USDT": 1.0,
+   "XMR/USDT": 1.0,
+   "LTC/USDT": 1.2
+  }
+ },
+ "2017-08-13": {
+  "view": "The market is neutral with half of the assets above their 100-day average and an average trend score of 0.32, suggesting a cautious approach with no major deviations from the trend scores.",
+  "multipliers": {
+   "XMR/USDT": 0.8,
+   "ETC/USDT": 0.8,
+   "DASH/USDT": 1.2,
+   "XLM/USDT": 1.0,
+   "BTC/USDT": 1.2,
+   "LTC/USDT": 1.0,
+   "BTS/USDT": 1.0,
+   "XRP/USDT": 1.0,
+   "ETH/USDT": 1.0,
+   "DGB/USDT": 1.0
+  }
+ },
+ "2017-08-20": {
+  "view": "The market is neutral with half of the assets above their 100-day average and an average trend score of 0.37, suggesting a cautious approach with no significant deviations from the rule's size.",
+  "multipliers": {
+   "XMR/USDT": 1.0,
+   "ETC/USDT": 0.5,
+   "XRP/USDT": 1.0,
+   "ETH/USDT": 0.5,
+   "BTC/USDT": 1.2,
+   "DASH/USDT": 1.2,
+   "BTS/USDT": 1.0,
+   "DGB/USDT": 0.5,
+   "LTC/USDT": 1.0,
+   "XLM/USDT": 0.5
+  }
+ },
+ "2017-08-27": {
+  "view": "The market is in a moderate uptrend with 60% of assets above their 100-day average, but with a relatively low average trend score of 0.58, suggesting a cautious approach.",
+  "multipliers": {
+   "XRP/USDT": 0.0,
+   "ETH/USDT": 1.0,
+   "DASH/USDT": 1.2,
+   "ETC/USDT": 1.0,
+   "LTC/USDT": 1.2,
+   "DGB/USDT": 0.0,
+   "XLM/USDT": 1.0,
+   "BTS/USDT": 0.0,
+   "XMR/USDT": 1.5,
+   "BTC/USDT": 1.0
+  }
+ },
+ "2017-09-03": {
+  "view": "The market is strong with 90% of assets above their 100-day average, but given the high average trend score and volatility, a cautious approach is warranted.",
+  "multipliers": {
+   "DASH/USDT": 0.8,
+   "LTC/USDT": 1.2,
+   "XMR/USDT": 0.8,
+   "DGB/USDT": 0.6,
+   "ETH/USDT": 1.0,
+   "XRP/USDT": 0.0,
+   "XLM/USDT": 0.0,
+   "BTC/USDT": 1.2,
+   "XEM/USDT": 1.0,
+   "ETC/USDT": 1.0
+  }
+ },
+ "2017-09-10": {
+  "view": "The market is in a cautiously optimistic state with 70% of assets above their 100-day average, but the average trend score is relatively low at 0.44, suggesting a need for selective risk-taking.",
+  "multipliers": {
+   "XRP/USDT": 0.0,
+   "XEM/USDT": 0.8,
+   "BTC/USDT": 1.2,
+   "XLM/USDT": 1.0,
+   "DASH/USDT": 1.2,
+   "LTC/USDT": 1.2,
+   "DGB/USDT": 1.0,
+   "XMR/USDT": 1.2,
+   "ETC/USDT": 0.6,
+   "ETH/USDT": 0.8
+  }
+ },
+ "2017-09-17": {
+  "view": "The market is mixed with half of the assets above their 100-day average and a low average trend score, suggesting a cautious approach.",
+  "multipliers": {
+   "ETH/USDT": 0.8,
+   "ETC/USDT": 1.0,
+   "XRP/USDT": 1.0,
+   "XMR/USDT": 1.2,
+   "BTC/USDT": 0.9,
+   "DASH/USDT": 1.1,
+   "XLM/USDT": 1.0,
+   "LTC/USDT": 0.8,
+   "DGB/USDT": 1.0,
+   "XEM/USDT": 0.8
+  }
+ },
+ "2017-09-24": {
+  "view": "The market is neutral with half of the assets above their 100-day average and a low average trend score, suggesting a cautious approach.",
+  "multipliers": {
+   "DASH/USDT": 1.2,
+   "BTC/USDT": 0.8,
+   "DGB/USDT": 1.0,
+   "ETH/USDT": 1.0,
+   "ETC/USDT": 1.0,
+   "LTC/USDT": 0.8,
+   "XEM/USDT": 0.8,
+   "XRP/USDT": 1.0,
+   "XLM/USDT": 1.0,
+   "XMR/USDT": 1.2
+  }
+ },
+ "2017-10-01": {
+  "view": "The market is in a cautiously optimistic state with 70% of assets above their 100-day average, but overall trend scores are relatively low, suggesting a need for selective risk-taking.",
+  "multipliers": {
+   "DASH/USDT": 0.8,
+   "ETH/USDT": 1.2,
+   "LTC/USDT": 1.0,
+   "DOGE/USDT": 0.0,
+   "BTS/USDT": 1.0,
+   "ETC/USDT": 0.8,
+   "XMR/USDT": 1.2,
+   "XRP/USDT": 0.8,
+   "LSK/USDT": 0.8,
+   "BTC/USDT": 1.2
+  }
+ },
+ "2017-10-08": {
+  "view": "The market is in a cautiously optimistic state with 70% of assets above their 100-day average, but the average trend score is relatively low at 0.39, suggesting a need for selective risk-taking.",
+  "multipliers": {
+   "ETH/USDT": 1.2,
+   "DOGE/USDT": 0.0,
+   "BTS/USDT": 1.0,
+   "ETC/USDT": 0.0,
+   "LSK/USDT": 0.8,
+   "LTC/USDT": 0.8,
+   "DASH/USDT": 1.0,
+   "XMR/USDT": 1.2,
+   "BTC/USDT": 1.2,
+   "XRP/USDT": 1.2
+  }
+ },
+ "2017-10-15": {
+  "view": "The market is in a moderately bullish trend with 70% of assets above their 100-day average, but with a relatively low average trend score of 0.50, suggesting a cautious approach.",
+  "multipliers": {
+   "ETC/USDT": 0.0,
+   "DASH/USDT": 1.0,
+   "BTC/USDT": 1.2,
+   "DOGE/USDT": 0.0,
+   "ETH/USDT": 1.1,
+   "XMR/USDT": 1.0,
+   "LTC/USDT": 1.1,
+   "BTS/USDT": 0.0,
+   "LSK/USDT": 0.8,
+   "XRP/USDT": 1.0
+  }
+ },
+ "2017-10-22": {
+  "view": "The market is in a cautiously optimistic state with 70% of assets above their 100-day average, but the average trend score is relatively low at 0.27, suggesting a need for selective risk-taking.",
+  "multipliers": {
+   "LTC/USDT": 0.8,
+   "XMR/USDT": 1.2,
+   "XRP/USDT": 1.0,
+   "BTC/USDT": 1.5,
+   "DOGE/USDT": 0.8,
+   "ETC/USDT": 1.0,
+   "BTS/USDT": 1.0,
+   "DASH/USDT": 1.0,
+   "LSK/USDT": 1.2,
+   "ETH/USDT": 1.0
+  }
+ },
+ "2017-10-29": {
+  "view": "The market is neutral with half of the assets above their 100-day average and an average trend score of 0.33, suggesting a cautious approach with no significant deviations from the standard position sizes.",
+  "multipliers": {
+   "LSK/USDT": 0.8,
+   "ETC/USDT": 0.0,
+   "BTC/USDT": 1.2,
+   "LTC/USDT": 1.0,
+   "DASH/USDT": 0.8,
+   "XMR/USDT": 1.0,
+   "ETH/USDT": 1.1,
+   "BTS/USDT": 0.0,
+   "DOGE/USDT": 0.5,
+   "XRP/USDT": 1.0
+  }
+ },
+ "2017-11-05": {
+  "view": "The market is bearish with only 20% of assets above their 100-day average and a low average trend score of 0.27.",
+  "multipliers": {
+   "ZEC/USDT": 1.0,
+   "ETC/USDT": 0.8,
+   "XLM/USDT": 1.0,
+   "XRP/USDT": 0.8,
+   "XEM/USDT": 1.0,
+   "BTC/USDT": 1.2,
+   "ETH/USDT": 0.8,
+   "LTC/USDT": 0.8,
+   "DASH/USDT": 0.8,
+   "XMR/USDT": 1.0
+  }
+ },
+ "2017-11-12": {
+  "view": "The market is in a strong uptrend with 80% of assets above their 100-day average, but the average trend score is relatively low at 0.38, suggesting a cautious approach.",
+  "multipliers": {
+   "XEM/USDT": 1.0,
+   "XLM/USDT": 1.0,
+   "ETH/USDT": 0.8,
+   "ETC/USDT": 1.0,
+   "DASH/USDT": 1.2,
+   "LTC/USDT": 0.8,
+   "ZEC/USDT": 1.0,
+   "XRP/USDT": 1.0,
+   "BTC/USDT": 0.9,
+   "XMR/USDT": 1.1
+  }
+ },
+ "2017-11-19": {
+  "view": "The market is strong with 90% of assets above their 100-day average, but given the high average trend score and volatility, a cautious approach is warranted.",
+  "multipliers": {
+   "XEM/USDT": 0.0,
+   "DASH/USDT": 1.2,
+   "XMR/USDT": 1.1,
+   "LTC/USDT": 1.1,
+   "XLM/USDT": 1.0,
+   "XRP/USDT": 0.8,
+   "ZEC/USDT": 0.8,
+   "ETH/USDT": 1.0,
+   "ETC/USDT": 0.9,
+   "BTC/USDT": 1.2
+  }
+ },
+ "2017-11-26": {
+  "view": "The market is strong with 90% of assets above their 100-day average, but given the high average trend score and volatility, a cautious approach is warranted.",
+  "multipliers": {
+   "ETC/USDT": 0.8,
+   "XRP/USDT": 0.8,
+   "XEM/USDT": 0.0,
+   "XMR/USDT": 1.2,
+   "DASH/USDT": 1.2,
+   "LTC/USDT": 1.0,
+   "BTC/USDT": 1.0,
+   "ETH/USDT": 1.0,
+   "ZEC/USDT": 0.9,
+   "XLM/USDT": 1.1
+  }
+ },
+ "2017-12-03": {
+  "view": "The market is strongly trending with all assets above their 100-day average and a high average trend score, suggesting a favorable environment for trend-following strategies.",
+  "multipliers": {
+   "BTC/USDT": 1.0,
+   "XLM/USDT": 1.2,
+   "LSK/USDT": 0.0,
+   "DASH/USDT": 1.0,
+   "XRP/USDT": 0.0,
+   "ZEC/USDT": 0.0,
+   "XMR/USDT": 1.0,
+   "LTC/USDT": 1.0,
+   "ETH/USDT": 0.8,
+   "ETC/USDT": 0.9
+  }
+ },
+ "2017-12-10": {
+  "view": "The market is broadly trending with all assets above their 100-day average, but high volatility and some overextended moves warrant caution.",
+  "multipliers": {
+   "XRP/USDT": 0.0,
+   "ETH/USDT": 1.0,
+   "LTC/USDT": 1.2,
+   "ZEC/USDT": 0.5,
+   "XLM/USDT": 1.2,
+   "DASH/USDT": 1.0,
+   "XMR/USDT": 1.1,
+   "ETC/USDT": 0.8,
+   "LSK/USDT": 0.8,
+   "BTC/USDT": 1.2
+  }
+ },
+ "2017-12-17": {
+  "view": "The market is strongly trending with all assets above their 100-day average, suggesting a favorable environment for trend-following strategies.",
+  "multipliers": {
+   "BTC/USDT": 1.0,
+   "XMR/USDT": 1.0,
+   "ZEC/USDT": 1.0,
+   "ETH/USDT": 1.0,
+   "XRP/USDT": 1.0,
+   "LTC/USDT": 1.0,
+   "ETC/USDT": 1.0,
+   "DASH/USDT": 1.0,
+   "LSK/USDT": 1.0,
+   "XLM/USDT": 1.0
+  }
+ },
+ "2017-12-24": {
+  "view": "The market is broadly trending with all assets above their 100-day average, but high volatility and some overextended moves warrant caution.",
+  "multipliers": {
+   "ETC/USDT": 0.8,
+   "ZEC/USDT": 1.0,
+   "LTC/USDT": 1.2,
+   "DASH/USDT": 1.0,
+   "LSK/USDT": 1.2,
+   "XRP/USDT": 1.0,
+   "ETH/USDT": 0.8,
+   "BTC/USDT": 0.8,
+   "XMR/USDT": 0.8,
+   "XLM/USDT": 1.0
+  }
+ },
+ "2017-12-31": {
+  "view": "The market is strongly trending with all assets above their 100-day average, but high volatility and some overextended moves warrant caution.",
+  "multipliers": {
+   "ETH/USDT": 1.0,
+   "XRP/USDT": 1.2,
+   "LTC/USDT": 0.8,
+   "ZEC/USDT": 0.8,
+   "ETC/USDT": 0.8,
+   "XLM/USDT": 1.2,
+   "BTC/USDT": 0.8,
+   "XMR/USDT": 0.8,
+   "DASH/USDT": 0.8,
+   "XEM/USDT": 1.0
+  }
+ },
+ "2018-01-07": {
+  "view": "The market is strongly trending with all assets above their 100-day average and a high average trend score, suggesting a favorable environment for trend-following strategies.",
+  "multipliers": {
+   "DASH/USDT": 0.8,
+   "ETH/USDT": 1.2,
+   "ZEC/USDT": 1.2,
+   "XMR/USDT": 0.9,
+   "ETC/USDT": 0.8,
+   "BTC/USDT": 0.8,
+   "XEM/USDT": 1.1,
+   "XLM/USDT": 1.1,
+   "LTC/USDT": 0.9,
+   "XRP/USDT": 1.1
+  }
+ },
+ "2018-01-14": {
+  "view": "The market is strong with all assets above their 100-day average, but given the high volatility and recent pullbacks, a cautious approach is warranted.",
+  "multipliers": {
+   "XLM/USDT": 0.8,
+   "XRP/USDT": 0.8,
+   "ETH/USDT": 1.2,
+   "DASH/USDT": 0.8,
+   "BTC/USDT": 0.6,
+   "XEM/USDT": 0.9,
+   "ETC/USDT": 1.2,
+   "ZEC/USDT": 1.0,
+   "LTC/USDT": 0.8,
+   "XMR/USDT": 1.1
+  }
+ },
+ "2018-01-21": {
+  "view": "The market is broadly trending with all assets above their 100-day average, but the average trend score is relatively low, suggesting a cautious approach.",
+  "multipliers": {
+   "ETC/USDT": 0.8,
+   "XEM/USDT": 1.2,
+   "XRP/USDT": 1.0,
+   "ETH/USDT": 1.1,
+   "XLM/USDT": 1.0,
+   "BTC/USDT": 0.8,
+   "DASH/USDT": 0.8,
+   "XMR/USDT": 1.1,
+   "ZEC/USDT": 0.9,
+   "LTC/USDT": 0.8
+  }
+ },
+ "2018-01-28": {
+  "view": "The market is broadly trending with all assets above their 100-day average, but the average trend score is relatively low, suggesting a cautious approach.",
+  "multipliers": {
+   "ZEC/USDT": 0.0,
+   "XRP/USDT": 0.0,
+   "LTC/USDT": 0.0,
+   "XLM/USDT": 1.2,
+   "ETC/USDT": 1.1,
+   "XEM/USDT": 0.0,
+   "XMR/USDT": 1.1,
+   "BTC/USDT": 1.0,
+   "DASH/USDT": 1.0,
+   "ETH/USDT": 1.3
+  }
+ },
+ "2018-02-04": {
+  "view": "The market is bearish with a low sentiment index and most assets trading below their 100-day average, suggesting a cautious approach.",
+  "multipliers": {
+   "DASH/USDT": 1.0,
+   "XLM/USDT": 1.0,
+   "ETH/USDT": 0.5,
+   "ETC/USDT": 1.0,
+   "BTC/USDT": 1.0,
+   "XRP/USDT": 1.0,
+   "ZEC/USDT": 1.0,
+   "XMR/USDT": 1.0,
+   "BTS/USDT": 1.0,
+   "LTC/USDT": 1.0
+  }
+ },
+ "2018-02-11": {
+  "view": "The market is in a cautious state with a low sentiment index and a low average trend score, indicating a potential for reduced risk-taking.",
+  "multipliers": {
+   "ETC/USDT": 0.8,
+   "XRP/USDT": 1.2,
+   "ZEC/USDT": 1.0,
+   "XMR/USDT": 1.0,
+   "BTS/USDT": 0.8,
+   "XLM/USDT": 1.0,
+   "LTC/USDT": 0.9,
+   "ETH/USDT": 1.0,
+   "BTC/USDT": 1.0,
+   "DASH/USDT": 0.9
+  }
+ },
+ "2018-02-18": {
+  "view": "The market is in a cautiously optimistic state with a moderate sentiment index and a majority of assets above their 100-day average, but the average trend score is relatively low, suggesting a need for selective risk-taking.",
+  "multipliers": {
+   "XLM/USDT": 0.0,
+   "XMR/USDT": 1.0,
+   "LTC/USDT": 1.2,
+   "BTC/USDT": 1.0,
+   "DASH/USDT": 1.0,
+   "BTS/USDT": 0.0,
+   "ETH/USDT": 1.0,
+   "ETC/USDT": 1.2,
+   "ZEC/USDT": 0.0,
+   "XRP/USDT": 0.0
+  }
+ },
+ "2018-02-25": {
+  "view": "The market is bearish with a low sentiment index and a low percentage of assets above their 100-day average, suggesting a cautious approach to position sizing.",
+  "multipliers": {
+   "XRP/USDT": 1.0,
+   "XLM/USDT": 1.0,
+   "BTS/USDT": 1.0,
+   "LTC/USDT": 0.8,
+   "XMR/USDT": 0.6,
+   "ETH/USDT": 1.0,
+   "DASH/USDT": 1.0,
+   "ZEC/USDT": 1.0,
+   "BTC/USDT": 0.6,
+   "ETC/USDT": 1.2
+  }
+ },
+ "2018-03-04": {
+  "view": "The market is bearish with a low percentage of assets above their 100-day average and a sentiment index indicating fear, suggesting a cautious approach to position sizing.",
+  "multipliers": {
+   "ETC/USDT": 0.0,
+   "XLM/USDT": 0.0,
+   "LSK/USDT": 1.0,
+   "ETH/USDT": 1.0,
+   "BTC/USDT": 1.2,
+   "ZEC/USDT": 0.0,
+   "DASH/USDT": 0.0,
+   "LTC/USDT": 1.1,
+   "XMR/USDT": 1.3,
+   "XRP/USDT": 1.1
+  }
+ },
+ "2018-03-11": {
+  "view": "The market is bearish with a low sentiment index and most assets trading below their 100-day average, indicating a high-risk environment.",
+  "multipliers": {
+   "XLM/USDT": 1.0,
+   "LTC/USDT": 0.8,
+   "XMR/USDT": 1.0,
+   "DASH/USDT": 0.8,
+   "ETH/USDT": 1.0,
+   "ZEC/USDT": 1.0,
+   "XRP/USDT": 1.0,
+   "LSK/USDT": 1.0,
+   "BTC/USDT": 1.0,
+   "ETC/USDT": 1.0
+  }
+ },
+ "2018-04-08": {
+  "view": "The market is bearish with a low sentiment index and most assets trading below their 100-day average, suggesting a cautious approach to position sizing.",
+  "multipliers": {
+   "ETC/USDT": 0.8,
+   "XMR/USDT": 0.8,
+   "BTC/USDT": 0.9,
+   "ZEC/USDT": 1.0,
+   "DASH/USDT": 0.9,
+   "LTC/USDT": 1.0,
+   "XLM/USDT": 0.8,
+   "XRP/USDT": 0.8,
+   "XEM/USDT": 1.0,
+   "ETH/USDT": 0.9
+  }
+ },
+ "2018-04-15": {
+  "view": "The market is bearish with a low sentiment index and all assets below their 100-day average, suggesting a cautious approach to position sizing.",
+  "multipliers": {
+   "DASH/USDT": 0.5,
+   "ETH/USDT": 0.5,
+   "BTC/USDT": 0.5,
+   "XEM/USDT": 0.8,
+   "XLM/USDT": 1.2,
+   "XMR/USDT": 0.5,
+   "ZEC/USDT": 0.5,
+   "ETC/USDT": 0.5,
+   "XRP/USDT": 0.8,
+   "LTC/USDT": 0.0
+  }
+ },
+ "2018-04-22": {
+  "view": "The market is bearish with a low sentiment index and a small share of assets above their 100-day average, suggesting a cautious approach to position sizing.",
+  "multipliers": {
+   "LTC/USDT": 0.0,
+   "ZEC/USDT": 0.8,
+   "ETC/USDT": 0.0,
+   "XRP/USDT": 1.2,
+   "XLM/USDT": 1.2,
+   "ETH/USDT": 0.8,
+   "XEM/USDT": 0.8,
+   "DASH/USDT": 0.8,
+   "XMR/USDT": 1.2,
+   "BTC/USDT": 0.8
+  }
+ },
+ "2018-04-29": {
+  "view": "The market is in a cautiously optimistic state with a sentiment index of 61 and 40% of assets above their 100-day average, suggesting a neutral to slightly bullish outlook.",
+  "multipliers": {
+   "ETH/USDT": 1.0,
+   "XLM/USDT": 1.2,
+   "DASH/USDT": 0.8,
+   "XRP/USDT": 1.0,
+   "XMR/USDT": 0.0,
+   "BTC/USDT": 1.0,
+   "XEM/USDT": 0.8,
+   "ZEC/USDT": 0.8,
+   "ETC/USDT": 1.0,
+   "LTC/USDT": 0.0
+  }
+ },
+ "2018-05-06": {
+  "view": "The market is in a cautiously optimistic state with a majority of assets above their 100-day average, but sentiment is not extremely bullish, suggesting a balanced approach to position sizing.",
+  "multipliers": {
+   "XLM/USDT": 0.0,
+   "XMR/USDT": 0.0,
+   "LTC/USDT": 1.2,
+   "ZEC/USDT": 0.0,
+   "ETH/USDT": 1.2,
+   "XRP/USDT": 0.8,
+   "ETC/USDT": 1.2,
+   "WAVES/USDT": 1.0,
+   "DASH/USDT": 0.0,
+   "BTC/USDT": 1.2
+  }
+ },
+ "2018-05-13": {
+  "view": "The market is bearish with a low sentiment index and a small percentage of assets above their 100-day average, suggesting a cautious approach.",
+  "multipliers": {
+   "ZEC/USDT": 1.0,
+   "XMR/USDT": 1.0,
+   "XRP/USDT": 1.0,
+   "ETH/USDT": 0.8,
+   "ETC/USDT": 1.0,
+   "LTC/USDT": 1.0,
+   "WAVES/USDT": 1.2,
+   "BTC/USDT": 1.0,
+   "DASH/USDT": 1.0,
+   "XLM/USDT": 1.0
+  }
+ },
+ "2018-05-20": {
+  "view": "The market is bearish with a low sentiment index and a majority of assets below their 100-day average, suggesting a cautious approach to position sizing.",
+  "multipliers": {
+   "XLM/USDT": 1.0,
+   "BTC/USDT": 0.8,
+   "XMR/USDT": 1.0,
+   "LTC/USDT": 0.8,
+   "ZEC/USDT": 1.2,
+   "ETH/USDT": 1.0,
+   "XRP/USDT": 1.0,
+   "WAVES/USDT": 0.8,
+   "DASH/USDT": 1.0,
+   "ETC/USDT": 0.8
+  }
+ },
+ "2018-06-03": {
+  "view": "The market is bearish with a low percentage of assets above their 100-day average and a sentiment index indicating fear, suggesting a cautious approach to position sizing.",
+  "multipliers": {
+   "XLM/USDT": 0.8,
+   "ETC/USDT": 0.8,
+   "ZEC/USDT": 0.0,
+   "BTC/USDT": 1.0,
+   "LTC/USDT": 0.8,
+   "XRP/USDT": 1.0,
+   "XMR/USDT": 0.8,
+   "ETH/USDT": 1.0,
+   "DASH/USDT": 0.0,
+   "GNT/USDT": 1.2
+  }
+ },
+ "2018-07-01": {
+  "view": "The market is bearish with a low sentiment index and most assets trading below their 100-day average, suggesting a cautious approach to position sizing.",
+  "multipliers": {
+   "ZEC/USDT": 0.5,
+   "ETC/USDT": 1.0,
+   "XRP/USDT": 1.0,
+   "ETH/USDT": 0.5,
+   "LTC/USDT": 0.5,
+   "WAVES/USDT": 0.5,
+   "BTC/USDT": 1.0,
+   "DASH/USDT": 0.5,
+   "XMR/USDT": 1.2,
+   "XLM/USDT": 0.5
+  }
+ },
+ "2018-07-08": {
+  "view": "The market is bearish with a low percentage of assets above their 100-day average and a sentiment index indicating fear, suggesting a cautious approach to position sizing.",
+  "multipliers": {
+   "ZEC/USDT": 0.0,
+   "BTC/USDT": 0.8,
+   "XRP/USDT": 0.0,
+   "LTC/USDT": 0.0,
+   "ETC/USDT": 1.2,
+   "XLM/USDT": 0.8,
+   "DASH/USDT": 0.8,
+   "XMR/USDT": 0.8,
+   "WAVES/USDT": 0.8,
+   "ETH/USDT": 1.0
+  }
+ },
+ "2018-07-15": {
+  "view": "The market is bearish with a low sentiment index and most assets trading below their 100-day average, suggesting a cautious approach to position sizing.",
+  "multipliers": {
+   "ETC/USDT": 0.8,
+   "BTC/USDT": 1.0,
+   "XRP/USDT": 1.0,
+   "ETH/USDT": 0.8,
+   "WAVES/USDT": 0.8,
+   "XMR/USDT": 1.0,
+   "ZEC/USDT": 0.8,
+   "LTC/USDT": 0.8,
+   "XLM/USDT": 1.2,
+   "DASH/USDT": 0.8
+  }
+ },
+ "2018-07-22": {
+  "view": "The market is bearish with a low sentiment index and most assets trading below their 100-day average, suggesting a cautious approach to position sizing.",
+  "multipliers": {
+   "LTC/USDT": 1.0,
+   "ZEC/USDT": 0.8,
+   "WAVES/USDT": 1.0,
+   "XRP/USDT": 1.0,
+   "XLM/USDT": 1.2,
+   "DASH/USDT": 0.8,
+   "ETH/USDT": 1.0,
+   "BTC/USDT": 1.2,
+   "ETC/USDT": 1.0,
+   "XMR/USDT": 0.5
+  }
+ },
+ "2018-07-29": {
+  "view": "The market is bearish with a low percentage of assets above their 100-day average and a sentiment index indicating moderate fear, suggesting a cautious approach to position sizing.",
+  "multipliers": {
+   "ZEC/USDT": 0.8,
+   "ETH/USDT": 1.0,
+   "XMR/USDT": 0.8,
+   "ETC/USDT": 0.6,
+   "XRP/USDT": 1.0,
+   "LTC/USDT": 0.8,
+   "BTC/USDT": 1.2,
+   "XLM/USDT": 1.2,
+   "WAVES/USDT": 1.0,
+   "DASH/USDT": 0.8
+  }
+ },
+ "2018-08-05": {
+  "view": "The market is bearish with a low sentiment index and most assets trading below their 100-day average, suggesting a cautious approach.",
+  "multipliers": {
+   "XLM/USDT": 1.0,
+   "BCH/USDT": 1.0,
+   "ETC/USDT": 0.5,
+   "XRP/USDT": 1.0,
+   "NEO/USDT": 1.0,
+   "LTC/USDT": 1.0,
+   "XMR/USDT": 1.0,
+   "BNB/USDT": 1.0,
+   "ETH/USDT": 1.0,
+   "BTC/USDT": 1.0
+  }
+ },
+ "2018-08-12": {
+  "view": "The market is extremely bearish with all assets below their 100-day average and a low sentiment index, indicating a high level of fear among investors.",
+  "multipliers": {
+   "ETH/USDT": 1.0,
+   "XLM/USDT": 0.5,
+   "NEO/USDT": 1.0,
+   "XMR/USDT": 1.0,
+   "ETC/USDT": 1.0,
+   "XRP/USDT": 1.0,
+   "BCH/USDT": 1.0,
+   "BNB/USDT": 1.0,
+   "BTC/USDT": 1.0,
+   "LTC/USDT": 1.0
+  }
+ },
+ "2018-08-19": {
+  "view": "The market is bearish with a low sentiment index and most assets trading below their 100-day average, suggesting a cautious approach to position sizing.",
+  "multipliers": {
+   "BTC/USDT": 0.8,
+   "XMR/USDT": 0.8,
+   "XLM/USDT": 0.8,
+   "LTC/USDT": 1.0,
+   "BCH/USDT": 0.8,
+   "ETC/USDT": 0.8,
+   "NEO/USDT": 0.8,
+   "XRP/USDT": 1.0,
+   "ETH/USDT": 1.0,
+   "BNB/USDT": 1.0
+  }
+ },
+ "2018-08-26": {
+  "view": "The market is in a state of extreme fear with all assets below their 100-day average and a very low sentiment index, suggesting a high-risk environment.",
+  "multipliers": {
+   "ETC/USDT": 1.0,
+   "XMR/USDT": 0.5,
+   "BTC/USDT": 1.2,
+   "BCH/USDT": 1.0,
+   "XLM/USDT": 1.0,
+   "BNB/USDT": 0.8,
+   "NEO/USDT": 1.0,
+   "LTC/USDT": 0.5,
+   "XRP/USDT": 1.0,
+   "ETH/USDT": 1.0
+  }
+ },
  "2018-09-02": {
   "view": "The market is in a cautious state with a low sentiment index and a split in assets above their 100-day average, suggesting a neutral stance.",
   "multipliers": {

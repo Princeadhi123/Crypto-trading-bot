@@ -39,6 +39,24 @@ Llama 3.3 was trained on data up to December 2023, so it could have recognised e
 The likely reason is that names, dates and prices are hidden, and that the model mostly cuts positions
 (average multiplier 0.85), which costs return in rising markets.
 
+### Since Bitcoin's first market price
+
+18 July 2010 to 22 December 2026, $10,000 at the start, each trade limited to 10% of the coin's volume that day:
+
+| Strategy | Growth | Max drawdown | Coins traded |
+|---|---|---|---|
+| Hold Bitcoin | x598,000 | -93% | 1 |
+| BTC+ETH Trend | x28,000 | -49% | 2 |
+| Donchian Ensemble | x129 | -36% | 61 |
+| (LLM Overseer without the LLM) | x139 | -39% | |
+| LLM Overseer | x77 | -39% | 42 |
+| Encoder Filter | x5 | -17% | 60 |
+
+Nobody could have earned this: all Bitcoin trading was about $4,600 a day in early 2011, and Mt. Gox, the largest
+exchange, collapsed in 2014 with its customers' coins. All but BTC+ETH Trend stay in cash until March 2013, because they
+need a market of $2 million a day. Prices before September 2018 are Coin Metrics daily closes for all 42 coins it priced
+before September 2017, faded ones included. From October 2017 to August 2018 they match Binance (median gap 0.02 to 0.07%).
+
 ## The ideas
 
 1. **Donchian Ensemble** (`donchian_strategy.py`), from
@@ -66,7 +84,7 @@ happened next (rank correlation -0.002). This fits a study of
   A test hides the future and checks that past weights do not change.
 - **Unseen data only.** Each year's encoder saw only earlier years. Llama 3.3 is tested from January
   2024, after its December 2023 training cutoff, with coin names, dates and prices hidden.
-  The Backtesting Lab can also replay it back to 2018, and marks those years as "may know".
+  The Backtesting Lab can also replay it back to 2013, but does not use those years to pick a winner.
 - **Dead coins included.** LUNA, FTT and other failures are in the universe, picked monthly by volume.
 - **Limits.** BTC+ETH Trend was picked after comparing several rules on this same history,
   so its own result may be flattering. 2024-2026 was looked at twice for the encoder. Position sizes use `PORTFOLIO_RISK_SCALE=3`,

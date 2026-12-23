@@ -6,10 +6,13 @@ Newest first. Older entries describe strategies and features that have since bee
 
 - BTC+ETH Trend tested alone now covers all the days you ask for. Its 200-day average used up the first 200 of them.
 - The Backtesting Lab shows the dates it really tested.
-- LLM Overseer and Encoder Filter can be tested over any period, up to 8 years, instead of from January 2024 and
-  2022. That took 279 more weekly LLM decisions and encoders for 2020 and 2021.
-- Years a model may already know are shaded, each run also shows its return since then, and "Deploy Winner"
-  ignores those years.
+- LLM Overseer and Encoder Filter can be tested over any period instead of from January 2024 and
+  2022. That took 279 more weekly LLM decisions and encoders for 2020 and 2021. "Deploy Winner" ignores the years a
+  model may already know.
+- "Since Bitcoin began": every strategy can be tested back to 18 July 2010, Bitcoin's first market price, with a
+  hold-Bitcoin comparison. Prices before September 2018 come from Coin Metrics, and 227 more LLM decisions were added.
+- The page lists the coins each strategy can trade and shows the profit per coin. A run that hits the max drawdown
+  limit now says when it stopped buying.
 
 ## Dec 22, 2026 — Security audit
 

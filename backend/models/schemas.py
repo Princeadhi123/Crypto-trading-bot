@@ -73,7 +73,7 @@ class BacktestRequestSchema(BaseModel):
     mode: Literal["solo", "compare"] = "solo"
     # The strategies' averages and breakouts are defined on daily candles
     timeframe: Literal["1d"] = "1d"
-    days: int = Field(default=30, ge=1, le=2920)                      # up to 8 years: full market cycles
+    days: int = Field(default=30, ge=1, le=8000)                      # more than Bitcoin's first market price (July 2010) needs
     initial_balance: float = Field(default=10_000.0, ge=10, le=1e9)
     risk_per_trade_pct: float = Field(default=1.0, gt=0, le=100)
     fee_rate: float = Field(default=0.001, ge=0, le=0.05)
