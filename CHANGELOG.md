@@ -2,6 +2,12 @@
 
 Newest first. Older entries describe strategies and features that have since been removed.
 
+## Dec 23, 2026 — Architecture page
+
+- The dashboard has a new Architecture page: an interactive picture of how prices become trades. It shows the nightly round, the check
+  every second, what happens when you open the dashboard, and backtests. Select a box to read what it does.
+- The results page shows the same picture, and the README a fixed version of it. All three are drawn from `frontend/src/architecture.js`.
+
 ## Dec 23, 2026 — README and results page rewritten
 
 - Both now describe the live setup: all five strategies together, which was measured for the first time. Over 5 years it made +98% with a

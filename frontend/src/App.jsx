@@ -2,7 +2,7 @@ import React, { useState, useCallback, useEffect, useRef } from 'react'
 import { BrowserRouter, Routes, Route, NavLink, useLocation } from 'react-router-dom'
 import {
   LayoutDashboard, TrendingUp, Briefcase, History,
-  Settings, Zap, Circle, Radio, LogOut, FlaskConical, NotebookText, Menu, X
+  Settings, Zap, Circle, Radio, LogOut, FlaskConical, NotebookText, Workflow, Menu, X
 } from 'lucide-react'
 import { useWebSocket } from './hooks/useWebSocket'
 import Dashboard from './pages/Dashboard'
@@ -12,6 +12,7 @@ import Trades from './pages/Trades'
 import SettingsPage from './pages/SettingsPage'
 import Backtest from './pages/Backtest'
 import Research from './pages/Research'
+import Architecture from './pages/Architecture'
 import LoginPage from './pages/LoginPage'
 import { botApi } from './api'
 import { clearAuthToken, isAuthenticated } from './auth'
@@ -41,6 +42,7 @@ const NAV_GROUPS = [
   {
     label: 'System',
     items: [
+      { path: '/architecture', label: 'Architecture', icon: Workflow },
       { path: '/settings', label: 'Settings', icon: Settings },
     ],
   },
@@ -239,6 +241,7 @@ export default function App() {
           <Route path="/trades" element={<Trades />} />
           <Route path="/backtest" element={<Backtest />} />
           <Route path="/research" element={<Research />} />
+          <Route path="/architecture" element={<Architecture />} />
           <Route path="/settings" element={<SettingsPage />} />
         </Routes>
       </Layout>

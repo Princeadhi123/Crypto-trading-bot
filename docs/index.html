@@ -11,7 +11,9 @@
 :root{color-scheme:light dark;--bg:light-dark(#fff,#0a0d18);--ink:light-dark(#191919,#efefef);--soft:light-dark(#5c5c5c,#a6a6a6);
 --zone:light-dark(#eef2ff,#131a30);--line:light-dark(#dfe3ee,#29314a);--strip:light-dark(#1240e0,#16309a);--accent:light-dark(#1240e0,#8fa8ff);
 --trend:light-dark(#257de0,#338ced);--donchian:light-dark(#f47230,#e76624);--llm:light-dark(#00b894,#00a888);--encoder:light-dark(#f2a600,#d28e05);
---mix:light-dark(#b0287a,#d6409f);--all:var(--ink);--nollm:light-dark(#008a17,#0aac23);--btc:light-dark(#858585,#929292)}
+--mix:light-dark(#b0287a,#d6409f);--all:var(--ink);
+--arch-ink:var(--ink);--arch-soft:var(--soft);--arch-box:var(--bg);--arch-zone:light-dark(#f6f8fd,#0e1322);--arch-group:var(--zone);--arch-line:light-dark(#c3cbdd,#37415f);--arch-flow:var(--accent);--arch-onflow:light-dark(#fff,#0a0d18);--arch-pick:light-dark(#dfe7ff,#1c2747);
+--nollm:light-dark(#008a17,#0aac23);--btc:light-dark(#858585,#929292)}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
 .band{padding:clamp(24px,3.5vw,48px) max(5vw,16px)}.in{max-width:1240px;margin:auto}
@@ -48,7 +50,7 @@ ul{margin:0;padding-left:20px;max-width:80ch}li{margin-bottom:8px}
 <header class="strip band"><div class="in">
 <h1>Two simple trend rules beat the AI</h1>
 <p>The crypto trading bot has five strategies, two of them with AI. Here they are next to each other, next to holding Bitcoin, and next to everything else that was tried. Every result is a backtest after trading costs.</p>
-<p><a href="#live">What runs now</a> · <a href="#periods">1 to 16 years</a> · <a href="#hold">Against holding Bitcoin</a> · <a href="#rules">15 other trend rules</a> · <a href="#mix">Trend Mix</a> · <a href="#ai">AI ideas</a> · <a href="#dropped">Tried and dropped</a></p>
+<p><a href="#live">What runs now</a> · <a href="#architecture">How it works</a> · <a href="#periods">1 to 16 years</a> · <a href="#hold">Against holding Bitcoin</a> · <a href="#rules">15 other trend rules</a> · <a href="#mix">Trend Mix</a> · <a href="#ai">AI ideas</a> · <a href="#dropped">Tried and dropped</a></p>
 </div></header>
 
 <main>
@@ -70,7 +72,11 @@ ul{margin:0;padding-left:20px;max-width:80ch}li{margin-bottom:8px}
 <div><h3>Not the most profitable choice so far</h3><p>In tests, all five together made +98% over 5 years, and BTC+ETH Trend alone +183%. In return, the largest drop was smaller: 23% against 29%.</p></div>
 </div></div></section>
 
-<section class="band"><div class="in"><h2>What each strategy does</h2><div class="grid">
+<section class="band" id="architecture"><div class="in"><h2>How the bot works</h2>
+<div id="arch"><img src="architecture-light.svg" alt="How the bot works, from the prices on Binance to the saved trades" style="width:100%"></div>
+</div></section>
+
+<section class="band zone"><div class="in"><h2>What each strategy does</h2><div class="grid">
 <div><h3>BTC+ETH Trend (default)</h3><p>Holds Bitcoin and Ethereum only while each is above its 50, 100 and 200-day averages. Otherwise it waits in USDT.</p></div>
 <div><h3>BTC+ETH Trend Mix (newest)</h3><p>Two rules combined, with half of the money each: BTC+ETH Trend, and the faster 50-day rule, which holds a coin while it is above its 50-day average. See <a href="#mix">why and how it was tested</a>.</p></div>
 <div><h3>Donchian Ensemble</h3><p>Nine breakout rules, from 5 to 360 days, vote on each of the 20 most traded coins. Calmer coins get larger positions. Based on <a href="https://concretumgroup.com/catching-crypto-trends-a-tactical-approach-for-bitcoin-and-altcoins/">Catching Crypto Trends</a>.</p></div>
@@ -78,13 +84,13 @@ ul{margin:0;padding-left:20px;max-width:80ch}li{margin-bottom:8px}
 <div><h3>Encoder Filter (AI)</h3><p>A small Transformer that resizes breakout positions, retrained for each year on earlier data only. The same rules earned more without it.</p></div>
 </div></div></section>
 
-<section class="band zone" id="periods"><div class="in"><h2>BTC+ETH Trend beat Donchian and both AI strategies in every period</h2>
+<section class="band" id="periods"><div class="in"><h2>BTC+ETH Trend beat Donchian and both AI strategies in every period</h2>
 <p>$10,000 at the start of each period, up to 22 December 2026. ×507 means it became $5.07 million.</p>
 <div class="scroll"><table class="long" id="t-main"></table></div>
 <p class="note"><b class="up">▲</b> earned more than BTC+ETH Trend. “Drop” is the largest fall from a high point. All five strategies together, as the live bot runs them, earned less than BTC+ETH Trend alone, with smaller drops over 5 years and longer.</p>
 </div></section>
 
-<section class="band" id="hold"><div class="in"><h2>Holding Bitcoin only wins if you started very early</h2>
+<section class="band zone" id="hold"><div class="in"><h2>Holding Bitcoin only wins if you started very early</h2>
 <p>What your money became by 22 December 2026, depending on the month you started. Each step up is ten times more. In the shaded years, holding Bitcoin was mostly ahead. For 164 of the 186 start months, BTC+ETH Trend is ahead.</p>
 <p class="key"><span><i style="background:var(--trend)"></i>BTC+ETH Trend</span><span><i style="background:var(--btc)"></i>Hold Bitcoin</span></p>
 <div class="plot"><svg id="starts" tabindex="0" role="img" aria-label="Line chart of the growth of BTC+ETH Trend and holding Bitcoin by start month. Use the left and right arrow keys to read values."></svg><div id="tip2" class="tip" hidden></div></div>
@@ -94,13 +100,13 @@ ul{margin:0;padding-left:20px;max-width:80ch}li{margin-bottom:8px}
 <p class="note">Holding won 6 of these 13 years, including 2023 and 2024. BTC+ETH Trend gets ahead by staying out of the crashes of 2014, 2018, 2022 and 2026. Today’s result also flatters it, because Bitcoin has just fallen by more than half.</p></div></div>
 </div></section>
 
-<section class="band zone" id="rules"><div class="in"><h2>No other single trend rule won in every period</h2>
+<section class="band" id="rules"><div class="in"><h2>No other single trend rule won in every period</h2>
 <p>Fifteen well-known rules. Once a day, each one decides whether to hold a coin or wait in cash. An average is the coin’s usual price over that many days, so a price above it means the coin has been rising. The label next to each name shows which coins it trades. Each coin is judged on its own, and Bitcoin + Ethereum means half of the money for each.</p>
 <div class="scroll"><table class="long" id="t-rules"></table></div>
 <p class="note">Six rules earned more over 13 years, but all six did worse in the last five, and five of them had larger drops. Picking the winner of fifteen after seeing the answers is also partly luck. The same goes for BTC+ETH Trend, which was itself chosen after comparing several rules. Using only Bitcoin did better in the last five years and worse over 10 and 13.</p>
 </div></section>
 
-<section class="band" id="mix"><div class="in"><h2>The newest idea: half and half</h2>
+<section class="band zone" id="mix"><div class="in"><h2>The newest idea: half and half</h2>
 <p>BTC+ETH Trend Mix combines two rules. Each one gets half of the money and decides on its own, for Bitcoin and Ethereum separately.</p>
 <div class="pair"><div><h3>Half of the money: BTC+ETH Trend</h3><p>Holds a coin only while its price is above its 50, 100 and 200-day averages. Careful: it stays out of most crashes, but comes back late.</p></div>
 <div><h3>The other half: the 50-day rule</h3><p>Holds a coin while its price is above its 50-day average. Fast: it comes back early, but is fooled more often by short rises.</p></div></div>
@@ -127,7 +133,7 @@ ul{margin:0;padding-left:20px;max-width:80ch}li{margin-bottom:8px}
 </ul></div></div>
 </div></section>
 
-<section class="band zone" id="ai"><div class="in"><h2>The AI has not added profit</h2>
+<section class="band" id="ai"><div class="in"><h2>The AI has not added profit</h2>
 <p>Each AI idea next to the same or the closest rules without AI, from 2024 to December 2026.</p>
 <div class="scroll"><table><thead><tr><th>Idea</th><th>With AI</th><th>Without AI</th></tr></thead><tbody>
 <tr><td>Five newer LLMs vote (used now)</td><td>+36%</td><td>+38%</td></tr>
@@ -140,7 +146,7 @@ ul{margin:0;padding-left:20px;max-width:80ch}li{margin-bottom:8px}
 <p class="note">Start dates differ a little, so compare only the two numbers in one row. Kronos starts in July 2024.</p>
 </div></section>
 
-<section class="band" id="dropped"><div class="in"><h2>Tried and dropped</h2><div class="grid">
+<section class="band zone" id="dropped"><div class="in"><h2>Tried and dropped</h2><div class="grid">
 <div><h3>Trading every minute</h3><p>RSI, MACD, Bollinger Bands, fast moving averages and pairs trading. 888 paper trades lost $2,803, and fees ate about a third of every stop. Of 600 other ways to exit those trades, 97.5% also lost money.</p></div>
 <div><h3>15-minute and 1-hour candles</h3><p>Several strategies on six coins. Every one lost money in 2025–2026.</p></div>
 <div><h3>Trend following on 4-hour candles</h3><p>+35% in 2022–2026, against +187% for BTC+ETH Trend. Running both together lowered the 5-year result from about +192% to about +115%.</p></div>
@@ -149,7 +155,7 @@ ul{margin:0;padding-left:20px;max-width:80ch}li{margin-bottom:8px}
 <div><h3>Filters and labels</h3><p>A machine-learning filter, the Fear &amp; Greed index and funding rates went with the one-minute strategies they served. Market regime labels never changed a single trade.</p></div>
 </div></div></section>
 
-<section class="band zone"><div class="in"><h2>Read this before trusting the numbers</h2><ul>
+<section class="band"><div class="in"><h2>Read this before trusting the numbers</h2><ul>
 <li>These are backtests, not real trades. Past results do not predict future profit.</li>
 <li>Three years is a short test, and one year is even shorter: BTC+ETH Trend made only 2 trades in the last one. The gap to Donchian since 2024 could be luck.</li>
 <li>BTC+ETH Trend and the Trend Mix were chosen after comparing several rules on this same market history, so their results may be flattering.</li>
@@ -162,6 +168,7 @@ ul{margin:0;padding-left:20px;max-width:80ch}li{margin-bottom:8px}
 <p class="note">For information only. This is not investment advice.</p></div></section>
 </main>
 
+<script type="module">import{mount}from"./architecture.js";mount(document.getElementById("arch"))</script>
 <script src="data.js"></script>
 <script src="periods.js"></script>
 <script>

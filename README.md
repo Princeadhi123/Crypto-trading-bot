@@ -8,7 +8,7 @@ The dashboard needs a login. Its certificate is self-signed, so your browser wil
 
 > **Risk warning:** crypto trading can lose you money. The results below are backtests, not real profits, and past performance does not guarantee future results. This is not investment advice.
 
-**Contents:** [Live setup](#what-the-live-bot-runs) · [Results](#results) · [Screenshots](#screenshots) · [Features](#features) · [Quick start](#quick-start) · [Strategies](#strategies) · [Settings](#settings) · [Risk controls](#risk-controls) · [Server](#run-it-on-a-server) · [Tests and research](#tests-and-research)
+**Contents:** [Live setup](#what-the-live-bot-runs) · [Architecture](#architecture) · [Results](#results) · [Screenshots](#screenshots) · [Features](#features) · [Quick start](#quick-start) · [Strategies](#strategies) · [Settings](#settings) · [Risk controls](#risk-controls) · [Server](#run-it-on-a-server) · [Tests and research](#tests-and-research)
 
 ## What the live bot runs
 
@@ -18,6 +18,39 @@ The dashboard needs a login. Its certificate is self-signed, so your browser wil
 - **Drawdown limit of 50%**
 
 A new installation runs only BTC+ETH Trend, the default. In backtests, that rule alone earned more than all five together in every period. All five together had smaller drops over 5 years and longer.
+
+## Architecture
+
+<a href="https://princeadhi123.github.io/Crypto-trading-bot/#architecture">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/architecture-dark.svg">
+    <img src="docs/architecture-light.svg" alt="How the bot works, from the prices on Binance to the saved trades. The numbers show the nightly round.">
+  </picture>
+</a>
+
+The picture is [interactive on the results page](https://princeadhi123.github.io/Crypto-trading-bot/#architecture) and on the dashboard's **Architecture** page: select a box to read what it does. The numbers show the nightly round, where all planned trades come from. The same round also runs when the bot starts or the active strategies change.
+
+1. Shortly after midnight UTC, the bot loads the finished daily prices of 39 coins.
+2. Each strategy says how much of each coin it wants.
+3. Once a week, LLM Overseer also asks its five AI models. On the other nights it uses their last answer.
+4. The answers are averaged into one plan.
+5. The bot trades only the difference between the plan and what it holds. Small differences are skipped.
+6. Every trade and the new cash amount are saved.
+
+Between those rounds:
+
+- **Every second,** the safety check compares each position with its purchase price, and sells it if it has fallen 25%.
+- **The dashboard** is only a window into the bot. Trading goes on when nobody is looking.
+- **The Backtesting Lab** runs the same strategy code on old prices, and never touches the account.
+
+| Part | Made with |
+|---|---|
+| Dashboard | React, Vite, Tailwind CSS, Recharts |
+| Server and login | FastAPI, behind Nginx with HTTPS and fail2ban |
+| Prices | Binance, through CCXT and a live WebSocket stream; Coin Metrics for old prices |
+| Strategies | pandas and NumPy; the encoder is trained in PyTorch |
+| AI models | Five open-weight LLMs on Snowflake Cortex |
+| Database | SQLite, through SQLAlchemy |
 
 ## Results
 
@@ -82,6 +115,7 @@ Everything that was tried is on the dashboard's **Research Notes** page, on the 
 - **Backtesting Lab** that runs the live strategy code over any period back to Bitcoin's first market price (July 2010), with costs, and ranks it against buying and keeping Bitcoin
 - **Research Notes** with every idea that was tried and how it did
 - **Risk controls:** drawdown limit, emergency stops, no leverage
+- **Architecture page** with an interactive picture of how everything works together
 - **Live dashboard:** prices, positions, profit and loss, trade history and today's target portfolio, on computers and phones
 - **Paper mode** on real market prices, with a virtual $10,000
 - **Exchanges through CCXT.** Binance is the default and the only one used in testing
@@ -252,6 +286,8 @@ python -m research.export_site # refresh the results page in docs/
 python -m research.periods     # long tests for the results page and Research Notes
 python -m research.trend_mix   # the three tests behind BTC+ETH Trend Mix
 ```
+
+The architecture picture is drawn in `frontend/src/architecture.js`. After changing it, run `npm run architecture` in `frontend/` to update this README and the results page.
 
 The interactive page is served from the `gh-pages` branch. After committing changes in `docs/`, publish them with `git subtree push --prefix docs origin gh-pages`.
 
