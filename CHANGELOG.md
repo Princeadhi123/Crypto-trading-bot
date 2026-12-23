@@ -2,6 +2,11 @@
 
 Newest first. Older entries describe strategies and features that have since been removed.
 
+## Dec 23, 2026 — Clearer strategy and coin choice in the Backtesting Lab
+
+- Each strategy now shows the coins it trades. The BTC and ETH choice is inside BTC+ETH Trend, the only strategy that uses it.
+- Previous Runs say what was tested, such as "All 4 strategies compared", instead of "Compare" or "Solo".
+
 ## Dec 23, 2026 — Years instead of days in the list of backtests
 
 - Previous Runs and the tested period say "13 years" or "Since Bitcoin began", like the buttons. Before, they said 4746d or 6002d.

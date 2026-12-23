@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react'
 import {
   FlaskConical, Play, Trophy, TrendingUp,
-  Loader2, CheckCircle2, XCircle, Zap, BarChart2, ArrowRight
+  Loader2, CheckCircle2, Circle, XCircle, Zap, BarChart2, ArrowRight
 } from 'lucide-react'
 import {
   LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip,
@@ -10,7 +10,7 @@ import {
 import { botApi, errorText } from '../api'
 import { PageHeader } from '../components/ui'
 
-// Only BTC+ETH Trend uses this choice; the other strategies pick their coins themselves
+// Only BTC+ETH Trend lets you leave one out; the other strategies pick their coins themselves
 const ALL_SYMBOLS = ['BTC/USDT', 'ETH/USDT']
 const ALL_STRATEGIES = [
   { id: 'btc_trend', label: 'BTC+ETH Trend' },
@@ -36,6 +36,14 @@ const periodName = (period, askedDays) => {
   const days = period?.short ? period.days : askedDays
   if (days % 365) return `${days.toLocaleString()} days`
   return days === 365 ? '1 year' : `${days / 365} years`
+}
+/** What a test contained: "All 4 strategies compared", "BTC+ETH Trend" */
+const testName = ({ strategies, symbols, mode }) => {
+  const names = strategies.map(id => (ALL_STRATEGIES.find(s => s.id === id)?.label || id)
+    + (id === 'btc_trend' && symbols.length === 1 ? ` (only ${symbols[0].replace('/USDT', '')})` : ''))
+  if (names.length === 1) return names[0]
+  const all = names.length === ALL_STRATEGIES.length ? `All ${names.length} strategies` : names.join(', ')
+  return `${all} ${mode === 'compare' ? 'compared' : 'together in one portfolio'}`
 }
 // The leaderboard's row for buying Bitcoin on the first day and keeping it
 const HOLD = 'hold_btc'
@@ -199,13 +207,14 @@ export default function Backtest() {
 
   const startBacktest = async () => {
     setError(null)
-    if (!symbols.length || !strategies.length) { setError('Select at least one symbol and strategy'); return }
+    if (!strategies.length) { setError('Choose at least one strategy'); return }
+    if (strategies.includes('btc_trend') && !symbols.length) { setError('Choose BTC, ETH or both for BTC+ETH Trend'); return }
     wantedRef.current = null
     setApplied(false); setSelectedRun(null); setJob(null); setFinished(null)
     setRunning(true)
     try {
       const { data } = await botApi.runBacktest({
-        symbols, strategies, mode, timeframe, days: Math.min(days, maxDaysFor(timeframe)),
+        symbols: symbols.length ? symbols : ALL_SYMBOLS, strategies, mode, timeframe, days: Math.min(days, maxDaysFor(timeframe)),
         initial_balance: balance,
       })
       pollJob(data.job_id)
@@ -264,48 +273,49 @@ export default function Backtest() {
 
       {/* ── Config panel ─────────────────────────────────────── */}
       <div className="rounded-xl p-4 space-y-4" style={card}>
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <div>
-            <div className="text-[11px] uppercase tracking-wide text-slate-500 mb-2">Coins</div>
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-[12px] text-slate-500">BTC+ETH Trend:</span>
-              {ALL_SYMBOLS.map(s => (
-                <button key={s} onClick={() => toggle(symbols, setSymbols, s)}
-                  className="px-2.5 py-1 rounded-lg text-[12px] font-medium transition-all"
-                  style={symbols.includes(s)
-                    ? { backgroundColor: 'rgba(59,130,246,0.15)', border: '1px solid rgba(59,130,246,0.4)', color: '#60a5fa' }
-                    : { backgroundColor: 'transparent', border: '1px solid var(--border)', color: 'var(--text-muted)' }}>
-                  {s.replace('/USDT', '')}
-                </button>
-              ))}
-            </div>
-            {coinInfo.length > 0 && (
-              <div className="text-[12px] text-slate-500 mt-2 space-y-1">
-                <div>
-                  {coinInfo.map(s => `${s.name}: the ${s.picks_top} most traded`).join(' · ')}, picked again each month from{' '}
-                  <span className="text-slate-400">{coinInfo[0].coins.join(', ')}</span>.
+        <div>
+          <div className="text-[12px] text-slate-400 mb-2">Choose the strategies to test. Under each one you see the coins it trades.</div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
+            {ALL_STRATEGIES.map(s => {
+              const on = strategies.includes(s.id)
+              const picks = coinInfo.find(c => c.id === s.id)?.picks_top
+              return (
+                <div key={s.id} className="rounded-lg text-[12px]"
+                  style={{ backgroundColor: on ? 'rgba(34,197,94,0.08)' : 'transparent', border: `1px solid ${on ? 'rgba(34,197,94,0.4)' : 'var(--border)'}` }}>
+                  <button onClick={() => toggle(strategies, setStrategies, s.id)} aria-pressed={on} className="w-full p-3 text-left">
+                    <span className="flex items-center gap-2 font-semibold" style={{ color: on ? '#4ade80' : 'var(--text-secondary)' }}>
+                      {on ? <CheckCircle2 size={14} /> : <Circle size={14} />} {s.label}
+                    </span>
+                    <span className="block mt-1 text-slate-400">
+                      {s.id === 'btc_trend' ? 'Only Bitcoin and Ethereum, half each' : `The ${picks ? `${picks} ` : ''}most traded coins, picked again each month`}
+                    </span>
+                  </button>
+                  {s.id === 'btc_trend' && on && (
+                    <div className="flex flex-wrap gap-x-4 gap-y-1 px-3 pb-3 text-slate-300">
+                      {ALL_SYMBOLS.map(c => (
+                        <label key={c} className="flex items-center gap-1.5 cursor-pointer">
+                          <input type="checkbox" checked={symbols.includes(c)} onChange={() => toggle(symbols, setSymbols, c)} />
+                          {c.replace('/USDT', '')}
+                        </label>
+                      ))}
+                    </div>
+                  )}
                 </div>
-                <div>
-                  Older tests also include coins that the live bot never buys, such as LUNA and FTT, which later collapsed.
-                  Without them, the results would look too good.
-                </div>
+              )
+            })}
+          </div>
+          {coinInfo.length > 0 && (
+            <div className="text-[12px] text-slate-500 mt-3 space-y-1">
+              <div>
+                &quot;Most traded&quot; is picked from these {coinInfo[0].coins.length} coins:{' '}
+                <span className="text-slate-400">{coinInfo[0].coins.join(', ')}</span>.
               </div>
-            )}
-          </div>
-          <div>
-            <div className="text-[11px] uppercase tracking-wide text-slate-500 mb-2">Strategies</div>
-            <div className="flex flex-wrap gap-2">
-              {ALL_STRATEGIES.map(s => (
-                <button key={s.id} onClick={() => toggle(strategies, setStrategies, s.id)}
-                  className="px-2.5 py-1 rounded-lg text-[12px] font-medium transition-all"
-                  style={strategies.includes(s.id)
-                    ? { backgroundColor: 'rgba(34,197,94,0.15)', border: '1px solid rgba(34,197,94,0.4)', color: '#4ade80' }
-                    : { backgroundColor: 'transparent', border: '1px solid var(--border)', color: 'var(--text-muted)' }}>
-                  {s.label}
-                </button>
-              ))}
+              <div>
+                Older tests also include coins that the live bot never buys, such as LUNA and FTT, which later collapsed.
+                Without them, the results would look too good.
+              </div>
             </div>
-          </div>
+          )}
         </div>
 
         <div className="flex flex-wrap items-end gap-4">
@@ -332,7 +342,7 @@ export default function Backtest() {
           {strategies.length > 1 && (
             <label className="flex items-center gap-2 pb-2 text-[12px] text-slate-400 cursor-pointer">
               <input type="checkbox" checked={compare} onChange={e => setCompare(e.target.checked)} />
-              Compare one by one
+              Compare one by one (off: all together in one portfolio)
             </label>
           )}
           <button onClick={startBacktest} disabled={running}
@@ -596,12 +606,13 @@ export default function Backtest() {
                 className="w-full flex flex-wrap items-center justify-between gap-x-3 p-2 rounded-lg text-left transition-all hover:opacity-80"
                 style={{ backgroundColor: 'var(--bg-base)', border: `1px solid ${j.id === job?.id ? 'rgba(59,130,246,0.4)' : 'transparent'}` }}>
                 <div className="flex items-center gap-2 text-[12px]">
-                  {j.status === 'completed' ? <CheckCircle2 size={13} color="#4ade80" />
-                    : j.status === 'failed' ? <XCircle size={13} color="#f87171" />
-                    : <Loader2 size={13} className="animate-spin" color="#60a5fa" />}
-                  <span className="capitalize font-medium" style={{ color: 'var(--text-primary)' }}>{j.config?.mode}</span>
-                  <span className="text-slate-500">{(j.config?.symbols || []).join(', ')}</span>
-                  <span className="text-slate-600">{periodName(j.period, j.config.days)} · {j.config.timeframe}</span>
+                  {j.status === 'completed' ? <CheckCircle2 size={13} className="flex-shrink-0" color="#4ade80" />
+                    : j.status === 'failed' ? <XCircle size={13} className="flex-shrink-0" color="#f87171" />
+                    : <Loader2 size={13} className="flex-shrink-0 animate-spin" color="#60a5fa" />}
+                  <span>
+                    <span className="font-medium mr-2" style={{ color: 'var(--text-primary)' }}>{testName(j.config)}</span>
+                    <span className="text-slate-500 whitespace-nowrap">{periodName(j.period, j.config.days)}</span>
+                  </span>
                 </div>
                 <span className="text-[10px] text-slate-600">{new Date(j.started_at).toLocaleString()}</span>
               </button>
