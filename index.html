@@ -61,8 +61,8 @@ ul{margin:0;padding-left:20px;max-width:80ch}li{margin-bottom:8px}
 <section class="band zone"><div class="in"><h2>What each strategy does</h2><div class="grid">
 <div><h3>BTC+ETH Trend (default)</h3><p>Holds Bitcoin and Ethereum only while each is above its 50, 100 and 200-day averages. Otherwise it waits in USDT.</p></div>
 <div><h3>Donchian Ensemble</h3><p>Nine breakout rules, from 5 to 360 days, vote on each of the 20 most traded coins. Calmer coins get larger positions. Based on <a href="https://concretumgroup.com/catching-crypto-trends-a-tactical-approach-for-bitcoin-and-altcoins/">Catching Crypto Trends</a>.</p></div>
-<div><h3>LLM Overseer</h3><p>The breakout rules on 10 coins, with Llama 3.3 70B scaling each position weekly. It never sees coin names or dates. The same rules earned more without it.</p></div>
-<div><h3>Encoder Filter</h3><p>A small Transformer that may shrink breakout positions, retrained for each year on earlier data only. It cut the risk, and the profit with it.</p></div>
+<div><h3>LLM Overseer</h3><p>The breakout rules on 10 coins, with five open-weight LLMs voting on the size of each position weekly. They never see coin names or dates. The same rules earned slightly more without them.</p></div>
+<div><h3>Encoder Filter</h3><p>A small Transformer that resizes breakout positions, retrained for each year on earlier data only. The same rules earned more without it.</p></div>
 </div></div></section>
 
 <section class="band"><div class="in"><h2>Read this before trusting the numbers</h2><ul>
@@ -70,6 +70,7 @@ ul{margin:0;padding-left:20px;max-width:80ch}li{margin-bottom:8px}
 <li>Three years is a short test. The gap between Donchian and the trend rule could be luck.</li>
 <li>The trend rule was chosen after comparing several rules on this same market history, so its own result may be flattering.</li>
 <li>Most of Donchian's gain came in 2024. Pick single years above to see how uneven the results are.</li>
+<li>The LLMs came out in 2025 and 2026 and may have learned about these markets, so their result may be flattering too.</li>
 <li>Normal costs are a 0.10% fee plus 0.05% slippage on every trade.</li>
 </ul><p style="margin-top:22px"><a href="https://github.com/Princeadhi123/Crypto-trading-bot">Code and setup on GitHub</a> · <a href="https://github.com/Princeadhi123/Crypto-trading-bot/blob/master/backend/research/README.md">Full method and limits</a></p>
 <p class="note">For information only. This is not investment advice.</p></div></section>
@@ -135,7 +136,7 @@ function rows(){
     sw.style.background=`var(--${k})`;lab.append(cb,sw,name);td.append(lab);tr.append(td);tr.className=!m?'na':on.has(k)?'':'off';
     const cells=m?[[pct(m.ret)],[usd(m.v.at(-1)*st.amount),'wide'],[pct(m.worst)],[m.sharpe.toFixed(2).replace('-','−')]]:[['not tested'],['','wide'],[''],['']];
     for(const [t,c] of cells){const e=document.createElement('td');e.textContent=t;if(c)e.className=c;tr.append(e)}return tr}))
-  $('note').textContent=`${day(now.dates[0])} to ${day(now.dates.at(-1))}. Sharpe is return compared with its ups and downs; higher is better.`+(st.period==='old'?' The LLM is not tested before 2024, because that period was in its training data.':'')}
+  $('note').textContent=`${day(now.dates[0])} to ${day(now.dates.at(-1))}. Sharpe is return compared with its ups and downs; higher is better.`+(st.period==='old'?' The LLMs are not shown before 2024, because they may already know that period.':'')}
 function update(){now=slice();hide();rows();draw()}
 
 for(const g in opts)$(g).append(...opts[g].map(([v,t])=>{const l=document.createElement('label'),i=document.createElement('input'),s=document.createElement('span');i.type='radio';i.name=g;i.id=g+'-'+v;i.value=v;i.checked=st[g]===v;i.onchange=()=>{st[g]=v;update()};s.textContent=t;l.append(i,s);return l}));
