@@ -36,7 +36,7 @@ th:first-child,td:first-child{text-align:left}td label{display:flex;align-items:
 tr.off td:not(:first-child),tr.na{color:var(--soft)}.note{font-size:14px;color:var(--soft);margin-top:14px}
 .zone{background:var(--zone)}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:28px 36px}.grid p{font-size:15.5px}
 .strip .in p+p a{white-space:nowrap}section{scroll-margin-top:8px}section>.in>h2+p{color:var(--soft)}
-.long td:not(:first-child){white-space:nowrap;font-weight:500}.long small{display:block;font-size:12.5px;font-weight:400;color:var(--soft)}.long tr.me td:first-child{color:var(--accent);font-weight:600}
+.long td:not(:first-child){white-space:nowrap;font-weight:500}.long small{display:block;font-size:12.5px;font-weight:400;color:var(--soft)}.long td:first-child{font-weight:600}.long td:first-child small{max-width:52ch;line-height:1.45;margin-top:2px}.long tr.me td:first-child{color:var(--accent)}
 .up{color:light-dark(#008a17,#3ecf5a);font-size:.75em}.key{display:flex;gap:20px;font-size:14px;margin-top:18px}.key span{display:flex;align-items:center;gap:8px}
 #starts{display:block;width:100%;height:clamp(280px,42vh,400px);touch-action:pan-y;border-radius:4px}#starts text{font:13px Inter,system-ui,sans-serif;fill:var(--soft)}#starts:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:28px 56px;margin-top:32px}.pair td.lost{color:var(--soft)}.pair td.won{font-weight:600}
@@ -88,7 +88,7 @@ ul{margin:0;padding-left:20px;max-width:80ch}li{margin-bottom:8px}
 </div></section>
 
 <section class="band" id="rules"><div class="in"><h2>No other trend rule won in every period</h2>
-<p>Fifteen well-known ways to follow a trend, with their usual settings. Unless the name says otherwise, each trades Bitcoin and Ethereum with half of the money each.</p>
+<p>Fifteen well-known rules. Once a day, each one decides whether to hold a coin or wait in cash. An average is the coin’s usual price over that many days, so a price above it means the coin has been rising. Unless a rule says otherwise, half of the money is for Bitcoin and half for Ethereum.</p>
 <div class="scroll"><table class="long" id="t-rules"></table></div>
 <p class="note">Six rules earned more over 13 years, but all six did worse in the last five, and five of them had larger drops. Picking the winner of fifteen after seeing the answers is also partly luck. The same goes for BTC+ETH Trend, which was itself chosen after comparing several rules. Using only Bitcoin did better in the last five years and worse over 10 and 13.</p>
 </div></section>
@@ -207,7 +207,7 @@ const pct=v=>(v<0?'−':'+')+Math.abs(v).toLocaleString('en-US',{maximumFraction
 const tag=(n,text,at={})=>{const e=document.createElement(n);if(text!=null)e.textContent=text;for(const k in at)e.setAttribute(k,at[k]);return e};
 const row=(cells)=>{const tr=tag('tr');tr.append(...cells);return tr};
 const table=(id,heads,rows)=>{const head=tag('thead'),body=tag('tbody');head.append(row(heads.map(h=>tag('th',h))));body.append(...rows);$(id).append(head,body)};
-const long=(id,keys)=>table(id,['Strategy',...names.map(n=>n[1])],keys.map(k=>{const tr=row([tag('td',R[k].name),...names.map(([p,label])=>{
+const long=(id,keys)=>table(id,['Strategy',...names.map(n=>n[1])],keys.map(k=>{const first=tag('td',R[k].name);first.append(tag('small',R[k].how));const tr=row([first,...names.map(([p,label])=>{
   const c=R[k][p],td=tag('td',p==='1y'||p==='5y'?pct(c.return_pct):times(1+c.return_pct/100),{'data-l':label});
   if(c.return_pct>T[p].return_pct)td.append(' ',tag('b','▲',{class:'up',role:'img','aria-label':'earned more than BTC+ETH Trend'}));
   td.append(tag('small','drop '+pct(c.drop_pct)));return td})]);if(k==='btc_trend')tr.className='me';return tr}));
