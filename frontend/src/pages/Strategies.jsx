@@ -29,13 +29,19 @@ const strategyDescriptions = {
   encoder: {
     icon: Filter,
     color: 'yellow',
-    description: 'Encoder Filter — A small Transformer, retrained for each year on earlier data only, that resizes the breakout positions between 0 and 1.5 times. Backtest 2024–2026 after costs: +17%, max drawdown −29%, against +51% for the same rules without it. Over 10 years it is +2,492% against +3,307%. Kept for research; paper trading only.',
+    description: 'Encoder Filter — Resizes the breakout positions between 0 and 1.5 times. The encoder is our own small Transformer, not a ready-made model like BERT: three networks with about 29,000 values each read the last 60 days of every coin and vote. Each year has its own version, trained only on earlier years. Backtest 2024–2026 after costs: +17%, max drawdown −29%, against +51% for the same rules without it. Over 10 years it is +2,492% against +3,307%. Kept for research; paper trading only.',
     timeframe: '1d',
     type: 'Transformer encoder / Experimental',
   },
 }
 
+const LLM_NAMES = {
+  'kimi-k3.1-pro': 'Kimi K3.1 Pro', 'glm-5.3': 'GLM-5.3', 'gemma-4-31b': 'Gemma 4', 'mistral-large3': 'Mistral Large 3',
+  'qwen3-next-80b-a3b': 'Qwen3-Next',
+}
+
 function PortfolioPlan({ plan }) {
+  const voters = Object.keys(plan?.llm?.votes || {}).map(m => LLM_NAMES[m] || m)
   const targets = Object.entries(plan?.targets || {})
   const invested = targets.reduce((sum, [, weight]) => sum + weight, 0)
   return (
@@ -48,6 +54,10 @@ function PortfolioPlan({ plan }) {
           <p className="text-xs text-slate-400">
             From the {plan.candle} close, {plan.coins_checked} coins checked: {(invested * 100).toFixed(0)}% invested,
             the rest in USDT.
+          </p>
+          <p className="text-xs text-slate-400">
+            Each bar is the average of your active strategies. Trend rules pick the coins, not an AI. The LLMs and the
+            encoder can only make their own strategy&apos;s positions larger or smaller.
           </p>
           {targets.map(([symbol, weight]) => (
             <div key={symbol} className="flex items-center gap-3 text-xs">
@@ -68,6 +78,7 @@ function PortfolioPlan({ plan }) {
       {plan?.llm?.view && (
         <p className="text-xs text-slate-400 pt-2" style={{ borderTop: '1px solid var(--border)' }}>
           <b className="text-slate-300">LLM view, {plan.llm.date}:</b> {plan.llm.view}
+          {voters.length > 0 && <span className="block mt-1 text-slate-500">Written by {voters[0]}. Votes on the sizes: {voters.join(', ')}.</span>}
         </p>
       )}
     </div>

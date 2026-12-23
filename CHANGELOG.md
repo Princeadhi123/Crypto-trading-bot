@@ -2,6 +2,11 @@
 
 Newest first. Older entries describe strategies and features that have since been removed.
 
+## Dec 23, 2026 — Who decides what on the Strategies page
+
+- The target portfolio now says that trend rules pick the coins, which LLMs voted on the sizes and which one wrote the comment.
+- The Encoder Filter card says which encoder it uses: a small Transformer made for this project.
+
 ## Dec 23, 2026 — The dashboard fits on phones
 
 - On phones the menu is behind a button at the top left. Before, it took more than half of the screen and cut off the amounts.
