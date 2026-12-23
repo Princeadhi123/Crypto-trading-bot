@@ -29,7 +29,7 @@ const strategyDescriptions = {
   encoder: {
     icon: Filter,
     color: 'yellow',
-    description: 'Encoder Filter — Resizes the breakout positions between 0 and 1.5 times. The encoder is our own small Transformer, not a ready-made model like BERT: three networks with about 29,000 values each read the last 60 days of every coin and vote. Each year has its own version, trained only on earlier years. Backtest 2024–2026 after costs: +17%, max drawdown −29%, against +51% for the same rules without it. Over 10 years it is +2,492% against +3,307%. Kept for research; paper trading only.',
+    description: 'Encoder Filter — The breakout rules pick the coins, then a small AI model (the encoder) decides how much to buy: from nothing up to 1.5 times the normal amount. We trained this model ourselves on past prices and trading volumes. To decide, it looks at the last 60 days of each coin. For every year it is trained again, using only the years before. Backtest 2024–2026 after costs: +17%, max drawdown −29%, against +51% for the same rules without it. Over 10 years it is +2,492% against +3,307%. Kept for research; paper trading only.',
     timeframe: '1d',
     type: 'Transformer encoder / Experimental',
   },
@@ -52,8 +52,10 @@ function PortfolioPlan({ plan }) {
       {plan?.candle ? (
         <>
           <p className="text-xs text-slate-400">
-            From the {plan.candle} close, {plan.coins_checked} coins checked: {(invested * 100).toFixed(0)}% invested,
-            the rest in USDT.
+            <b className="text-slate-300">How much of your money the bot wants in each coin. This is not profit.</b>
+            {targets.length > 0 && ` ${targets[0][0].split('/')[0]} at ${(targets[0][1] * 100).toFixed(1)}% means about $${Math.round(targets[0][1] * 10000)} of every $10,000.`}
+            {` In total ${(invested * 100).toFixed(0)}% goes into coins and the rest stays in USDT.`}
+            {` Based on the prices of ${plan.candle}, ${plan.coins_checked} coins checked.`}
           </p>
           <p className="text-xs text-slate-400">
             Each bar is the average of your active strategies. Trend rules pick the coins, not an AI. The LLMs and the
