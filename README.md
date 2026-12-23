@@ -4,7 +4,7 @@ A self-hosted crypto trading bot with a React dashboard, a backtester and risk c
 
 ### [Explore the results (interactive)](https://princeadhi123.github.io/Crypto-trading-bot/) · [Open the live dashboard](https://86.50.20.202/)
 
-The dashboard needs a login. Its certificate is self-signed, so your browser will show a warning first.
+The dashboard needs a login. Its certificate comes from [Let's Encrypt](https://letsencrypt.org/), so browsers open it without a warning.
 
 > **Risk warning:** crypto trading can lose you money. The results below are backtests, not real profits, and past performance does not guarantee future results. This is not investment advice.
 
@@ -239,10 +239,34 @@ Run the backend on `127.0.0.1:8000` behind Nginx, using [nginx.conf](nginx.conf)
 
 - set `HOST=127.0.0.1`, `RELOAD=false`, `ENABLE_DOCS=false`, and leave the `SSL_` settings empty
 - create a new `JWT_SECRET` and always set `ADMIN_PASSWORD_HASH`
-- use a real certificate if you have a domain (`sudo certbot --nginx -d yourdomain.com`)
+- use a trusted certificate, which is free and works without a domain (see [HTTPS certificate](#https-certificate))
 - run the backend with [deploy/cryptobot.service](deploy/cryptobot.service), which limits what the bot can touch on the server
 - block password guessing with fail2ban, using the two files in [deploy](deploy)
 - make the secrets private: `chmod 700 backend && chmod 600 backend/.env backend/certs/server.key`
+
+### HTTPS certificate
+
+The live server uses a free certificate from Let's Encrypt for its IP address, so it needs no domain. To set up the same:
+
+1. Start Nginx with a self-signed certificate first (`python generate-certs.py`), because it does not start without one. Browsers warn about this one.
+2. Get the trusted certificate. Use your server's address in place of `203.0.113.10`:
+
+   ```bash
+   sudo snap install --classic certbot
+   sudo mkdir -p /var/www/letsencrypt
+   sudo certbot certonly --webroot -w /var/www/letsencrypt \
+     --preferred-profile shortlived --ip-address 203.0.113.10 \
+     --deploy-hook "/usr/bin/systemctl reload nginx"
+   ```
+
+3. In the Nginx settings, point `ssl_certificate` and `ssl_certificate_key` to `fullchain.pem` and `privkey.pem` in `/etc/letsencrypt/live/203.0.113.10/`. Then run `sudo nginx -t && sudo systemctl reload nginx`.
+
+Good to know:
+
+- **It renews by itself.** A certificate for an IP address lasts only about 6 days. Certbot looks twice a day and renews it about halfway through. Nginx then loads the new one, and the bot keeps running.
+- **Keep port 80 open.** Let's Encrypt uses it at every renewal to check that the server owns the address. Everything else on port 80 is sent on to HTTPS.
+- **To check it,** `sudo certbot certificates` shows the end date, and `sudo certbot renew --dry-run` tests the renewal.
+- **With a domain,** use `-d yourdomain.com` in place of `--preferred-profile shortlived --ip-address 203.0.113.10`. That certificate lasts longer.
 
 ### Security
 

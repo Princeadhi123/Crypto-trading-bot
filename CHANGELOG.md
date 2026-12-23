@@ -2,6 +2,12 @@
 
 Newest first. Older entries describe strategies and features that have since been removed.
 
+## Dec 24, 2026 — Trusted HTTPS certificate
+
+- The live dashboard has a certificate from Let's Encrypt for its IP address. Browsers no longer show a warning, and the address is the same.
+- It lasts about 6 days and renews by itself. Port 80 must stay open for that.
+- `nginx.conf` answers the ownership check of Let's Encrypt, and the README explains how to set up the certificate, with or without a domain.
+
 ## Dec 23, 2026 — Architecture page
 
 - The dashboard has a new Architecture page: an interactive picture of how prices become trades. It shows the nightly round, the check
