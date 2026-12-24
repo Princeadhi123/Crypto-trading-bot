@@ -50,7 +50,7 @@ ul{margin:0;padding-left:20px;max-width:80ch}li{margin-bottom:8px}
 <header class="strip band"><div class="in">
 <h1>Two simple trend rules beat the AI</h1>
 <p>The crypto trading bot has five strategies, two of them with AI. Here they are next to each other, next to holding Bitcoin, and next to everything else that was tried. Every result is a backtest after trading costs.</p>
-<p><a href="#live">What runs now</a> · <a href="#architecture">How it works</a> · <a href="#periods">1 to 16 years</a> · <a href="#hold">Against holding Bitcoin</a> · <a href="#rules">15 other trend rules</a> · <a href="#mix">Trend Mix</a> · <a href="#ai">AI ideas</a> · <a href="#dropped">Tried and dropped</a></p>
+<p><a href="#live">What runs now</a> · <a href="#architecture">How it works</a> · <a href="#periods">1 to 16 years</a> · <a href="#hold">Against holding Bitcoin</a> · <a href="#rules">15 other trend rules</a> · <a href="#mix">Trend Mix</a> · <a href="#ai">AI ideas</a> · <a href="#hourly">Hourly trading</a> · <a href="#dropped">Tried and dropped</a></p>
 </div></header>
 
 <main>
@@ -69,6 +69,8 @@ ul{margin:0;padding-left:20px;max-width:80ch}li{margin-bottom:8px}
 <section class="band zone" id="live"><div class="in"><h2>What the live bot runs now</h2><div class="grid">
 <div><h3>All five strategies at once</h3><p>Each one gets a fifth of the money. The bot trades with virtual money only, and the current account started with $10,000 on 23 December 2026.</p></div>
 <div><h3>One round of trades a day</h3><p>Shortly after midnight UTC, the bot works out how much of each coin it should hold and buys or sells the difference. When few coins are rising, most of the money stays in cash.</p></div>
+<div><h3>It buys first and sells later</h3><p>It sells a coin when its rise ends, and the extra part when a coin has grown larger than planned. If a coin falls 25% below its purchase price, it is sold at once. The bot never bets on falling prices.</p></div>
+<div><h3>It costs very little to run</h3><p>The prices from Binance are public and free. The AI votes cost about $0.33 a month. Trading fees are only simulated, because the money is virtual. The server is extra.</p></div>
 <div><h3>Not the most profitable choice so far</h3><p>In tests, all five together made +98% over 5 years, and BTC+ETH Trend alone +183%. In return, the largest drop was smaller: 23% against 29%.</p></div>
 </div></div></section>
 
@@ -146,24 +148,29 @@ ul{margin:0;padding-left:20px;max-width:80ch}li{margin-bottom:8px}
 <p class="note">Start dates differ a little, so compare only the two numbers in one row. Kronos starts in July 2024.</p>
 </div></section>
 
-<section class="band" id="hourly"><div class="in"><h2>Would trading every hour do better?</h2>
+<section class="band zone" id="hourly"><div class="in"><h2>Would trading every hour do better?</h2>
 <p>No. Eight common kinds of rules were tested on hourly prices, in 308 versions. The settings of each rule were chosen on 2019–2022 and then judged on 2023–2026, years they had not seen. Half of the money went to Bitcoin and half to Ethereum.</p>
-<div class="scroll"><table><thead><tr><th>Rule</th><th>2019–2022</th><th>2023–2026</th><th>Largest drop, 2023–2026</th></tr></thead><tbody>
-<tr><td>BTC+ETH Trend (daily, for comparison)</td><td>+719%</td><td>+186%</td><td>−29%</td></tr>
-<tr><td>Hold Bitcoin and Ethereum</td><td>+597%</td><td>+100%</td><td>−68%</td></tr>
-<tr><td>Buy at a new high</td><td>+402%</td><td>+65%</td><td>−39%</td></tr>
-<tr><td>Two moving averages</td><td>+415%</td><td>+12%</td><td>−58%</td></tr>
-<tr><td>Dip in a rising market</td><td>+13%</td><td>−2%</td><td>−14%</td></tr>
-<tr><td>Breakout, sold the same day</td><td>+226%</td><td>−9%</td><td>−24%</td></tr>
-<tr><td>Buy after a sharp fall</td><td>−3%</td><td>−22%</td><td>−26%</td></tr>
-<tr><td>The morning decides the day</td><td>+246%</td><td>−23%</td><td>−45%</td></tr>
-<tr><td>Buy what just rose</td><td>+155%</td><td>−49%</td><td>−70%</td></tr>
-<tr><td>The same hours every day</td><td>−77%</td><td>−96%</td><td>−97%</td></tr>
+<div class="scroll"><table class="long" id="t-hourly"><thead><tr><th>Rule</th><th>2019–2022</th><th>2023–2026</th><th>Buys per coin, 2023–2026</th></tr></thead><tbody>
+<tr class="me"><td>BTC+ETH Trend<small>The bot’s daily rule, for comparison.</small></td><td data-l="2019–2022">+719%</td><td data-l="2023–2026">+186%<small>drop −29%</small></td><td data-l="Buys per coin">28</td></tr>
+<tr><td>Hold Bitcoin and Ethereum<small>Buys once and never sells, for comparison.</small></td><td data-l="2019–2022">+597%</td><td data-l="2023–2026">+100%<small>drop −68%</small></td><td data-l="Buys per coin">1</td></tr>
+<tr><td>Buy at a new high<small>Buys when the price reaches its highest point of the last 7 days, and sells at a new 3½-day low.</small></td><td data-l="2019–2022">+402%</td><td data-l="2023–2026">+65%<small>drop −39%</small></td><td data-l="Buys per coin">71</td></tr>
+<tr><td>Two moving averages<small>Holds while the average of the last 24 hours is above the average of the last 7 days.</small></td><td data-l="2019–2022">+415%</td><td data-l="2023–2026">+12%<small>drop −58%</small></td><td data-l="Buys per coin">166</td></tr>
+<tr><td>Dip in a rising market<small>Buys an unusually deep dip while the price is above its 50-day average, and sells once it is back to normal.</small></td><td data-l="2019–2022">+13%</td><td data-l="2023–2026">−2%<small>drop −14%</small></td><td data-l="Buys per coin">35</td></tr>
+<tr><td>Breakout, sold the same day<small>Buys when the price rises clearly more than usual since midnight, and sells at the end of the day.</small></td><td data-l="2019–2022">+226%</td><td data-l="2023–2026">−9%<small>drop −24%</small></td><td data-l="Buys per coin">332</td></tr>
+<tr><td>Buy after a sharp fall<small>Buys when the RSI, a measure of recent rises and falls, drops below 15, and sells when it is back above 50.</small></td><td data-l="2019–2022">−3%</td><td data-l="2023–2026">−22%<small>drop −26%</small></td><td data-l="Buys per coin">20</td></tr>
+<tr><td>The morning decides the day<small>Buys if the price rose over 1% in the first 8 hours of the day, and sells at the end of the day.</small></td><td data-l="2019–2022">+246%</td><td data-l="2023–2026">−23%<small>drop −45%</small></td><td data-l="Buys per coin">241</td></tr>
+<tr><td>Buy what just rose<small>Holds while the price is higher than 7 days earlier.</small></td><td data-l="2019–2022">+155%</td><td data-l="2023–2026">−49%<small>drop −70%</small></td><td data-l="Buys per coin">592</td></tr>
+<tr><td>The same hours every day<small>Buys and sells at the same time every day, and holds for 8 hours.</small></td><td data-l="2019–2022">−77%</td><td data-l="2023–2026">−96%<small>drop −97%</small></td><td data-l="Buys per coin">1,453</td></tr>
 </tbody></table></div>
-<p class="note">91% of all versions lost money in 2023–2026, and none beat BTC+ETH Trend. Fees are the main reason: without any costs, 72% would have made money. Betting on falling prices as well made most of the rules worse. BTC+ETH Trend has a small advantage here, because it was chosen with some of these years already known.</p>
+<ul style="margin-top:20px">
+<li><b>91% of all versions lost money</b> in 2023–2026, and none beat BTC+ETH Trend.</li>
+<li><b>Fees are the main reason.</b> Without any costs, 72% would have made money, but the gain per trade was too small to pay for them.</li>
+<li><b>The best rule is hardly day trading.</b> It held its coins for days, and still lost money in 2025 and 2026.</li>
+<li><b>Betting on falling prices as well did not help.</b> It made most of the rules worse.</li>
+</ul><p class="note">These are common rules, not every possible idea. BTC+ETH Trend also has a small advantage here, because it was chosen with some of these years already known.</p>
 </div></section>
 
-<section class="band zone" id="dropped"><div class="in"><h2>Tried and dropped</h2><div class="grid">
+<section class="band" id="dropped"><div class="in"><h2>Tried and dropped</h2><div class="grid">
 <div><h3>Trading every minute</h3><p>RSI, MACD, Bollinger Bands, fast moving averages and pairs trading. 888 paper trades lost $2,803, and fees ate about a third of every stop. Of 600 other ways to exit those trades, 97.5% also lost money.</p></div>
 <div><h3>15-minute and 1-hour candles</h3><p>Several strategies on six coins. Every one lost money in 2025–2026.</p></div>
 <div><h3>Trend following on 4-hour candles</h3><p>+35% in 2022–2026, against +187% for BTC+ETH Trend. Running both together lowered the 5-year result from about +192% to about +115%.</p></div>
@@ -172,7 +179,7 @@ ul{margin:0;padding-left:20px;max-width:80ch}li{margin-bottom:8px}
 <div><h3>Filters and labels</h3><p>A machine-learning filter, the Fear &amp; Greed index and funding rates went with the one-minute strategies they served. Market regime labels never changed a single trade.</p></div>
 </div></div></section>
 
-<section class="band"><div class="in"><h2>Read this before trusting the numbers</h2><ul>
+<section class="band zone"><div class="in"><h2>Read this before trusting the numbers</h2><ul>
 <li>These are backtests, not real trades. Past results do not predict future profit.</li>
 <li>Three years is a short test, and one year is even shorter: BTC+ETH Trend made only 2 trades in the last one. The gap to Donchian since 2024 could be luck.</li>
 <li>BTC+ETH Trend and the Trend Mix were chosen after comparing several rules on this same market history, so their results may be flattering.</li>
