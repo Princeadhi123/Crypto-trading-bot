@@ -146,6 +146,23 @@ ul{margin:0;padding-left:20px;max-width:80ch}li{margin-bottom:8px}
 <p class="note">Start dates differ a little, so compare only the two numbers in one row. Kronos starts in July 2024.</p>
 </div></section>
 
+<section class="band" id="hourly"><div class="in"><h2>Would trading every hour do better?</h2>
+<p>No. Eight common kinds of rules were tested on hourly prices, in 308 versions. The settings of each rule were chosen on 2019–2022 and then judged on 2023–2026, years they had not seen. Half of the money went to Bitcoin and half to Ethereum.</p>
+<div class="scroll"><table><thead><tr><th>Rule</th><th>2019–2022</th><th>2023–2026</th><th>Largest drop, 2023–2026</th></tr></thead><tbody>
+<tr><td>BTC+ETH Trend (daily, for comparison)</td><td>+719%</td><td>+186%</td><td>−29%</td></tr>
+<tr><td>Hold Bitcoin and Ethereum</td><td>+597%</td><td>+100%</td><td>−68%</td></tr>
+<tr><td>Buy at a new high</td><td>+402%</td><td>+65%</td><td>−39%</td></tr>
+<tr><td>Two moving averages</td><td>+415%</td><td>+12%</td><td>−58%</td></tr>
+<tr><td>Dip in a rising market</td><td>+13%</td><td>−2%</td><td>−14%</td></tr>
+<tr><td>Breakout, sold the same day</td><td>+226%</td><td>−9%</td><td>−24%</td></tr>
+<tr><td>Buy after a sharp fall</td><td>−3%</td><td>−22%</td><td>−26%</td></tr>
+<tr><td>The morning decides the day</td><td>+246%</td><td>−23%</td><td>−45%</td></tr>
+<tr><td>Buy what just rose</td><td>+155%</td><td>−49%</td><td>−70%</td></tr>
+<tr><td>The same hours every day</td><td>−77%</td><td>−96%</td><td>−97%</td></tr>
+</tbody></table></div>
+<p class="note">91% of all versions lost money in 2023–2026, and none beat BTC+ETH Trend. Fees are the main reason: without any costs, 72% would have made money. Betting on falling prices as well made most of the rules worse. BTC+ETH Trend has a small advantage here, because it was chosen with some of these years already known.</p>
+</div></section>
+
 <section class="band zone" id="dropped"><div class="in"><h2>Tried and dropped</h2><div class="grid">
 <div><h3>Trading every minute</h3><p>RSI, MACD, Bollinger Bands, fast moving averages and pairs trading. 888 paper trades lost $2,803, and fees ate about a third of every stop. Of 600 other ways to exit those trades, 97.5% also lost money.</p></div>
 <div><h3>15-minute and 1-hour candles</h3><p>Several strategies on six coins. Every one lost money in 2025–2026.</p></div>
