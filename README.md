@@ -17,6 +17,23 @@ The dashboard needs a login. Its certificate comes from [Let's Encrypt](https://
 - **One round of trades a day**, shortly after midnight UTC. When few coins are rising, most of the money stays in cash
 - **Drawdown limit of 50%**
 
+**When it buys and sells**
+
+| It buys when | It sells when |
+|---|---|
+| a coin starts rising by the strategies' rules | the coin's rise ends: all of it |
+| a coin it holds should get a larger share | a coin has grown larger than planned: only the extra part |
+| | a coin falls 25% below its purchase price: all of it, at any time of day |
+
+It always buys first and sells later. It never bets on falling prices, and it is not a day trader: it usually holds a coin for days or weeks.
+
+**What it costs to run**
+
+- **Prices:** free. Binance's price data is public and needs no account or key.
+- **AI votes:** about $0.33 a month on Snowflake. Only LLM Overseer needs them.
+- **Trading fees:** only simulated with virtual money. With real money, Binance takes about 0.1% of each buy or sell.
+- **A server,** if you want the bot to run all the time. It also runs on your own computer.
+
 A new installation runs only BTC+ETH Trend, the default. In backtests, that rule alone earned more than all five together in every period. All five together had smaller drops over 5 years and longer.
 
 ## Architecture
@@ -97,6 +114,21 @@ Growth up to 22 December 2026, with the largest drop on the way. x507 means $10,
 - **No other single trend rule won in every period.** Fifteen were tested. Six earned more over 13 years, and all six did worse in the last five.
 - **One-minute trading, machine-learning filters and 4-hour trend following** were tried earlier and removed.
 
+### Would trading every hour do better?
+
+No. Eight common kinds of rules were tested on hourly prices, in 308 versions. Their settings were chosen on 2019-2022 and judged on 2023-2026, years they had not seen, after 0.15% for each buy or sell:
+
+| Bitcoin and Ethereum | 2023-2026 | Worst drop | Buys per coin |
+|---|---|---|---|
+| **BTC+ETH Trend**, once a day | +186% | -29% | 28 |
+| Hold both coins | +100% | -68% | 1 |
+| Best hourly rule: buy at a new 7-day high | +65% | -39% | 71 |
+| Breakout, sold the same day | -9% | -24% | 332 |
+| Follow the morning's direction, sell the same day | -23% | -45% | 241 |
+| Buy and sell at the same hours every day | -96% | -97% | 1,453 |
+
+91% of the versions lost money, mostly to fees, and none beat BTC+ETH Trend. Betting on falling prices as well made most of them worse. All eight kinds are in the [research README](backend/research/README.md#would-trading-every-hour-do-better).
+
 Everything that was tried is on the dashboard's **Research Notes** page, on the [results page](https://princeadhi123.github.io/Crypto-trading-bot/) and in the [research README](backend/research/README.md), with the method and its limits.
 
 ## Screenshots
@@ -107,7 +139,7 @@ Everything that was tried is on the dashboard's **Research Notes** page, on the 
 
 | Backtesting Lab | Research Notes |
 |---|---|
-| ![All five strategies compared over five years](docs/backtest.jpg) | ![Every idea that was tried, with its results](docs/research.jpg) |
+| ![All five strategies compared over five years](docs/backtest.jpg) | ![Research Notes, showing the test of hourly trading](docs/research.jpg) |
 
 ## Features
 
@@ -201,7 +233,7 @@ Choose which strategies trade under **Settings → Active Strategies**. The swit
 **The AI in LLM Overseer**
 
 - It needs `SNOWFLAKE_ENV_FILE`. Without it, or with fewer than three answers, the plain breakout rules run.
-- The live bot asks the five models once a week, after Sunday's close. That costs about 0.04 Snowflake credits for the models, plus a few minutes of warehouse time. Backtests use saved answers and cost nothing.
+- The live bot asks the five models once a week, after Sunday's close. Together with the warehouse time, that costs about $0.33 a month. Backtests use saved answers and cost nothing.
 - The models never see coin names, dates or prices. They came out in 2025 and 2026 and may still recognise the past, so the backtest may flatter them. "Deploy Winner" cannot pick this strategy until it has a year of results from after the newest model's release (23 October 2026).
 
 **Old prices**
