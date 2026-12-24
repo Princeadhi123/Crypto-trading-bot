@@ -20,7 +20,7 @@ import ccxt.async_support as ccxt
 from sqlalchemy import func, select, update
 
 from engine import price_feed
-from engine.portfolio_backtester import EMERGENCY_STOP_PERCENT, FEE_RATE, MIN_TRADE_USD
+from engine.portfolio_backtester import EMERGENCY_STOP_PERCENT, FEE_RATE, MIN_TRADE_USD, SLIPPAGE_BPS
 from engine.portfolio_execution import PortfolioExecutionMixin
 from engine.risk_manager import RiskManager
 from engine.strategies.registry import STRATEGY_REGISTRY, selected_strategies
@@ -276,10 +276,11 @@ class TradingEngine(PortfolioExecutionMixin):
             self._closing.discard(symbol)
         if filled is None:
             return False
+        rest = (position.quantity - filled[0]) * price
         quantity, price = filled
 
         sold = position
-        if (position.quantity - quantity) * price >= MIN_TRADE_USD:
+        if rest >= MIN_TRADE_USD:
             # The sold part becomes a closed trade of its own
             sold = ActivePosition(symbol, position.strategy, position.entry_price, quantity, opened_at=position.opened_at)
             position.quantity -= quantity
@@ -321,8 +322,9 @@ class TradingEngine(PortfolioExecutionMixin):
 
     async def _fill(self, symbol: str, side: str, quantity: float, price: float) -> Optional[tuple[float, float]]:
         """Trade now. Returns the traded (quantity, price), or None if nothing was traded."""
-        if self.paper_trading:
-            return quantity, price
+        if self.paper_trading:                          # the same money moves, at a slightly worse price
+            slip = SLIPPAGE_BPS / 10_000
+            return (quantity / (1 + slip), price * (1 + slip)) if side == "buy" else (quantity, price * (1 - slip))
         try:
             await self.exchange.load_markets()
             quantity = float(self.exchange.amount_to_precision(symbol, quantity))

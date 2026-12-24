@@ -16,6 +16,7 @@ from engine.strategies.portfolio_strategy import Panel
 
 # The trading rules, shared with the running bot
 FEE_RATE = 0.001                    # Binance takes 0.1% of every purchase and sale
+SLIPPAGE_BPS = 5.0                  # a market order gets a price about 0.05% worse than the one shown
 MIN_TRADE_USD = 5.0                 # exchanges refuse smaller orders
 REBALANCE_THRESHOLD = 0.20          # a smaller difference from the target is left alone
 EMERGENCY_STOP_PERCENT = 25.0       # a coin is sold at once this far below its average purchase price
@@ -40,7 +41,7 @@ class SimResult:
 
 
 def simulate(weights: pd.DataFrame, panel: Panel, start, end=None, *, initial: float = 10_000.0,
-             fee_rate: float = FEE_RATE, slippage_bps: float = 5.0, threshold: float = REBALANCE_THRESHOLD,
+             fee_rate: float = FEE_RATE, slippage_bps: float = SLIPPAGE_BPS, threshold: float = REBALANCE_THRESHOLD,
              stop_pct: float = EMERGENCY_STOP_PERCENT, label: str = "",
              max_drawdown_pct: float = 100.0, max_volume_share: Optional[float] = None) -> SimResult:
     """max_drawdown_pct mirrors the live circuit breaker: past it, nothing new is bought.

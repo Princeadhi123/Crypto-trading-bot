@@ -14,7 +14,7 @@ from engine import trading_engine as engine_module
 from engine.strategies.registry import STRATEGY_REGISTRY
 from engine.trading_engine import trading_engine
 from models.database import AsyncSessionLocal, TradeRecord
-from tests.helpers import BTC, ETH, Market, new_account
+from tests.helpers import BTC, ETH, WORSE, Market, new_account
 
 PASSWORD = "a-long-test-password"
 
@@ -143,7 +143,7 @@ def test_start_sell_and_stop(user):
     _until(lambda: trading_engine._round_done)
     overview = user.get("/api/overview").json()
     assert overview["is_running"] and [p["symbol"] for p in overview["positions"]] == [BTC, ETH]
-    assert overview["total_equity"] == pytest.approx(10_000) and overview["trades_version"] >= 1
+    assert overview["total_equity"] == pytest.approx(500 + 9_500 / WORSE) and overview["trades_version"] >= 1
 
     assert user.post("/api/positions/close", params={"symbol": BTC}).status_code == 200
     assert user.post("/api/positions/close", params={"symbol": BTC}).status_code == 404

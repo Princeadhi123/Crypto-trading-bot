@@ -3,14 +3,16 @@ import asyncio
 from datetime import datetime, timedelta, timezone
 
 import ccxt
+import pandas as pd
 import pytest
 
 import engine.portfolio_execution as execution
 from engine import trading_engine as engine_module
 from engine.candles import LIVE_SYMBOLS
+from engine.portfolio_backtester import simulate
 from engine.strategies.registry import STRATEGY_REGISTRY
 from engine.trading_engine import ActivePosition
-from tests.helpers import BTC, ETH, FEES, SOL, TRX, holding, load_engine, new_engine, reasons, rows, run_round, saved, use
+from tests.helpers import BTC, ETH, FEE, LOSS, SOL, TRX, WORSE, holding, load_engine, new_engine, reasons, rows, run_round, saved, use
 
 ALL_FIVE = " + ".join(s.name for s in STRATEGY_REGISTRY.values())
 TREND = STRATEGY_REGISTRY["btc_trend"].name
@@ -20,18 +22,20 @@ def test_buy_add_trim_and_exit():
     async def scenario():
         engine = await new_engine()
         assert await engine._rebalance_to({BTC: 0.5, ETH: 0.3}, "x")
-        assert engine.active_positions[BTC].quantity == pytest.approx(50)
+        bought = engine.active_positions[BTC].quantity
+        assert bought == pytest.approx(50 / WORSE)
         assert engine.paper_balance == pytest.approx(2000)
-        assert engine.portfolio_value() == pytest.approx(10_000)
+        assert engine.portfolio_value() == pytest.approx(2_000 + 8_000 / WORSE)
 
         await engine._rebalance_to({BTC: 0.52, ETH: 0.3}, "x")                        # a small drift: no trade
-        assert engine.active_positions[BTC].quantity == pytest.approx(50)
+        assert engine.active_positions[BTC].quantity == bought
 
         engine.market_prices[BTC] = 120.0
+        value, eth = engine.portfolio_value(), engine.active_positions[ETH].quantity
         await engine._rebalance_to({BTC: 0.2, ETH: 0.6}, "x")
-        assert engine.active_positions[BTC].quantity * 120 == pytest.approx(0.2 * 11_000, rel=1e-6)
-        assert engine.active_positions[ETH].quantity * 10 == pytest.approx(0.6 * 11_000, rel=1e-6)
-        assert 11_000 - 10 < engine.portfolio_value() < 11_000                        # only fees were lost
+        assert engine.active_positions[BTC].quantity * 120 == pytest.approx(0.2 * value, rel=1e-6)
+        assert engine.active_positions[ETH].quantity == pytest.approx(eth + (0.06 * value - eth) / WORSE, rel=1e-6)
+        assert value - 15 < engine.portfolio_value() < value - 5                      # only the costs were lost
         trims = await rows("closed")
         assert [t.exit_reason for t in trims] == ["rebalance"] and trims[0].profit_loss > 0
         assert {t.symbol: t.quantity for t in await rows("open")} == pytest.approx(
@@ -53,9 +57,29 @@ def test_added_purchases_average_the_entry_price_and_move_the_stop():
         engine.market_prices[BTC] = 200.0
         await engine._buy(BTC, 1_000, "x")
         position = engine.active_positions[BTC]
-        assert position.quantity == pytest.approx(15) and position.entry_price == pytest.approx(2_000 / 15)
-        assert position.stop_loss == pytest.approx(100.0)
-        assert [(t.quantity, t.stop_loss_price) for t in await rows("open")] == [(pytest.approx(15), pytest.approx(100.0))]
+        coins, stop = pytest.approx(15 / WORSE), pytest.approx(100 * WORSE)
+        assert position.quantity == coins and position.entry_price == pytest.approx(2_000 / 15 * WORSE)
+        assert position.stop_loss == stop
+        assert [(t.quantity, t.stop_loss_price) for t in await rows("open")] == [(coins, stop)]
+    asyncio.run(scenario())
+
+
+def test_paper_trades_cost_as_much_as_in_a_backtest():
+    """The fee, and a price 0.05% worse than the one shown."""
+    async def scenario():
+        engine = await new_engine()
+        await engine._buy(BTC, 1_000, "x")
+        assert engine.paper_balance == pytest.approx(9_000) and engine.active_positions[BTC].entry_price == pytest.approx(100.05)
+        engine.market_prices[BTC] = 120.0
+        await engine._sell(BTC, "rebalance", 6.0)                                     # leaves far more than the smallest order
+        await engine._sell(BTC, "signal_exit")
+        assert [t.exit_price for t in await rows("closed")] == [pytest.approx(119.94)] * 2 and not await rows("open")
+
+        days = pd.date_range("2024-01-01", periods=3)
+        close = pd.DataFrame({BTC: [100.0, 120.0, 120.0]}, days)
+        market = {"close": close, "low": close, "quote_volume": close * 1e6}
+        run = simulate(pd.DataFrame({BTC: [0.1, 0.0, 0.0]}, days), market, None)
+        assert engine.paper_balance == pytest.approx(run.equity.iloc[-1], abs=0.001)
     asyncio.run(scenario())
 
 
@@ -63,8 +87,8 @@ def test_purchases_never_spend_more_than_the_cash():
     async def scenario():
         engine = await new_engine()
         await engine._rebalance_to({BTC: 0.7, ETH: 0.7}, "x")
-        assert engine.active_positions[BTC].quantity == pytest.approx(70) and 0 < engine.paper_balance < 10     # enough for the fees
-        assert await engine._sell_coins([BTC, ETH], "manual_close") == [] and engine.paper_balance > 9_970
+        assert engine.active_positions[BTC].quantity == pytest.approx(70 / WORSE) and 0 < engine.paper_balance < 10     # enough for the fees
+        assert await engine._sell_coins([BTC, ETH], "manual_close") == [] and engine.paper_balance == pytest.approx(10_000 * (1 - LOSS), abs=0.1)
     asyncio.run(scenario())
 
 
@@ -91,7 +115,7 @@ def test_the_round_buys_what_the_strategies_want_once_a_day():
         market = use(engine, rising={BTC})
         engine.market_prices.clear()
         await run_round(engine)
-        assert {s: p.quantity for s, p in engine.active_positions.items()} == pytest.approx({BTC: 47.5})
+        assert {s: p.quantity for s, p in engine.active_positions.items()} == pytest.approx({BTC: 47.5 / WORSE})
         assert engine.portfolio_plan["targets"] == {BTC: 0.475} and engine.round_problem is None
         market.rising = set()
         requests = len(market.requests)
@@ -166,8 +190,8 @@ def test_trades_use_the_live_price_not_an_old_one():
             return {BTC: {"last": 80.0}}                                             # no price for ETH: do not buy it
         market.fetch_tickers = tickers
         await run_round(engine)
-        assert {t.symbol: t.entry_price for t in await rows("open")} == {BTC: 80.0}
-        assert engine.portfolio_value() == pytest.approx(10_000)
+        assert {t.symbol: t.entry_price for t in await rows("open")} == {BTC: pytest.approx(80 * WORSE)}
+        assert engine.portfolio_value() == pytest.approx(5_250 + 4_750 / WORSE)
     asyncio.run(scenario())
 
 
@@ -322,7 +346,7 @@ def test_a_real_order_without_an_answer_is_looked_up_and_never_sent_twice(monkey
         assert await engine._buy(BTC, 200.0, "x") is False and not engine.active_positions    # the exchange never got it
         exchange.known = {None: {"average": 100.0, "filled": 2.0}}
         assert await engine._buy(BTC, 200.0, "x")
-        assert engine.active_positions[BTC].quantity == pytest.approx(2.0 * (1 - FEES / 2))   # the fee is taken in coins
+        assert engine.active_positions[BTC].quantity == pytest.approx(2.0 * (1 - FEE))        # the fee is taken in coins
         assert len(exchange.orders) == 2 and engine.real_cash == pytest.approx(800)
     asyncio.run(scenario())
 

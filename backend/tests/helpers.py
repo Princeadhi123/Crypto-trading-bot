@@ -11,7 +11,10 @@ from models.database import (AsyncSessionLocal, BotSettings, PausedStrategy, Ris
 
 BTC, ETH, SOL, TRX = "BTC/USDT", "ETH/USDT", "SOL/USDT", "TRX/USDT"
 DAY = 86_400
-FEES = 0.002                            # of a purchase and its sale
+FEE = 0.001                             # of every purchase and sale
+WORSE = 1.0005                          # paper purchases pay this much more than the price shown
+_SOLD = 0.9995 / WORSE                  # and sales get 0.05% less
+LOSS = 1 - _SOLD + FEE * (1 + _SOLD)    # of $1 that is invested and sold again at an unchanged price
 
 
 async def new_account(**settings) -> None:

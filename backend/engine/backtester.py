@@ -21,7 +21,7 @@ from typing import Callable, Optional
 import pandas as pd
 
 from engine import candles, early_history
-from engine.portfolio_backtester import FEE_RATE, performance, simulate
+from engine.portfolio_backtester import FEE_RATE, SLIPPAGE_BPS, performance, simulate
 from engine.strategies.portfolio_strategy import panel_from_frames
 from engine.strategies.registry import STRATEGY_REGISTRY
 
@@ -43,7 +43,7 @@ class BacktestConfig:
     mode: str = "solo"
     initial_balance: float = 10_000.0
     fee_rate: float = FEE_RATE
-    slippage_bps: float = 5.0
+    slippage_bps: float = SLIPPAGE_BPS
     max_drawdown_percent: float = 100.0
 
 

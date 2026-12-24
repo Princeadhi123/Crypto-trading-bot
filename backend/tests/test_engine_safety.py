@@ -6,7 +6,7 @@ import pytest
 
 from engine import trading_engine as engine_module
 from engine.trading_engine import StartRefused, TradingEngine
-from tests.helpers import BTC, ETH, FEES, SOL, holding, load_engine, new_account, new_engine, reasons, rows, run_round, saved, use
+from tests.helpers import BTC, ETH, LOSS, SOL, WORSE, holding, load_engine, new_account, new_engine, reasons, rows, run_round, saved, use
 
 
 def _idle_round(engine, monkeypatch):
@@ -53,7 +53,7 @@ def test_cash_and_trades_are_saved_together(monkeypatch):
         await asyncio.sleep(0.2)                                                        # it tries again by itself
         assert not engine._unsaved and engine.overview()["problem"] is None and engine.trades_version > version
         assert (await saved()).paper_balance == pytest.approx(engine.paper_balance)
-        assert [(t.symbol, t.quantity) for t in await rows("open")] == [(ETH, pytest.approx(60))]
+        assert [(t.symbol, t.quantity) for t in await rows("open")] == [(ETH, pytest.approx(60 / WORSE))]
         assert await reasons() == {BTC: "manual_close"}
     asyncio.run(scenario())
 
@@ -89,12 +89,12 @@ def test_a_restart_keeps_the_positions_and_the_stop_button_sells_them(monkeypatc
         back = await load_engine()
         _idle_round(back, monkeypatch)
         assert await back.start(after_restart=True) is True
-        assert set(back.active_positions) == {BTC, ETH} and back.portfolio_value() == pytest.approx(10_000)
+        assert set(back.active_positions) == {BTC, ETH} and back.portfolio_value() == pytest.approx(2_000 + 8_000 / WORSE)
         assert await back.start(after_restart=True) is False                            # it runs already
         assert await back.stop() == [] and not await rows("open")
         assert set((await reasons()).values()) == {"bot_stopped"} and not (await saved()).is_running
         assert await back.start(after_restart=True) is False                            # stopped by the user: stay stopped
-        assert back.overview()["realized_pnl"] == pytest.approx(-8_000 * FEES)
+        assert back.overview()["realized_pnl"] == pytest.approx(-8_000 * LOSS)
     asyncio.run(scenario())
 
 
@@ -125,7 +125,7 @@ def test_start_while_stopping_waits_and_keeps_the_account(monkeypatch):
         stopping = asyncio.create_task(engine.stop())
         await asyncio.sleep(0.06)
         assert await engine.start() is True and stopping.done()
-        assert not engine.active_positions and engine.portfolio_value() == pytest.approx(10_000 - 3_000 * FEES)
+        assert not engine.active_positions and engine.portfolio_value() == pytest.approx(10_000 - 3_000 * LOSS)
         assert (await saved()).paper_balance == pytest.approx(engine.paper_balance)
         await engine.stop()
     asyncio.run(scenario())
@@ -256,7 +256,7 @@ def test_a_new_paper_balance_starts_the_drawdown_from_there():
     async def scenario():
         engine = await holding([BTC])
         await engine.set_paper_balance(500.0)
-        assert engine.overview()["current_drawdown"] == 0 and engine.portfolio_value() == pytest.approx(1_500)
+        assert engine.overview()["current_drawdown"] == 0 and engine.portfolio_value() == pytest.approx(500 + 1_000 / WORSE)
         assert (await saved()).paper_balance == 500.0
     asyncio.run(scenario())
 
@@ -267,10 +267,11 @@ def test_overview_has_everything_the_dashboard_shows():
         engine.market_prices[BTC] = 110.0
         overview = engine.overview()
         position = next(p for p in overview["positions"] if p["symbol"] == BTC)
-        assert position["unrealized_pnl"] == pytest.approx(100) and position["unrealized_pnl_percent"] == pytest.approx(10)
-        assert position["stop_loss_price"] == 75.0 and position["current_price"] == 110.0
+        assert position["unrealized_pnl"] == pytest.approx(1_100 / WORSE - 1_000, abs=0.001) \
+            and position["unrealized_pnl_percent"] == pytest.approx(110 / WORSE - 100, abs=0.01)
+        assert position["stop_loss_price"] == pytest.approx(75 * WORSE) and position["current_price"] == 110.0
         assert datetime.fromisoformat(position["opened_at"]).tzinfo is not None
-        assert overview["total_equity"] == pytest.approx(10_100) and overview["available_balance"] == pytest.approx(8_000)
+        assert overview["total_equity"] == pytest.approx(8_000 + 2_100 / WORSE) and overview["available_balance"] == pytest.approx(8_000)
         assert list(overview["prices"]) == [BTC, ETH] and overview["paper_trading"] and not overview["is_running"]
         assert datetime.now(timezone.utc) - datetime.fromisoformat(position["opened_at"]) < timedelta(minutes=1)
     asyncio.run(scenario())

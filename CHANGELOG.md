@@ -2,6 +2,11 @@
 
 Newest first. Older entries describe strategies and features that have since been removed.
 
+## Dec 24, 2026 — Paper trades as strict as backtests
+
+- Paper trades now get a price 0.05% worse than the one shown, as real market orders often do. Backtests already did this. Before, paper
+  trades got the exact price and paid only the 0.10% fee. Trades made earlier are unchanged.
+
 ## Dec 24, 2026 — Hourly trading tested
 
 - Eight common kinds of hourly rules were tested in 308 versions, after costs. In 2023–2026, 91% lost money and none beat BTC+ETH Trend, so

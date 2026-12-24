@@ -31,7 +31,7 @@ It always buys first and sells later. It never bets on falling prices, and it is
 
 - **Prices:** free. Binance's price data is public and needs no account or key.
 - **AI votes:** about $0.33 a month on Snowflake. Only LLM Overseer needs them.
-- **Trading fees:** only simulated with virtual money. With real money, Binance takes about 0.1% of each buy or sell.
+- **Trading fees:** only simulated with virtual money. With real money, Binance takes about 0.1% of each buy or sell. Paper trades count that fee, and a price 0.05% worse than the one shown, as a real order would get.
 - **A server,** if you want the bot to run all the time. It also runs on your own computer.
 
 A new installation runs only BTC+ETH Trend, the default. In backtests, that rule alone earned more than all five together in every period. All five together had smaller drops over 5 years and longer.
