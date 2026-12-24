@@ -133,13 +133,18 @@ Everything that was tried is on the dashboard's **Research Notes** page, on the 
 
 ## Screenshots
 
-| Dashboard | Strategies |
-|---|---|
-| ![Dashboard in paper mode, with all five strategies running](docs/dashboard.jpg) | ![Today's target portfolio on the Strategies page](docs/strategies.jpg) |
+The dashboard as it looked on 24 December 2026, with the live bot's paper account. Select a picture to see it larger.
 
-| Backtesting Lab | Research Notes |
-|---|---|
-| ![All five strategies compared over five years](docs/backtest.jpg) | ![Research Notes, showing the test of hourly trading](docs/research.jpg) |
+<table>
+  <tr>
+    <td width="50%" align="center" valign="top"><b>Dashboard</b><br><br><a href="docs/dashboard.jpg"><img src="docs/dashboard.jpg" width="100%" alt="Dashboard in paper mode, with all five strategies running"></a></td>
+    <td width="50%" align="center" valign="top"><b>Strategies</b><br><br><a href="docs/strategies.jpg"><img src="docs/strategies.jpg" width="100%" alt="The five strategies, all active"></a></td>
+  </tr>
+  <tr>
+    <td width="50%" align="center" valign="top"><b>Backtesting Lab</b><br><br><a href="docs/backtest.jpg"><img src="docs/backtest.jpg" width="100%" alt="All five strategies compared over five years"></a></td>
+    <td width="50%" align="center" valign="top"><b>Research Notes</b><br><br><a href="docs/research.jpg"><img src="docs/research.jpg" width="100%" alt="Research Notes, with everything that was tried"></a></td>
+  </tr>
+</table>
 
 ## Features
 
