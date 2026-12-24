@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ReferenceArea, Legend } from 'recharts'
 import { PageHeader } from '../components/ui'
 import data from '../data/periods.json'      // written by backend/research/periods.py
+import hourly from '../data/hourly.json'     // written by backend/research/hourly.py
 
 const { results, groups, windows } = data
 const TREND = results.btc_trend
@@ -58,6 +59,24 @@ const MIX_LIMITS = [
   'Bad years hurt more: in 2022 it lost 22%, and BTC+ETH Trend 2%.',
   'It was chosen after seeing these same years, so part of its lead can be luck. Only new prices can prove it.',
 ]
+
+// What each hourly rule does, with the settings that did best in 2019-2022
+const HOURLY_HOW = {
+  'Buy at a new high': 'Buys when the price reaches its highest point of the last 7 days, and sells at a new 3½-day low.',
+  'Two moving averages': 'Holds while the average of the last 24 hours is above the average of the last 7 days.',
+  'Dip in a rising market': 'Buys an unusually deep dip while the price is above its 50-day average, and sells once it is back to normal.',
+  'Breakout, sold the same day': 'Buys when the price rises clearly more than usual since midnight, and sells at the end of the day.',
+  'Buy after a sharp fall': 'Buys when the RSI, a measure of recent rises and falls, drops below 15, and sells when it is back above 50.',
+  'The morning decides the day': 'Buys if the price rose over 1% in the first 8 hours of the day, and sells at the end of the day.',
+  'Buy what just rose': 'Holds while the price is higher than 7 days earlier.',
+  'The same hours every day': 'Buys and sells at the same time every day, and holds for 8 hours.',
+}
+const HOURLY_ROWS = [
+  ['BTC+ETH Trend', 'The bot\u2019s daily rule, for comparison.', hourly.compare.btc_trend],
+  ['Hold Bitcoin and Ethereum', 'Buys once and never sells, for comparison.', hourly.compare.hold],
+  ...hourly.rules.map(r => [r.rule, HOURLY_HOW[r.rule], r]),
+]
+const shareOf = (count) => `${Math.round(count / hourly.counts.versions * 100)}%`
 
 const REMOVED = [
   ['Trading every minute', 'RSI, MACD, Bollinger Bands, fast moving averages and BTC/ETH pairs trading.',
@@ -330,6 +349,41 @@ export default function Research() {
         <Note>
           Start dates differ a little, so compare only the two numbers in one row. Kronos starts in July 2024. The LLMs came out in
           2025 and 2026 and may know these years, so their results may even be too good.
+        </Note>
+      </Section>
+
+      <Section title="Would trading every hour do better?"
+        intro={`No. Eight common kinds of rules were tested on hourly prices, in ${hourly.counts.versions} versions. The settings of each rule were chosen on 2019–2022 and then judged on 2023–2026, years they had not seen. Half of the money went to Bitcoin and half to Ethereum, with the usual 0.15% cost for every buy or sell.`}>
+        <div className="-mx-4 md:mx-0 overflow-x-auto">
+          <table className="data-table stacked">
+            <thead><tr><th>Rule</th><th>2019–2022</th><th>2023–2026</th><th>Buys per coin, 2023–2026</th></tr></thead>
+            <tbody>
+              {HOURLY_ROWS.map(([name, how, r], i) => (
+                <tr key={name}>
+                  <td className="col-span-6 md:min-w-[240px] font-semibold" style={{ color: i === 0 ? '#60a5fa' : 'var(--text-primary)' }}>
+                    {name}
+                    <div className="text-[12px] font-normal leading-relaxed mt-0.5 max-w-lg text-slate-400">{how}</div>
+                  </td>
+                  <td data-label="2019–2022" className="mono whitespace-nowrap text-slate-400">{signed(r.train.return_pct)}</td>
+                  <td data-label="2023–2026" className="mono whitespace-nowrap">
+                    <span className="font-semibold" style={{ color: 'var(--text-primary)' }}>{signed(r.test.return_pct)}</span>
+                    <div className="text-[11px] text-slate-400">drop {signed(r.test.drop_pct)}</div>
+                  </td>
+                  <td data-label="Buys per coin" className="mono whitespace-nowrap text-slate-400">{r.trades_per_coin.toLocaleString('en-US')}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <ul className="list-disc pl-5 mt-4 space-y-1.5 text-[13px] leading-relaxed max-w-3xl text-slate-400">
+          <li><b className="font-semibold text-slate-300">{shareOf(hourly.counts.lost_money)} of all versions lost money</b> in 2023–2026, and none beat BTC+ETH Trend.</li>
+          <li><b className="font-semibold text-slate-300">Fees are the main reason.</b> Without any costs, {shareOf(hourly.counts.made_money_without_costs)} would have made money, but the gain per trade was too small to pay for them.</li>
+          <li><b className="font-semibold text-slate-300">The best rule is hardly day trading.</b> It held its coins for days, and still lost money in 2025 and 2026.</li>
+          <li><b className="font-semibold text-slate-300">Betting on falling prices as well did not help.</b> It made most of the rules worse. Trading ten coins instead of two did not beat BTC+ETH Trend either.</li>
+        </ul>
+        <Note>
+          These are common rules, not every possible idea. BTC+ETH Trend also has a small advantage here, because it was chosen with
+          some of these years already known.
         </Note>
       </Section>
 

@@ -232,6 +232,35 @@ Measured in December 2026, before the strategies above existed. The code is in G
 | Fear & Greed index, funding rates | Only served one-minute trading. Removed with it |
 | Market regime detection | Never influenced a trade |
 
+## Would trading every hour do better?
+
+No. Eight common kinds of rules were tested on hourly Binance prices (`hourly.py`), in 308 versions: buying only and also selling
+short, on BTC+ETH and on ten coins that were large in early 2019. The settings of each kind were chosen on 2019-2022 by Sharpe and
+judged on 2023-2026. Every buy or sell costs 0.15%.
+
+Buying only, BTC+ETH, best settings of 2019-2022:
+
+| Rule | 2019-2022 | 2023-2026 | Largest drop, 2023-2026 | Buys per coin |
+|---|---|---|---|---|
+| BTC+ETH Trend (daily, for comparison) | +719% | +186% | -29% | 28 |
+| Hold Bitcoin and Ethereum | +597% | +100% | -68% | 1 |
+| Buy at a new high | +402% | +65% | -39% | 71 |
+| Two moving averages | +415% | +12% | -58% | 166 |
+| Dip in a rising market | +13% | -2% | -14% | 35 |
+| Breakout, sold the same day | +226% | -9% | -24% | 332 |
+| Buy after a sharp fall | -3% | -22% | -26% | 20 |
+| The morning decides the day | +246% | -23% | -45% | 241 |
+| Buy what just rose | +155% | -49% | -70% | 592 |
+| The same hours every day | -77% | -96% | -97% | 1,453 |
+
+- 91% of the 308 versions lost money in 2023-2026. None beat BTC+ETH Trend, and one beat holding (new high, 5 days: +120%). That one was not the best of 2019-2022, so nobody would have picked it.
+- Without costs, 72% would have made money. The gain per trade was too small to pay for them.
+- Selling short as well made most of the chosen rules worse.
+- Limits: these are common rules, not every idea. BTC+ETH Trend was chosen with some of these years already known. Shorts pay an
+  assumed 0.01% every 8 hours. The ten coins were picked in 2026 from those listed in early 2019, which flatters them.
+
+All versions are in `results_hourly.json`.
+
 ## How the test avoids fooling itself
 
 - **No look-ahead.** Weights for a day use candles up to that day and earn from the next one.
@@ -258,6 +287,7 @@ python -m research.run_llm --models gemma-4-31b mistral-large3 qwen3-next-80b-a3
 python -m research.evaluate
 python -m research.export_site
 python -m research.periods
+python -m research.hourly
 python -m pytest tests
 ```
 

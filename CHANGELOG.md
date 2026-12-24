@@ -2,6 +2,12 @@
 
 Newest first. Older entries describe strategies and features that have since been removed.
 
+## Dec 24, 2026 — Hourly trading tested
+
+- Eight common kinds of hourly rules were tested in 308 versions, after costs. In 2023–2026, 91% lost money and none beat BTC+ETH Trend, so
+  none was added. The results are on the Research Notes page, the results page and in the research README.
+- New script: `python -m research.hourly`. The bot itself is unchanged.
+
 ## Dec 24, 2026 — Full audit (version 2.1)
 
 The whole bot was reviewed: trading, strategies, backtests, login, server setup and dashboard. The strategies' rules and published

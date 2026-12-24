@@ -310,6 +310,7 @@ python -m research.evaluate    # compare all strategies since 2022
 python -m research.export_site # refresh the results page in docs/
 python -m research.periods     # long tests for the results page and Research Notes
 python -m research.trend_mix   # the three tests behind BTC+ETH Trend Mix
+python -m research.hourly      # would trading every hour do better?
 ```
 
 The architecture picture is drawn in `frontend/src/architecture.js`. After changing it, run `npm run architecture` in `frontend/` to update this README and the results page.

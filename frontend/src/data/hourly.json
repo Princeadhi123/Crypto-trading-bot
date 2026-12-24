@@ -1,0 +1,204 @@
+{
+ "counts": {
+  "versions": 308,
+  "lost_money": 281,
+  "made_money_without_costs": 222,
+  "beat_btc_trend": 0,
+  "beat_holding": 1
+ },
+ "compare": {
+  "btc_trend": {
+   "train": {
+    "return_pct": 718.6,
+    "drop_pct": -34.66,
+    "sharpe": 1.408
+   },
+   "test": {
+    "return_pct": 185.9,
+    "drop_pct": -29.17,
+    "sharpe": 1.073
+   },
+   "trades_per_coin": 28
+  },
+  "hold": {
+   "train": {
+    "return_pct": 596.92,
+    "drop_pct": -75.78,
+    "sharpe": 1.018
+   },
+   "test": {
+    "return_pct": 100.32,
+    "drop_pct": -67.63,
+    "sharpe": 0.596
+   },
+   "trades_per_coin": 1
+  }
+ },
+ "rules": [
+  {
+   "rule": "Buy at a new high",
+   "settings": [
+    168
+   ],
+   "mode": "buy only",
+   "coins": "BTC+ETH",
+   "train": {
+    "return_pct": 401.56,
+    "drop_pct": -35.02,
+    "sharpe": 1.164
+   },
+   "test": {
+    "return_pct": 65.14,
+    "drop_pct": -39.16,
+    "sharpe": 0.588
+   },
+   "test_without_costs_pct": 102.38,
+   "trades_per_coin": 71
+  },
+  {
+   "rule": "Two moving averages",
+   "settings": [
+    24,
+    168
+   ],
+   "mode": "buy only",
+   "coins": "BTC+ETH",
+   "train": {
+    "return_pct": 414.59,
+    "drop_pct": -58.95,
+    "sharpe": 1.072
+   },
+   "test": {
+    "return_pct": 12.01,
+    "drop_pct": -57.92,
+    "sharpe": 0.249
+   },
+   "test_without_costs_pct": 79.6,
+   "trades_per_coin": 166
+  },
+  {
+   "rule": "Dip in a rising market",
+   "settings": [
+    96,
+    3
+   ],
+   "mode": "buy only",
+   "coins": "BTC+ETH",
+   "train": {
+    "return_pct": 12.51,
+    "drop_pct": -26.82,
+    "sharpe": 0.279
+   },
+   "test": {
+    "return_pct": -2.02,
+    "drop_pct": -13.88,
+    "sharpe": -0.011
+   },
+   "test_without_costs_pct": 8.25,
+   "trades_per_coin": 35
+  },
+  {
+   "rule": "Breakout, sold the same day",
+   "settings": [
+    0.7
+   ],
+   "mode": "buy only",
+   "coins": "BTC+ETH",
+   "train": {
+    "return_pct": 226.49,
+    "drop_pct": -22.81,
+    "sharpe": 1.432
+   },
+   "test": {
+    "return_pct": -8.95,
+    "drop_pct": -24.31,
+    "sharpe": -0.057
+   },
+   "test_without_costs_pct": 134.89,
+   "trades_per_coin": 332
+  },
+  {
+   "rule": "Buy after a sharp fall",
+   "settings": [
+    14,
+    15
+   ],
+   "mode": "buy only",
+   "coins": "BTC+ETH",
+   "train": {
+    "return_pct": -3.01,
+    "drop_pct": -41.43,
+    "sharpe": 0.028
+   },
+   "test": {
+    "return_pct": -22.15,
+    "drop_pct": -26.47,
+    "sharpe": -0.773
+   },
+   "test_without_costs_pct": -17.71,
+   "trades_per_coin": 20
+  },
+  {
+   "rule": "The morning decides the day",
+   "settings": [
+    8,
+    0.01
+   ],
+   "mode": "buy only",
+   "coins": "BTC+ETH",
+   "train": {
+    "return_pct": 245.7,
+    "drop_pct": -28.94,
+    "sharpe": 1.195
+   },
+   "test": {
+    "return_pct": -22.95,
+    "drop_pct": -45.43,
+    "sharpe": -0.241
+   },
+   "test_without_costs_pct": 53.22,
+   "trades_per_coin": 241
+  },
+  {
+   "rule": "Buy what just rose",
+   "settings": [
+    168
+   ],
+   "mode": "buy only",
+   "coins": "BTC+ETH",
+   "train": {
+    "return_pct": 155.37,
+    "drop_pct": -66.62,
+    "sharpe": 0.711
+   },
+   "test": {
+    "return_pct": -49.24,
+    "drop_pct": -69.5,
+    "sharpe": -0.355
+   },
+   "test_without_costs_pct": 174.71,
+   "trades_per_coin": 592
+  },
+  {
+   "rule": "The same hours every day",
+   "settings": [
+    14,
+    8
+   ],
+   "mode": "buy only",
+   "coins": "BTC+ETH",
+   "train": {
+    "return_pct": -77.33,
+    "drop_pct": -85.92,
+    "sharpe": -0.757
+   },
+   "test": {
+    "return_pct": -96.16,
+    "drop_pct": -96.97,
+    "sharpe": -2.325
+   },
+   "test_without_costs_pct": 142.25,
+   "trades_per_coin": 1453
+  }
+ ]
+}
