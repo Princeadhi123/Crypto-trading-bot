@@ -78,7 +78,7 @@ export const PARTS = {
   trades: {
     title: 'Buys and sells', sub: 'virtual money, no loans', wide: [234, 550, 240, 70], tall: [148, 592, 164, 56],
     text: 'Sells first, then buys with the free cash, never with borrowed money. If the account has fallen by the drop limit in Settings, it stops buying until you reset the limit. Real trading is locked on the server.',
-    tech: 'Paper trading at live prices with a 0.10% fee, risk_manager.py',
+    tech: 'Paper trading at live prices with a 0.10% fee and 0.05% slippage, risk_manager.py',
   },
   database: {
     title: 'Database', sub: 'trades, cash, settings', wide: [606, 550, 240, 70], tall: [148, 684, 164, 56],
