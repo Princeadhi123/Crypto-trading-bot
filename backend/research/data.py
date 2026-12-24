@@ -8,6 +8,7 @@ from pathlib import Path
 import pandas as pd
 
 from engine.candles import download_universe
+from engine.strategies.portfolio_strategy import Panel, panel_from_frames
 
 CACHE_DIR = Path(__file__).resolve().parent / "cache"
 
@@ -20,13 +21,12 @@ def refresh() -> None:
         print(f"{coin}: {len(frame)} {frame.timestamp.min():%Y-%m-%d} -> {frame.timestamp.max():%Y-%m-%d}")
 
 
-def load_panel() -> dict[str, pd.DataFrame]:
-    """{'open'|'high'|'low'|'close'|'quote_volume': DataFrame[date x symbol]}"""
-    frames = {f"{p.stem}/USDT": pd.read_parquet(p).set_index("timestamp") for p in sorted(CACHE_DIR.glob("*.parquet"))}
+def load_panel() -> Panel:
+    """The same tables the running bot builds from its candles."""
+    frames = {f"{p.stem}/USDT": pd.read_parquet(p) for p in sorted(CACHE_DIR.glob("*.parquet"))}
     if not frames:
         sys.exit("No cached data: run `python -m research.data` first")
-    return {field: pd.DataFrame({c: f[field] for c, f in frames.items()}).sort_index()
-            for field in ("open", "high", "low", "close", "quote_volume")}
+    return panel_from_frames(frames)
 
 
 if __name__ == "__main__":

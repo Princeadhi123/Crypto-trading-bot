@@ -53,8 +53,5 @@ async def login(request: Request, body: LoginRequest):
 
 @router.get("/status")
 async def auth_status():
-    """Returns whether the login system is configured — used by frontend to decide whether to show login page."""
-    return {
-        "login_enabled": login_configured(),
-        "auth_required": login_configured(),
-    }
+    """Whether the dashboard has to show its login page."""
+    return {"auth_required": login_configured()}

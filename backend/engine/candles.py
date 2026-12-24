@@ -7,6 +7,7 @@ every result (survivorship bias).
 import logging
 import time
 from concurrent.futures import ThreadPoolExecutor
+from typing import Iterable, Optional
 
 import httpx
 import numpy as np
@@ -24,6 +25,10 @@ UNIVERSE = (
 # No longer tradable (or the ticker now belongs to another coin): history only
 HISTORY_ONLY = frozenset({"MATIC", "EOS", "LUNA", "FTT", "TON", "WAVES"})
 LIVE_SYMBOLS = tuple(f"{c}/USDT" for c in UNIVERSE if c not in HISTORY_ONLY)
+
+
+class DownloadError(RuntimeError):
+    pass
 
 
 def download_daily(coin: str) -> pd.DataFrame:
@@ -59,17 +64,27 @@ def _first_listing(frame: pd.DataFrame) -> pd.DataFrame:
     return frame.iloc[:breaks[0]] if len(breaks) else frame
 
 
-def download_universe() -> dict[str, pd.DataFrame]:
-    """{symbol: daily candles} for the whole universe; coins that fail are skipped."""
-    def job(coin: str):
+def download_universe(coins: Iterable[str] = UNIVERSE) -> dict[str, pd.DataFrame]:
+    """{symbol: daily candles}. Raises if any download fails: a missing coin changes which ones count as
+    the most traded, so the results would be wrong without anyone noticing."""
+    failed: list[str] = []
+
+    def download(coin: str) -> Optional[pd.DataFrame]:
         for attempt in range(3):
             try:
-                return f"{coin}/USDT", download_daily(coin)
+                return download_daily(coin)
             except httpx.HTTPError as exc:
-                error = exc
+                if isinstance(exc, httpx.HTTPStatusError) and exc.response.status_code == 400:
+                    logger.warning("Binance has no prices of %s any more", coin)
+                    return None
+                logger.warning("Download of %s failed: %s", coin, type(exc).__name__)
                 time.sleep(1 + attempt)
-        logger.warning("No history for %s: %s", coin, type(error).__name__)
-        return f"{coin}/USDT", None
+        failed.append(coin)
+        return None
 
+    coins = list(coins)
     with ThreadPoolExecutor(6) as pool:
-        return {symbol: frame for symbol, frame in pool.map(job, UNIVERSE) if frame is not None and len(frame)}
+        frames = dict(zip(coins, pool.map(download, coins)))
+    if failed:
+        raise DownloadError(f"Binance did not send the prices of {', '.join(sorted(failed))}. Please try again.")
+    return {f"{coin}/USDT": frame for coin, frame in frames.items() if frame is not None and len(frame)}

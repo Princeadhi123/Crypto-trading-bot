@@ -10,18 +10,14 @@
     "architecture": "node scripts/architecture.mjs"
   },
   "dependencies": {
+    "axios": "^1.7.9",
+    "lucide-react": "^0.468.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "recharts": "^2.14.1",
-    "lucide-react": "^0.468.0",
     "react-router-dom": "^7.1.1",
-    "axios": "^1.7.9",
-    "clsx": "^2.1.1",
-    "date-fns": "^4.1.0"
+    "recharts": "^2.14.1"
   },
   "devDependencies": {
-    "@types/react": "^18.3.18",
-    "@types/react-dom": "^18.3.5",
     "@vitejs/plugin-react": "^4.3.4",
     "autoprefixer": "^10.4.20",
     "postcss": "^8.5.1",

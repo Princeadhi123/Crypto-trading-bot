@@ -20,6 +20,7 @@ backtests replay them without new API calls.
 """
 import json
 import logging
+import math
 import random
 import re
 from concurrent.futures import ThreadPoolExecutor
@@ -101,19 +102,30 @@ def build_prompt(date: pd.Timestamp, panel: Panel, score: pd.DataFrame, mask: pd
                          example=example), labels
 
 
+def _find_answer(reply: str) -> dict:
+    """Some models write about the answer first, also with braces: take the last object with multipliers."""
+    answer = None
+    for brace in re.finditer(r"\{", reply):
+        try:
+            found, _ = json.JSONDecoder().raw_decode(reply, brace.start())
+        except ValueError:
+            continue
+        if isinstance(found.get("multipliers"), dict):
+            answer = found
+    if answer is None:
+        raise ValueError("no multipliers in the reply")
+    return answer
+
+
 def parse_reply(reply: str, labels: dict[str, str], score: pd.Series) -> dict:
     """Coins without a trend position stay at 1.0: the model tends to answer 0 for
     them, which would block a breakout that starts later in the week."""
-    match = re.search(r"\{.*\}", reply, re.S)
-    if not match:
-        raise ValueError("no JSON in reply")
-    data = json.loads(match.group(0))
-    multipliers = {labels[k]: round(min(max(float(v), 0.0), MAX_MULTIPLIER), 2)
-                   for k, v in data["multipliers"].items() if k in labels}
-    if len(multipliers) != len(labels):
+    answer = _find_answer(reply)
+    sizes = {labels[k]: float(v) for k, v in answer["multipliers"].items() if k in labels}
+    if len(sizes) != len(labels) or not all(map(math.isfinite, sizes.values())):
         raise ValueError("reply does not cover every asset")
-    multipliers = {s: m if score[s] > 0 else 1.0 for s, m in multipliers.items()}
-    return {"view": str(data.get("view", ""))[:300], "multipliers": multipliers}
+    multipliers = {s: round(min(max(size, 0.0), MAX_MULTIPLIER), 2) if score[s] > 0 else 1.0 for s, size in sizes.items()}
+    return {"view": str(answer.get("view", ""))[:300], "multipliers": multipliers}
 
 
 def combine_votes(votes: dict[str, dict]) -> dict:
@@ -128,15 +140,20 @@ def combine_votes(votes: dict[str, dict]) -> dict:
 
 
 def save_decisions(path: Path, decisions: dict[str, dict]) -> None:
-    """One line per week."""
+    """One line per week. Written to a second file first, so a crash cannot leave half a file."""
     lines = ",\n".join(f"{json.dumps(day)}: {json.dumps(decisions[day])}" for day in sorted(decisions))
-    path.write_text(f"{{\n{lines}\n}}\n", encoding="utf-8")
+    partial = path.with_suffix(".tmp")
+    partial.write_text(f"{{\n{lines}\n}}\n", encoding="utf-8")
+    partial.replace(path)
 
 
 def load_decisions(path: Path) -> dict[str, dict]:
     try:
         return json.loads(path.read_text(encoding="utf-8"))
     except FileNotFoundError:
+        return {}
+    except (OSError, ValueError):
+        logger.exception("%s cannot be read, going on without it", path.name)
         return {}
 
 
@@ -176,7 +193,7 @@ class LLMOverseerStrategy(PortfolioStrategy):
                 try:
                     reply = llm_client.complete(prompt, model, MODELS[model], timeout=180)
                     return parse_reply(reply, labels, score.loc[date])
-                except (llm_client.LLMError, ValueError, KeyError, TypeError, AttributeError) as exc:
+                except Exception as exc:                        # one odd answer must not cost the other votes
                     error = exc
             logger.warning("LLM Overseer: no vote from %s (%s)", model, error)
             return None
@@ -206,9 +223,9 @@ class LLMOverseerStrategy(PortfolioStrategy):
             context = None
         try:
             decision = self.decide(sunday, {k: v.loc[:sunday] for k, v in panel.items()}, context)
-        except ValueError as exc:
+            LIVE_FILE.parent.mkdir(exist_ok=True)
+            save_decisions(LIVE_FILE, {**load_decisions(LIVE_FILE), key: decision})
+        except Exception as exc:                                # the vote is optional, trading is not
             logger.warning("LLM Overseer: %s, running the plain trend rule", exc)
             return
-        LIVE_FILE.parent.mkdir(exist_ok=True)
-        save_decisions(LIVE_FILE, {**load_decisions(LIVE_FILE), key: decision})
         logger.info("LLM Overseer %s, %d of %d models: %s", key, len(decision["votes"]), len(MODELS), decision["view"])

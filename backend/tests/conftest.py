@@ -14,6 +14,15 @@ import pandas as pd
 import pytest
 
 
+@pytest.fixture(autouse=True)
+def fast_and_offline(monkeypatch):
+    def refuse():
+        raise AssertionError("a test asked the real Binance")
+    monkeypatch.setattr("engine.price_feed.public_binance", refuse)
+    monkeypatch.setattr("engine.trading_engine.LOOP_SECONDS", 0.02)
+    monkeypatch.setattr("engine.trading_engine.ERROR_PAUSE_SECONDS", 0.02)
+
+
 @pytest.fixture(scope="session")
 def panel():
     """Synthetic market: 12 coins with trends, one listed late, one delisted."""

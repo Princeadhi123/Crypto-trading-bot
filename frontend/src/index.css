@@ -7,18 +7,11 @@
   --bg-base:     #07090f;
   --bg-surface:  #0c1018;
   --bg-card:     #111827;
-  --bg-card-hover: #131e30;
   --bg-elevated: #1a2332;
   --border:      rgba(255,255,255,0.07);
-  --border-accent: rgba(16,185,129,0.25);
   --text-primary: #f1f5f9;
   --text-secondary: #94a3b8;
-  --text-muted:  #475569;
-  --accent-green: #10b981;
-  --accent-red:   #ef4444;
-  --accent-blue:  #3b82f6;
-  --accent-yellow: #f59e0b;
-  --accent-purple: #8b5cf6;
+  --text-muted:  #7f8ea3;
 }
 
 /* ─── Base ────────────────────────────────────────────────────── */
@@ -68,13 +61,6 @@
   }
   .card:hover { border-color: rgba(255,255,255,0.1); }
 
-  .card-elevated {
-    background: var(--bg-elevated);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 20px;
-  }
-
   /* Stat cards with accent top border */
   .stat-card {
     background: var(--bg-card);
@@ -93,7 +79,7 @@
     background: linear-gradient(90deg, transparent, rgba(16,185,129,0.4), transparent);
   }
   .stat-card:hover { border-color: rgba(255,255,255,0.1); transform: translateY(-1px); }
-  /* Follows the width of its card, so that even "+$999,999.9999" is never cut off */
+  /* Follows the width of its card, so that even "+$9,999,999.99" is never cut off */
   .stat-card { container-type: inline-size; }
   .stat-value { font-size: clamp(12px, 12cqw, 22px); }
 
@@ -141,6 +127,7 @@
     box-shadow: 0 4px 12px rgba(239,68,68,0.3);
     transform: translateY(-1px);
   }
+  .btn-danger:disabled, .btn-ghost:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
 
   .btn-ghost {
     display: inline-flex;
@@ -176,7 +163,6 @@
   .badge-sell { background: rgba(239,68,68,0.12);  color: #f87171; border: 1px solid rgba(239,68,68,0.2); }
   .badge-open { background: rgba(59,130,246,0.12); color: #60a5fa; border: 1px solid rgba(59,130,246,0.2); }
   .badge-closed { background: rgba(100,116,139,0.12); color: #94a3b8; border: 1px solid rgba(100,116,139,0.2); }
-  .badge-hft  { background: rgba(245,158,11,0.12); color: #fbbf24; border: 1px solid rgba(245,158,11,0.2); }
   .badge-live { background: rgba(239,68,68,0.12);  color: #f87171; border: 1px solid rgba(239,68,68,0.2); }
   .badge-paper{ background: rgba(16,185,129,0.1);  color: #6ee7b7; border: 1px solid rgba(16,185,129,0.15); }
 
@@ -250,10 +236,6 @@
   /* P&L */
   .pnl-positive { color: #34d399; font-weight: 600; }
   .pnl-negative { color: #f87171; font-weight: 600; }
-  .pnl-zero     { color: var(--text-muted); font-weight: 500; }
-
-  /* Divider */
-  .divider { height: 1px; background: var(--border); }
 }
 
 /* ─── Animations ─────────────────────────────────────────────── */
@@ -267,11 +249,6 @@
   50%       { opacity: 0.4; transform: scale(0.7); }
 }
 
-@keyframes slide-up {
-  from { opacity: 0; transform: translateY(8px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
-
 @keyframes fade-in {
   from { opacity: 0; }
   to   { opacity: 1; }
@@ -282,10 +259,8 @@
   100% { background-position: 200% 0; }
 }
 
-.animate-pulse-glow { animation: pulse-glow 2s ease-in-out infinite; }
-.pulse-dot           { animation: pulse-dot 2s ease-in-out infinite; }
-.animate-slide-up    { animation: slide-up 0.25s ease-out both; }
-.animate-fade-in     { animation: fade-in 0.2s ease-out both; }
+.pulse-dot       { animation: pulse-dot 2s ease-in-out infinite; }
+.animate-fade-in { animation: fade-in 0.2s ease-out both; }
 
 /* Skeleton loader shimmer */
 .skeleton {
@@ -347,14 +322,6 @@
   border-radius: 50%;
   background: rgba(16,185,129,0.3);
   animation: pulse-glow 1.5s ease-in-out infinite;
-}
-
-/* Gradient text */
-.gradient-text {
-  background: linear-gradient(135deg, #34d399, #3b82f6);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
 }
 
 /* Number mono */

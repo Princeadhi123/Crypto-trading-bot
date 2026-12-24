@@ -8,13 +8,14 @@ import json
 import logging
 from typing import Callable, Iterable
 
+import ccxt.async_support as ccxt
 import websockets
 
 logger = logging.getLogger(__name__)
 
 STREAM_URL = "wss://stream.binance.com:9443/stream?streams="
 # Shown first on the dashboard, in this order
-DASHBOARD_SYMBOLS = ["BTC/USDT", "ETH/USDT", "BNB/USDT", "SOL/USDT", "XRP/USDT", "DOGE/USDT", "AVAX/USDT", "POL/USDT"]
+DASHBOARD_SYMBOLS = ["BTC/USDT", "ETH/USDT", "BNB/USDT", "SOL/USDT", "XRP/USDT", "DOGE/USDT"]
 SILENCE_SECONDS = 10     # BTC trades every second, so silence means a dead connection
 RETRY_SECONDS = 3        # also keeps the fallback requests under Binance's rate limit
 
@@ -24,12 +25,25 @@ def wanted_symbols(extra: Iterable[str]) -> list[str]:
     return list(dict.fromkeys(DASHBOARD_SYMBOLS + sorted(extra)))
 
 
-async def fetch_once(exchange, symbols: list[str], prices: dict[str, float]) -> None:
-    tickers = await exchange.fetch_tickers(symbols)
-    for symbol in symbols:
-        last = tickers.get(symbol, {}).get("last")
-        if last:
-            prices[symbol] = float(last)
+def public_binance() -> ccxt.Exchange:
+    """Binance without an API key. Only its spot market: loading the futures as well takes longer."""
+    return ccxt.binance({"enableRateLimit": True,
+                         "options": {"defaultType": "spot", "fetchMarkets": {"types": ["spot"]}}})
+
+
+async def fetch_prices(exchange: ccxt.Exchange, symbols: list[str]) -> dict[str, float]:
+    """Current prices in one request. Coins without a price are left out."""
+    if not symbols:
+        return {}
+    try:
+        tickers = await exchange.fetch_tickers(symbols)
+    except ccxt.BadSymbol:
+        # One coin the exchange has removed makes the whole request fail
+        await exchange.load_markets(True)
+        known = [s for s in symbols if s in exchange.markets]
+        logger.warning("Not on the exchange: %s", ", ".join(s for s in symbols if s not in known))
+        tickers = await exchange.fetch_tickers(known) if known else {}
+    return {s: float(tickers[s]["last"]) for s in symbols if tickers.get(s, {}).get("last")}
 
 
 async def stream(symbols: list[str], prices: dict[str, float], still_wanted: Callable[[], bool]) -> None:
@@ -46,12 +60,12 @@ async def stream(symbols: list[str], prices: dict[str, float], still_wanted: Cal
                 prices[symbol] = price
 
 
-async def run(exchange, prices: dict[str, float], extra_symbols: Callable[[], Iterable[str]]) -> None:
+async def run(exchange: ccxt.Exchange, prices: dict[str, float], extra_symbols: Callable[[], Iterable[str]]) -> None:
     """Keep `prices` current until cancelled."""
     while True:
         symbols = wanted_symbols(extra_symbols())
         try:
-            await fetch_once(exchange, symbols, prices)      # quiet coins may not stream for a while
+            prices.update(await fetch_prices(exchange, symbols))      # quiet coins may not stream for a while
         except Exception as exc:
             logger.warning("Live price request failed: %s", exc)
         try:

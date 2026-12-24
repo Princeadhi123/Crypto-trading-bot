@@ -14,11 +14,15 @@ import pandas as pd
 
 from engine.strategies.portfolio_strategy import Panel
 
-MIN_TRADE_USD = 5.0
+# The trading rules, shared with the running bot
+FEE_RATE = 0.001                    # Binance takes 0.1% of every purchase and sale
+MIN_TRADE_USD = 5.0                 # exchanges refuse smaller orders
+REBALANCE_THRESHOLD = 0.20          # a smaller difference from the target is left alone
+EMERGENCY_STOP_PERCENT = 25.0       # a coin is sold at once this far below its average purchase price
 
 
-def trade_mask(want: np.ndarray, have: np.ndarray, threshold: float) -> np.ndarray:
-    """Which coins to trade, given target and current USD values. Used live too."""
+def trade_mask(want: np.ndarray, have: np.ndarray, threshold: float = REBALANCE_THRESHOLD) -> np.ndarray:
+    """Which coins to trade, given target and current USD values."""
     gap = np.abs(want - have)
     trade = (gap > threshold * np.maximum(want, 1e-9)) & (gap >= MIN_TRADE_USD)
     trade |= (want == 0) & (have > 0)                       # full exits always go through
@@ -36,8 +40,8 @@ class SimResult:
 
 
 def simulate(weights: pd.DataFrame, panel: Panel, start, end=None, *, initial: float = 10_000.0,
-             fee_rate: float = 0.001, slippage_bps: float = 5.0, threshold: float = 0.20,
-             stop_pct: float = 25.0, label: str = "",
+             fee_rate: float = FEE_RATE, slippage_bps: float = 5.0, threshold: float = REBALANCE_THRESHOLD,
+             stop_pct: float = EMERGENCY_STOP_PERCENT, label: str = "",
              max_drawdown_pct: float = 100.0, max_volume_share: Optional[float] = None) -> SimResult:
     """max_drawdown_pct mirrors the live circuit breaker: past it, nothing new is bought.
     max_volume_share limits each trade to that part of the coin's volume of the day; the rest

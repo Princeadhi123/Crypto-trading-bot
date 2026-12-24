@@ -119,7 +119,7 @@ Everything that was tried is on the dashboard's **Research Notes** page, on the 
 - **Live dashboard:** prices, positions, profit and loss, trade history and today's target portfolio, on computers and phones
 - **Paper mode** on real market prices, with a virtual $10,000
 - **Exchanges through CCXT.** Binance is the default and the only one used in testing
-- **Security:** login with JWT, optional HTTPS and optional encryption of sensitive database fields
+- **Security:** a login, HTTPS, and limits against password guessing. On a server, the bot can write only to its own data folder
 
 ## Quick start
 
@@ -168,10 +168,10 @@ If `ADMIN_PASSWORD_HASH` is empty, the bot answers only requests from the same c
 
 ### First start
 
-1. Open **Settings**, choose the strategies and set the maximum drawdown to 50%.
+1. Open **Settings** and choose the strategies.
 2. Press **Start Bot** on the dashboard. The first purchases follow within about a minute, if any coin is rising.
 
-The development dashboard connects to `https://localhost:8000`, so run `python generate-certs.py` and set `SSL_CERTFILE=certs/server.crt` and `SSL_KEYFILE=certs/server.key`. To use plain HTTP instead, change the addresses in `frontend/vite.config.js`.
+The dashboard finds the bot by the `PORT` in `backend/.env`. After changing it, restart both.
 
 ## Strategies
 
@@ -187,13 +187,15 @@ Choose which strategies trade under **Settings → Active Strategies**. The swit
 
 **Before you start**
 
-- **Set max drawdown to 50% in Settings.** These strategies fell 29 to 42% at worst over the last 13 years, so the default limit of 10% would stop them during a normal dip.
-- Stop the bot before switching back to BTC+ETH Trend alone. **Stopping the bot closes its open positions.**
+- **Leave the drawdown limit at 50%.** These strategies fell 29 to 42% at worst over the last 13 years, so a low limit would stop them during a normal dip.
+- **Stopping the bot sells all its coins.** So does pausing every strategy. Restarting the server does not.
+- **Changing the active strategies trades at once:** within a minute, the bot sells what the new choice does not want and buys what it does.
 
 **How they trade**
 
 - With several strategies active, the bot averages the share each one wants to give every coin. It adjusts its positions once a day, after 00:00 UTC.
-- BTC+ETH Trend alone uses the symbol list and the maximum number of positions in Settings. All the others, and every combination, choose their own coins and ignore both.
+- A coin that you sold by hand, or that the emergency stop sold, is not bought again on the same day (UTC).
+- If daily prices are missing, the bot waits for them instead of trading on incomplete data. The dashboard says so.
 - To trade Bitcoin alone with BTC+ETH Trend, set `BTC_TREND_SYMBOLS=BTC/USDT`.
 
 **The AI in LLM Overseer**
@@ -209,7 +211,7 @@ Choose which strategies trade under **Settings → Active Strategies**. The swit
 
 ## Settings
 
-The strategies, the drawdown limit (10% by default, use 50%), the virtual balance and the paper or live mode are on the dashboard's **Settings** page. The file `backend/.env` holds the rest. The main options:
+The strategies, the drawdown limit (50% by default), the virtual cash and the paper or live mode are on the dashboard's **Settings** page. The file `backend/.env` holds the rest. The main options:
 
 | Setting | Default | Meaning |
 |---|---|---|
@@ -219,7 +221,7 @@ The strategies, the drawdown limit (10% by default, use 50%), the virtual balanc
 | `SNOWFLAKE_ENV_FILE` | empty | File holding the Snowflake host and token for LLM Overseer |
 | `EXCHANGE_NAME`, `API_KEY`, `API_SECRET` | `binance`, empty | Exchange access for real trading |
 
-The login, HTTPS and encryption options are explained in [.env.example](backend/.env.example).
+The login and HTTPS options are explained in [.env.example](backend/.env.example).
 
 ### Trading real money
 
@@ -228,10 +230,9 @@ Test in paper mode first. **Only paper trading has been tested with the current 
 ## Risk controls
 
 1. **No leverage:** a purchase never exceeds the free cash.
-2. **Drawdown limit:** trading stops if the account falls by the set percentage.
-3. **Emergency stop:** each position is sold 25% below its entry price.
+2. **Drawdown limit:** checked once a day. If the account has fallen by the set percentage from its highest value, the bot stops buying until you reset the limit on the dashboard. A restart does not reset it.
+3. **Emergency stop:** checked every second. A position is sold 25% below its average entry price, and not bought back the same day.
 4. **Trend exit:** positions are sold when their trend ends.
-5. **Split orders:** large orders are split into smaller ones to limit their market impact (TWAP).
 
 ## Run it on a server
 
@@ -240,7 +241,7 @@ Run the backend on `127.0.0.1:8000` behind Nginx, using [nginx.conf](nginx.conf)
 - set `HOST=127.0.0.1`, `RELOAD=false`, `ENABLE_DOCS=false`, and leave the `SSL_` settings empty
 - create a new `JWT_SECRET` and always set `ADMIN_PASSWORD_HASH`
 - use a trusted certificate, which is free and works without a domain (see [HTTPS certificate](#https-certificate))
-- run the backend with [deploy/cryptobot.service](deploy/cryptobot.service), which limits what the bot can touch on the server
+- run the backend with [deploy/cryptobot.service](deploy/cryptobot.service), which limits what the bot can touch on the server. It can write only to `backend/data`, so its database must be there (the default)
 - block password guessing with fail2ban, using the two files in [deploy](deploy)
 - make the secrets private: `chmod 700 backend && chmod 600 backend/.env backend/certs/server.key`
 
@@ -281,18 +282,18 @@ Pushing to GitHub does not update a running server. On the server, from the proj
 
 ```bash
 git pull
-cd backend && venv/bin/pip install -r requirements.txt
+cd backend && venv/bin/python -m pip install -r requirements.txt
 cd ../frontend && npm ci && npm run build
 ```
 
-Then restart the backend service, and copy `frontend/dist` if Nginx serves it from another folder. In paper mode, open positions are kept and the bot carries on by itself if it was running. **With real money, a restart sells the open positions**, and you start the bot again from the dashboard.
+Then restart the backend service. If `nginx.conf` or a file in `deploy` has changed, bring over the changes to the copies in `/etc` as well. In paper mode, open positions are kept and the bot carries on by itself if it was running. **With real money, a restart sells the open positions**, and you start the bot again from the dashboard.
 
 If the dashboard shows repeated 401 errors after an update, sign in again.
 
 ### Start over with an empty account
 
 1. Press **Stop Bot** on the dashboard, then stop the backend.
-2. Delete `backend/trading_bot.db`, and `trading_bot.db-wal` and `trading_bot.db-shm` if they exist. Copy them first if you want to keep the old trades.
+2. Delete `trading_bot.db` in `backend/data`, and `trading_bot.db-wal` and `trading_bot.db-shm` if they exist. Copy them first if you want to keep the old trades. If `DATABASE_URL` in `backend/.env` names another place, the files are there.
 3. Start the backend again. The account is back at $10,000, the bot is off, and the settings are back to their defaults, so choose your strategies and the drawdown limit again.
 4. Press **Start Bot** when you are ready.
 
@@ -321,19 +322,22 @@ Training the Encoder Filter also needs PyTorch. See the [research README](backen
 
 ```
 backend/
-  main.py                    API and WebSocket server
+  main.py                    The server: starts everything
   api/                       Routes, login, validation
   engine/
-    trading_engine.py        Trading loop
-    portfolio_execution.py   Daily rebalancing to target weights
-    risk_manager.py          Position sizes and limits
+    trading_engine.py        The account, orders and the check every second
+    portfolio_execution.py   The daily round
+    risk_manager.py          Drawdown limit
+    price_feed.py            Live prices
     backtester.py            Backtests in the dashboard
     portfolio_backtester.py  Simulator for the portfolio strategies
     strategies/              The five strategies
     model_weights/           Encoder weights and saved LLM decisions
   research/                  Data, training, comparison and results
+  data/                      Database and downloaded prices (not in Git)
   tests/
 frontend/                    React dashboard
+deploy/                      Service and fail2ban files for a server
 docs/                        Interactive results page
 nginx.conf                   Example server setup
 CHANGELOG.md                 History of changes
@@ -344,24 +348,21 @@ CHANGELOG.md                 History of changes
 
 | Method | Endpoint | Description |
 |---|---|---|
-| GET | `/api/status` | Bot status |
+| GET | `/api/overview` | Status, account, open positions and live prices |
 | POST | `/api/bot/start` | Start the bot |
-| POST | `/api/bot/stop` | Stop the bot and close its open positions |
-| POST | `/api/bot/reset-drawdown` | Resume trading after the drawdown limit was hit |
-| GET | `/api/portfolio` | Portfolio stats |
-| GET | `/api/positions` | Active positions |
-| POST | `/api/positions/close` | Close one position |
+| POST | `/api/bot/stop` | Stop the bot and sell all its coins |
+| POST | `/api/bot/reset-drawdown` | Buy again after the drawdown limit was reached |
+| POST | `/api/positions/close?symbol=` | Sell one coin |
+| POST | `/api/positions/close-all` | Sell all coins |
 | GET | `/api/trades` | Trade history |
 | GET | `/api/trades/count` | Number of trades |
-| GET | `/api/market/prices` | Live prices |
-| GET | `/api/signals/recent` | Recent signals |
 | GET | `/api/strategies` | List strategies + enabled state |
 | GET | `/api/strategies/plan` | Target weights and the LLM's weekly view |
 | PATCH | `/api/strategies/{id}/toggle` | Pause or resume a strategy (kept after a restart) |
 | GET/PUT | `/api/settings` | Bot settings |
-| GET | `/api/analytics/pnl-chart` | Cumulative P&L chart data |
-| GET | `/api/analytics/strategy-performance` | Per-strategy win rate & P&L |
-| GET | `/api/analytics/live-performance` | Rolling Sharpe, Kelly, dynamic weights |
+| GET | `/api/analytics/summary` | Results of the closed trades |
+| GET | `/api/analytics/pnl-chart` | The same results day by day |
+| GET | `/api/analytics/strategy-performance` | The same results by strategy |
 | POST | `/api/backtest/run` | Start a backtest (`solo` or `compare`) |
 | GET | `/api/backtest/jobs` | List backtest jobs |
 | GET | `/api/backtest/jobs/{id}` | Backtest job detail and results |
@@ -369,9 +370,8 @@ CHANGELOG.md                 History of changes
 | POST | `/api/auth/login` | Sign in, returns a JWT |
 | GET | `/api/auth/status` | Whether login is configured |
 | GET | `/health` | Whether the server runs (no login needed) |
-| WS | `/ws` | Real-time events |
 
-All `/api/*` routes and `/ws` need a login token when `ADMIN_PASSWORD_HASH` is set, except the two `/api/auth` routes. Swagger docs are available at `/docs` when `ENABLE_DOCS=true`.
+All `/api/*` routes need a login token when `ADMIN_PASSWORD_HASH` is set, except the two `/api/auth` routes. Swagger docs are available at `/docs` when `ENABLE_DOCS=true`.
 
 </details>
 

@@ -1,15 +1,14 @@
 import React, { useState } from 'react'
 import { Zap, Lock, User, Eye, EyeOff, AlertCircle } from 'lucide-react'
-import axios from 'axios'
-import { errorText } from '../api'
+import { botApi, errorText } from '../api'
 import { setAuthToken } from '../auth'
 
-export default function LoginPage({ onLogin }) {
+export default function LoginPage({ onLogin, notice }) {
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [loading, setLoading] = useState(false)
-  const [error, setError] = useState('')
+  const [error, setError] = useState(notice)
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -20,7 +19,7 @@ export default function LoginPage({ onLogin }) {
     }
     setLoading(true)
     try {
-      const res = await axios.post('/api/auth/login', { username: username.trim(), password })
+      const res = await botApi.login(username.trim(), password)
       setAuthToken(res.data.access_token)
       onLogin()
     } catch (err) {
@@ -28,8 +27,10 @@ export default function LoginPage({ onLogin }) {
         setError('Login system is not configured. Set ADMIN_PASSWORD_HASH in backend/.env.')
       } else if (err?.response?.status === 401) {
         setError('Invalid username or password.')
+      } else if (err?.response?.status === 429) {
+        setError('Too many attempts. Please wait 15 minutes, then try again.')
       } else {
-        setError(errorText(err, 'Login failed. Is the backend running?'))
+        setError(errorText(err))
       }
     } finally {
       setLoading(false)
@@ -66,7 +67,7 @@ export default function LoginPage({ onLogin }) {
           <form onSubmit={handleSubmit} className="space-y-4">
             {/* Username */}
             <div>
-              <label className="block text-[11px] font-semibold mb-1.5" style={{ color: 'var(--text-muted)' }}>
+              <label htmlFor="username" className="block text-[11px] font-semibold mb-1.5 text-muted">
                 USERNAME
               </label>
               <div className="relative">
@@ -76,6 +77,7 @@ export default function LoginPage({ onLogin }) {
                   style={{ color: 'var(--text-muted)' }}
                 />
                 <input
+                  id="username"
                   type="text"
                   value={username}
                   onChange={e => setUsername(e.target.value)}
@@ -91,7 +93,7 @@ export default function LoginPage({ onLogin }) {
 
             {/* Password */}
             <div>
-              <label className="block text-[11px] font-semibold mb-1.5" style={{ color: 'var(--text-muted)' }}>
+              <label htmlFor="password" className="block text-[11px] font-semibold mb-1.5 text-muted">
                 PASSWORD
               </label>
               <div className="relative">
@@ -101,6 +103,7 @@ export default function LoginPage({ onLogin }) {
                   style={{ color: 'var(--text-muted)' }}
                 />
                 <input
+                  id="password"
                   type={showPassword ? 'text' : 'password'}
                   value={password}
                   onChange={e => setPassword(e.target.value)}
@@ -115,7 +118,7 @@ export default function LoginPage({ onLogin }) {
                   onClick={() => setShowPassword(v => !v)}
                   className="absolute right-3 top-1/2 -translate-y-1/2"
                   style={{ color: 'var(--text-muted)', background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
-                  tabIndex={-1}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
                 >
                   {showPassword ? <EyeOff size={13} /> : <Eye size={13} />}
                 </button>
@@ -125,6 +128,7 @@ export default function LoginPage({ onLogin }) {
             {/* Error */}
             {error && (
               <div
+                role="alert"
                 className="flex items-start gap-2 p-3 rounded-lg text-[12px]"
                 style={{ background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.2)' }}
               >

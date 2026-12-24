@@ -1,10 +1,11 @@
-import React, { useState, useCallback, useEffect, useRef } from 'react'
+import React, { memo, useState, useEffect, useRef } from 'react'
 import { BrowserRouter, Routes, Route, NavLink, useLocation } from 'react-router-dom'
 import {
   LayoutDashboard, TrendingUp, Briefcase, History,
   Settings, Zap, Circle, Radio, LogOut, FlaskConical, NotebookText, Workflow, Menu, X
 } from 'lucide-react'
-import { useWebSocket } from './hooks/useWebSocket'
+import { useOverview } from './hooks'
+import { Notice } from './components/ui'
 import Dashboard from './pages/Dashboard'
 import Strategies from './pages/Strategies'
 import Portfolio from './pages/Portfolio'
@@ -16,6 +17,9 @@ import Architecture from './pages/Architecture'
 import LoginPage from './pages/LoginPage'
 import { botApi } from './api'
 import { clearAuthToken, isAuthenticated } from './auth'
+
+// Without live numbers, so they are not drawn again with every answer of the bot
+const [TradesPage, BacktestPage, ResearchPage, ArchitecturePage] = [Trades, Backtest, Research, Architecture].map(page => memo(page))
 
 const NAV_GROUPS = [
   {
@@ -82,28 +86,25 @@ function Logo() {
           CryptoBot Pro
         </div>
         <div className="text-[10px] font-medium" style={{ color: 'var(--text-muted)' }}>
-          v2.0 · Quant Edition
+          v2.1 · Quant Edition
         </div>
       </div>
     </div>
   )
 }
 
-function LiveStatus({ isConnected }) {
+function LiveStatus({ status }) {
+  const color = { Live: '#34d399', Offline: '#f87171', Connecting: '#94a3b8' }[status]
   return (
     <div className="flex items-center gap-2">
-      {isConnected
-        ? <div className="live-dot" />
-        : <Circle size={7} style={{ color: '#ef4444', fill: '#ef4444' }} />}
-      <span className="text-[11px] font-medium" style={{ color: isConnected ? '#34d399' : '#f87171' }}>
-        {isConnected ? 'Live' : 'Offline'}
-      </span>
+      {status === 'Live' ? <div className="live-dot" /> : <Circle size={7} style={{ color, fill: color }} />}
+      <span className="text-[11px] font-medium" style={{ color }}>{status}</span>
     </div>
   )
 }
 
 /** The menu and the page. On phones the menu slides in over the page, on wider screens it is always visible. */
-function Layout({ isConnected, onLogout, children }) {
+function Layout({ status, problem, onLogout, children }) {
   const [menuOpen, setMenuOpen] = useState(false)
   const closeButton = useRef(null)
   const location = useLocation()
@@ -136,7 +137,7 @@ function Layout({ isConnected, onLogout, children }) {
           <Menu size={20} />
         </button>
         <Logo />
-        <div className="ml-auto"><LiveStatus isConnected={isConnected} /></div>
+        <div className="ml-auto"><LiveStatus status={status} /></div>
       </header>
 
       {/* ── Sidebar ─────────────────────────────────────────── */}
@@ -178,8 +179,8 @@ function Layout({ isConnected, onLogout, children }) {
         {/* Status footer */}
         <div className="px-4 pb-4 pt-3" style={{ borderTop: '1px solid var(--border)' }}>
           <div className="flex items-center justify-between mb-2.5">
-            <LiveStatus isConnected={isConnected} />
-            <Radio size={11} style={{ color: isConnected ? '#34d399' : 'var(--text-muted)' }} />
+            <LiveStatus status={status} />
+            <Radio size={11} style={{ color: status === 'Live' ? '#34d399' : 'var(--text-muted)' }} />
           </div>
           <button
             onClick={onLogout}
@@ -196,6 +197,7 @@ function Layout({ isConnected, onLogout, children }) {
 
       {/* ── Main: the key makes every page start at its top ──── */}
       <main key={location.pathname} className="flex-1 min-w-0 overflow-y-auto overflow-x-hidden md:overflow-x-auto" style={{ backgroundColor: 'var(--bg-base)' }}>
+        {problem && <div className="sticky top-0 z-20 p-3" style={{ backgroundColor: 'var(--bg-base)' }}><Notice tone="red">{problem}</Notice></div>}
         {children}
       </main>
     </div>
@@ -203,24 +205,22 @@ function Layout({ isConnected, onLogout, children }) {
 }
 
 export default function App() {
-  const [wsEvents, setWsEvents] = useState([])
   const [authenticated, setAuthenticated] = useState(isAuthenticated)
-
-  const handleWsMessage = useCallback((message) => {
-    setWsEvents(prev => [message, ...prev].slice(0, 100))
-  }, [])
-
-  const { isConnected } = useWebSocket(handleWsMessage, authenticated)
+  const [expired, setExpired] = useState(false)
+  const { overview, problem, refresh } = useOverview(authenticated)
 
   useEffect(() => {
-    const endSession = () => setAuthenticated(false)
+    const endSession = () => { setExpired(true); setAuthenticated(false) }
     window.addEventListener('session-ended', endSession)
     // Without a password in backend/.env (local use) there is nothing to log in to
-    botApi.authStatus().then(({ data }) => { if (!data.auth_required) setAuthenticated(true) }).catch(() => {})
+    botApi.authStatus().then(({ auth_required }) => { if (!auth_required) setAuthenticated(true) }).catch(() => {})
     return () => window.removeEventListener('session-ended', endSession)
   }, [])
 
-  const handleLogin = () => setAuthenticated(true)
+  const handleLogin = () => {
+    setExpired(false)
+    setAuthenticated(true)
+  }
 
   const handleLogout = () => {
     clearAuthToken()
@@ -228,21 +228,21 @@ export default function App() {
   }
 
   if (!authenticated) {
-    return <LoginPage onLogin={handleLogin} />
+    return <LoginPage onLogin={handleLogin} notice={expired ? 'Your session has expired. Please sign in again.' : ''} />
   }
 
   return (
     <BrowserRouter>
-      <Layout isConnected={isConnected} onLogout={handleLogout}>
+      <Layout status={problem ? 'Offline' : overview ? 'Live' : 'Connecting'} problem={problem} onLogout={handleLogout}>
         <Routes>
-          <Route path="/" element={<Dashboard wsEvents={wsEvents} />} />
-          <Route path="/strategies" element={<Strategies wsEvents={wsEvents} />} />
-          <Route path="/portfolio" element={<Portfolio wsEvents={wsEvents} />} />
-          <Route path="/trades" element={<Trades />} />
-          <Route path="/backtest" element={<Backtest />} />
-          <Route path="/research" element={<Research />} />
-          <Route path="/architecture" element={<Architecture />} />
-          <Route path="/settings" element={<SettingsPage />} />
+          <Route path="/" element={<Dashboard overview={overview} refresh={refresh} />} />
+          <Route path="/strategies" element={<Strategies overview={overview} />} />
+          <Route path="/portfolio" element={<Portfolio overview={overview} />} />
+          <Route path="/trades" element={<TradesPage version={overview?.trades_version} />} />
+          <Route path="/backtest" element={<BacktestPage running={overview?.is_running} />} />
+          <Route path="/research" element={<ResearchPage />} />
+          <Route path="/architecture" element={<ArchitecturePage />} />
+          <Route path="/settings" element={<SettingsPage overview={overview} refresh={refresh} />} />
         </Routes>
       </Layout>
     </BrowserRouter>

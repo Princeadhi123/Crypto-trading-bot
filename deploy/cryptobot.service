@@ -14,17 +14,17 @@ ExecStart=/home/ubuntu/crypto-trading-bot/backend/venv/bin/python main.py
 Restart=always
 RestartSec=3
 KillMode=mixed
-TimeoutStopSec=60
-# Ubuntu deletes a user's files in the shared /dev/shm when their last SSH login ends. Backtests
-# need theirs: without a private folder, two backtests at once could fail after a login
-TemporaryFileSystem=/dev/shm:mode=1777
+TimeoutStopSec=90
+# If a backtest uses up the server's memory, only the backtest ends and the bot goes on
+OOMPolicy=continue
 
-# If the bot is ever broken into, these keep the intruder away from the rest of the server
+# If the bot is ever broken into, these keep the intruder away from the rest of the server and
+# from the program itself. The bot can only write to data/, which holds its database
 NoNewPrivileges=true
 CapabilityBoundingSet=
 ProtectSystem=strict
 ProtectHome=read-only
-ReadWritePaths=/home/ubuntu/crypto-trading-bot/backend
+ReadWritePaths=/home/ubuntu/crypto-trading-bot/backend/data
 InaccessiblePaths=-/home/ubuntu/.ssh -/home/ubuntu/backups
 PrivateTmp=true
 PrivateDevices=true
@@ -40,6 +40,11 @@ RestrictNamespaces=true
 LockPersonality=true
 RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
 SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged
+SystemCallErrorNumber=EPERM
+MemoryDenyWriteExecute=true
+ProtectProc=invisible
 UMask=0077
 
 [Install]

@@ -1,266 +1,161 @@
 import React, { useState, useEffect } from 'react'
-import { Settings, Save, AlertTriangle, Plus, X, Key, Zap } from 'lucide-react'
+import { Settings, Save, AlertTriangle, Key } from 'lucide-react'
 import { botApi, errorText } from '../api'
-import { PageHeader, fmtCurrency } from '../components/ui'
+import { useData } from '../hooks'
+import { Notice, PageHeader, SkeletonCard } from '../components/ui'
 
-const AVAILABLE_SYMBOLS = [
-  'BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'SOL/USDT',
-  'XRP/USDT', 'DOGE/USDT', 'ADA/USDT', 'AVAX/USDT',
-  'LINK/USDT', 'LTC/USDT', 'DOT/USDT', 'POL/USDT',
+const STRATEGIES = [
+  { id: 'btc_trend', label: 'BTC+ETH Trend', note: 'the default' },
+  { id: 'trend_mix', label: 'BTC+ETH Trend Mix', note: 'new' },
+  { id: 'donchian', label: 'Donchian Ensemble', note: '20 most traded coins' },
+  { id: 'llm_overseer', label: 'LLM Overseer', note: 'experimental' },
+  { id: 'encoder', label: 'Encoder Filter', note: 'experimental' },
 ]
-
-const AVAILABLE_STRATEGIES = [
-  { id: 'btc_trend', label: 'BTC+ETH Trend (1d, recommended)' },
-  { id: 'trend_mix', label: 'BTC+ETH Trend Mix (1d, new)' },
-  { id: 'donchian', label: 'Donchian Ensemble (1d, top 20 coins)' },
-  { id: 'llm_overseer', label: 'LLM Overseer (1d, experimental)' },
-  { id: 'encoder', label: 'Encoder Filter (1d, experimental)' },
+const MODES = [
+  { paper: true, title: 'Paper Trading', text: 'Simulated trades with virtual money. Nothing real is at risk. Recommended for testing.' },
+  { paper: false, title: 'Live Trading', text: 'Real trades on the exchange, with your own money. Needs API keys.' },
 ]
+const Code = ({ children }) => <code className="text-blue-400 bg-blue-500/10 px-1 rounded">{children}</code>
+const inCents = (settings) => ({ ...settings, paper_balance: Number(settings.paper_balance.toFixed(2)) })
 
-function SliderField({ label, value, min, max, step = 0.1, unit = '%', onChange, description }) {
-  return (
-    <div>
-      <div className="flex justify-between items-center mb-1.5">
-        <label className="text-sm text-slate-300 font-medium">{label}</label>
-        <span className="text-sm font-bold text-emerald-400">{value}{unit}</span>
-      </div>
-      <input
-        type="range"
-        min={min}
-        max={max}
-        step={step}
-        value={value}
-        onChange={e => onChange(Number(e.target.value))}
-        className="w-full h-1.5 rounded-full appearance-none cursor-pointer"
-        style={{ accentColor: '#22c55e' }}
-      />
-      <div className="flex justify-between text-xs text-slate-600 mt-1">
-        <span>{min}{unit}</span>
-        <span>{description}</span>
-        <span>{max}{unit}</span>
-      </div>
-    </div>
-  )
-}
-
-export default function SettingsPage() {
-  const [settings, setSettings] = useState(null)
-  const [loading, setLoading] = useState(true)
+export default function SettingsPage({ overview, refresh }) {
+  const { data, error: loadError } = useData(botApi.getSettings, [], null)
+  const [saved, setSaved] = useState(null)        // on the server
+  const [draft, setDraft] = useState(null)        // on this page
   const [saving, setSaving] = useState(false)
-  const [saved, setSaved] = useState(false)
-  const [error, setError] = useState('')
-  const [loadedBalance, setLoadedBalance] = useState(null)
-  const [hotReloadResult, setHotReloadResult] = useState(null)
-  const [newSymbol, setNewSymbol] = useState('')
+  const [message, setMessage] = useState(null)
 
-  useEffect(() => {
-    botApi.getSettings()
-      .then(res => { setSettings(res.data); setLoadedBalance(res.data.paper_balance) })
-      .catch(console.error)
-      .finally(() => setLoading(false))
-  }, [])
+  const show = (settings) => { setSaved(inCents(settings)); setDraft(inCents(settings)) }
+  useEffect(() => { if (data) show(data) }, [data])
 
-  const handleSave = async () => {
-    if (!settings) return
-    setSaving(true)
-    setError('')
-    try {
-      const res = await botApi.updateSettings({
-        ...settings,
-        // Trades change the balance while this page is open: send it only if it was edited
-        paper_balance: settings.paper_balance === loadedBalance ? null : settings.paper_balance,
-      })
-      setLoadedBalance(settings.paper_balance)
-      setSaved(true)
-      // Show hot-reload feedback if bot is running
-      if (res.data?.needs_restart?.length > 0 || res.data?.applied?.length > 0) {
-        setHotReloadResult(res.data)
-        setTimeout(() => setHotReloadResult(null), 8000)
-      }
-      setTimeout(() => setSaved(false), 2500)
-    } catch (e) {
-      setError(errorText(e, 'Could not save the settings.'))
-    } finally {
-      setSaving(false)
-    }
-  }
-
-  const toggleStrategy = (id) => {
-    setSettings(prev => {
-      const current = prev.active_strategies || []
-      const updated = current.includes(id)
-        ? current.filter(s => s !== id)
-        : [...current, id]
-      return { ...prev, active_strategies: updated }
-    })
-  }
-
-  const addSymbol = () => {
-    const sym = newSymbol.toUpperCase().trim()
-    if (!sym || settings.active_symbols?.includes(sym)) return
-    setSettings(prev => ({ ...prev, active_symbols: [...(prev.active_symbols || []), sym] }))
-    setNewSymbol('')
-  }
-
-  const removeSymbol = (sym) => {
-    setSettings(prev => ({ ...prev, active_symbols: prev.active_symbols.filter(s => s !== sym) }))
-  }
-
-  if (loading || !settings) {
+  if (!draft) {
     return (
       <div className="p-4 md:p-6 space-y-5">
-        <div className="skeleton" style={{ height: 32, width: 180 }} />
-        {[1, 2, 3].map(i => (
-          <div key={i} className="card space-y-3">
-            <div className="skeleton" style={{ height: 14, width: 120 }} />
-            <div className="skeleton" style={{ height: 60, width: '100%' }} />
-          </div>
-        ))}
+        <PageHeader title="Settings" subtitle="Loading…" />
+        {loadError ? <Notice tone="red">{errorText(loadError, 'The settings could not be loaded. Trying again…')}</Notice> : [1, 2, 3].map(i => <SkeletonCard key={i} />)}
       </div>
     )
   }
+
+  const change = (values) => { setDraft({ ...draft, ...values }); setMessage(null) }
+  const balance = Number(draft.paper_balance)
+  const newBalance = balance !== saved.paper_balance
+  const newStrategies = [...draft.active_strategies].sort().join() !== [...saved.active_strategies].sort().join()
+  const changed = newBalance || newStrategies || draft.max_drawdown_percent !== saved.max_drawdown_percent
+    || draft.paper_trading_enabled !== saved.paper_trading_enabled
+  const mistake = !draft.active_strategies.length ? 'Choose at least one strategy. To stop trading, press Stop Bot on the Dashboard.'
+    : newBalance && !(balance >= 1 && balance <= 10_000_000) ? 'The virtual cash must be between $1 and $10,000,000.' : null
+
+  const save = async () => {
+    if (newStrategies && overview?.is_running && !window.confirm('Change the active strategies?\n\n'
+      + 'Within a minute, the bot sells what the new choice does not want, and buys what it does.')) return
+    setSaving(true)
+    setMessage(null)
+    try {
+      const answer = await botApi.saveSettings({
+        ...draft,
+        paper_balance: newBalance ? balance : null,           // trades change it while this page is open: send only an edited one
+      })
+      show(answer)
+      setMessage(answer.mode_waits_for_start
+        ? { text: `Saved. The change to ${answer.paper_trading_enabled ? 'virtual' : 'real'} money takes effect when you stop the bot and start it again.` }
+        : { saved: true })
+      refresh()
+    } catch (problem) {
+      setMessage({ tone: 'red', text: `Not saved. ${errorText(problem)}` })
+    }
+    setSaving(false)
+  }
+
+  const toggle = (id) => change({
+    active_strategies: draft.active_strategies.includes(id) ? draft.active_strategies.filter(s => s !== id) : [...draft.active_strategies, id],
+  })
 
   return (
     <div className="p-4 md:p-6 space-y-5 animate-fade-in">
       <PageHeader
         title="Settings"
-        subtitle="Configure your trading bot parameters and risk rules"
+        subtitle="What the bot trades, and how much it may lose"
         actions={
-          <button
-            onClick={handleSave}
-            disabled={saving}
-            className="btn-primary"
-          >
+          <button onClick={save} disabled={saving || !changed || mistake !== null} className="btn-primary">
             <Save size={12} />
-            {saved ? 'Saved!' : 'Save Settings'}
+            {saving ? 'Saving…' : message?.saved ? 'Saved' : 'Save Settings'}
           </button>
         }
       />
-
-      {error && (
-        <div className="card text-sm" role="alert" style={{ color: '#f87171', borderColor: 'rgba(239,68,68,0.4)' }}>
-          Not saved. {error}
-        </div>
-      )}
+      {mistake && <Notice>{mistake}</Notice>}
+      {message?.text && <Notice tone={message.tone}>{message.text}</Notice>}
 
       <div className="card space-y-4">
         <h2 className="text-[13px] font-semibold flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
           <Settings size={14} style={{ color: '#10b981' }} /> Trading Mode
         </h2>
-        <div className="flex flex-col sm:flex-row sm:items-start gap-3 sm:gap-4">
-          <button
-            onClick={() => setSettings(p => ({ ...p, paper_trading_enabled: true }))}
-            className={`flex-1 rounded-lg p-4 border transition-all ${
-              settings.paper_trading_enabled
-                ? 'border-emerald-500/40 bg-emerald-500/10'
-                : 'border-slate-600/30 hover:border-slate-500/50'
-            }`}
-          >
-            <div className="text-sm font-semibold text-slate-200 mb-1">Paper Trading</div>
-            <p className="text-xs text-slate-400">Simulated trades with virtual balance. No real money at risk. Recommended for testing.</p>
-            {settings.paper_trading_enabled && <div className="mt-2 text-xs text-emerald-400 font-medium">✓ Active</div>}
-          </button>
-          <button
-            onClick={() => setSettings(p => ({ ...p, paper_trading_enabled: false }))}
-            className={`flex-1 rounded-lg p-4 border transition-all ${
-              !settings.paper_trading_enabled
-                ? 'border-red-500/40 bg-red-500/10'
-                : 'border-slate-600/30 hover:border-slate-500/50'
-            }`}
-          >
-            <div className="text-sm font-semibold text-slate-200 mb-1">Live Trading</div>
-            <p className="text-xs text-slate-400">Real trades on the exchange. Requires API keys. Real money at risk.</p>
-            {!settings.paper_trading_enabled && (
-              <div className="mt-2 flex items-center gap-1 text-xs text-red-400 font-medium">
-                <AlertTriangle size={11} /> Active — Real money
-              </div>
-            )}
-          </button>
+        <div className="flex flex-col sm:flex-row gap-3 sm:gap-4">
+          {MODES.map(({ paper, title, text }) => {
+            const chosen = draft.paper_trading_enabled === paper
+            const colors = paper ? 'border-emerald-500/40 bg-emerald-500/10' : 'border-red-500/40 bg-red-500/10'
+            return (
+              <button key={title} onClick={() => change({ paper_trading_enabled: paper })} aria-pressed={chosen}
+                className={`flex-1 rounded-lg p-4 border transition-all ${chosen ? colors : 'border-slate-600/30 hover:border-slate-500/50'}`}>
+                <div className="text-sm font-semibold text-slate-200 mb-1">{title}</div>
+                <p className="text-xs text-slate-400">{text}</p>
+                {chosen && (
+                  <div className={`mt-2 text-xs font-medium ${paper ? 'text-emerald-400' : 'text-red-400'}`}>
+                    {overview && overview.paper_trading !== paper ? 'Selected, but not in use yet' : '✓ In use'}
+                  </div>
+                )}
+              </button>
+            )
+          })}
         </div>
 
-        {settings.paper_trading_enabled && (
+        {draft.paper_trading_enabled && (
           <div>
-            <label className="text-sm text-slate-300 font-medium">Paper Balance (USD)</label>
-            <div className="mt-1.5">
-              <input
-                type="number"
-                value={settings.paper_balance}
-                onChange={e => setSettings(p => ({ ...p, paper_balance: Number(Number(e.target.value).toFixed(4)) }))}
-                min={100}
-                max={1000000}
-                step={0.01}
-                className="w-48 px-3 py-2 rounded-lg text-sm text-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
-                style={{ backgroundColor: '#1a2540', border: '1px solid rgba(100,116,139,0.35)' }}
-              />
-            </div>
+            <label htmlFor="balance" className="text-sm text-slate-300 font-medium">Free virtual cash (USD)</label>
+            <input id="balance" type="number" min={1} max={10000000} step={0.01} value={draft.paper_balance}
+              onChange={e => change({ paper_balance: e.target.value })} className="input-field mt-1.5" style={{ display: 'block', width: 192 }} />
+            <p className="text-xs text-muted mt-1.5">
+              The part of the account that is not in coins. A new amount also starts the drawdown limit afresh.
+            </p>
           </div>
         )}
       </div>
 
-      <div className="card space-y-5">
-        <h2 className="text-[13px] font-semibold flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
-          <AlertTriangle size={14} style={{ color: '#f59e0b' }} /> Risk Management
+      <div className="card">
+        <h2 className="text-[13px] font-semibold flex items-center gap-2 mb-4" style={{ color: 'var(--text-primary)' }}>
+          <AlertTriangle size={14} style={{ color: '#f59e0b' }} /> Drawdown Limit
         </h2>
-        <SliderField
-          label="Max Portfolio Risk Per Trade"
-          value={settings.max_portfolio_risk_percent}
-          min={0.1} max={10} step={0.1} unit="%"
-          onChange={v => setSettings(p => ({ ...p, max_portfolio_risk_percent: v }))}
-          description="of portfolio per trade"
-        />
-        <SliderField
-          label="Max Drawdown Circuit Breaker"
-          value={settings.max_drawdown_percent}
-          min={1} max={50} step={0.5} unit="%"
-          onChange={v => setSettings(p => ({ ...p, max_drawdown_percent: v }))}
-          description="bot stops trading"
-        />
-        <SliderField
-          label="Default Stop Loss"
-          value={settings.default_stop_loss_percent}
-          min={0.5} max={20} step={0.5} unit="%"
-          onChange={v => setSettings(p => ({ ...p, default_stop_loss_percent: v }))}
-          description="below entry price"
-        />
-        <SliderField
-          label="Default Take Profit"
-          value={settings.default_take_profit_percent}
-          min={1} max={50} step={0.5} unit="%"
-          onChange={v => setSettings(p => ({ ...p, default_take_profit_percent: v }))}
-          description="above entry price"
-        />
-        <div>
-          <div className="flex justify-between items-center mb-1.5">
-            <label className="text-sm text-slate-300 font-medium">Max Concurrent Positions</label>
-            <span className="text-sm font-bold text-emerald-400">{settings.max_concurrent_positions}</span>
-          </div>
-          <input
-            type="range" min={1} max={20} step={1}
-            value={settings.max_concurrent_positions}
-            onChange={e => setSettings(p => ({ ...p, max_concurrent_positions: Number(e.target.value) }))}
-            className="w-full h-1.5 rounded-full appearance-none cursor-pointer"
-            style={{ accentColor: '#22c55e' }}
-          />
+        <div className="flex justify-between items-center gap-4 mb-2">
+          <label htmlFor="drawdown" className="text-xs text-slate-400">
+            The bot stops buying when the account has fallen this far from its highest value. These strategies have fallen up to 49%
+            in backtests, so a low limit can stop them during a normal dip.
+          </label>
+          <span className="text-sm font-bold text-emerald-400">{draft.max_drawdown_percent}%</span>
         </div>
+        <input id="drawdown" type="range" min={1} max={50} step={0.5} value={draft.max_drawdown_percent}
+          onChange={e => change({ max_drawdown_percent: Number(e.target.value) })}
+          className="w-full h-1.5 rounded-full cursor-pointer" style={{ accentColor: '#22c55e' }} />
+        <div className="flex justify-between text-xs text-muted mt-1"><span>1%</span><span>50%</span></div>
+        <p className="text-xs text-slate-400 mt-4">
+          Apart from this limit, every coin has an emergency stop: it is sold at once when it falls 25% below its purchase price.
+        </p>
       </div>
 
       <div className="card space-y-4">
         <h2 className="text-[13px] font-semibold" style={{ color: 'var(--text-primary)' }}>Active Strategies</h2>
+        <p className="text-xs text-slate-400">With several strategies, each gets an equal share of the money.</p>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          {AVAILABLE_STRATEGIES.map(({ id, label }) => {
-            const isActive = settings.active_strategies?.includes(id)
+          {STRATEGIES.map(({ id, label, note }) => {
+            const active = draft.active_strategies.includes(id)
             return (
-              <button
-                key={id}
-                onClick={() => toggleStrategy(id)}
+              <button key={id} onClick={() => toggle(id)} aria-pressed={active}
                 className={`flex items-center gap-2 px-3 py-2.5 rounded-lg border text-sm font-medium transition-all text-left ${
-                  isActive
+                  active
                     ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
                     : 'border-slate-600/30 text-slate-400 hover:border-slate-500/50'
-                }`}
-              >
-                <div className={`w-2 h-2 rounded-full flex-shrink-0 ${isActive ? 'bg-emerald-400' : 'bg-slate-600'}`} />
-                {label}
+                }`}>
+                <div className={`w-2 h-2 rounded-full flex-shrink-0 ${active ? 'bg-emerald-400' : 'bg-slate-600'}`} />
+                {label} <span className="text-xs font-normal text-muted">{note}</span>
               </button>
             )
           })}
@@ -268,87 +163,21 @@ export default function SettingsPage() {
       </div>
 
       <div className="card space-y-4">
-        <h2 className="text-[13px] font-semibold" style={{ color: 'var(--text-primary)' }}>Trading Symbols</h2>
-        <div className="flex flex-wrap gap-2">
-          {(settings.active_symbols || []).map(sym => (
-            <div key={sym} className="flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium" style={{ backgroundColor: 'rgba(34,197,94,0.1)', border: '1px solid rgba(34,197,94,0.25)', color: '#4ade80' }}>
-              {sym}
-              <button onClick={() => removeSymbol(sym)} aria-label={`Remove ${sym}`} className="p-2 -m-2 hover:text-red-400 transition-colors">
-                <X size={11} />
-              </button>
-            </div>
-          ))}
-        </div>
-        <div className="flex gap-2">
-          <select
-            value={newSymbol}
-            onChange={e => setNewSymbol(e.target.value)}
-            className="px-3 py-2 rounded-lg text-sm text-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
-            style={{ backgroundColor: '#1a2540', border: '1px solid rgba(100,116,139,0.35)' }}
-          >
-            <option value="">Add symbol…</option>
-            {AVAILABLE_SYMBOLS.filter(s => !settings.active_symbols?.includes(s)).map(s => (
-              <option key={s} value={s}>{s}</option>
-            ))}
-          </select>
-          <button
-            onClick={addSymbol}
-            disabled={!newSymbol}
-            className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium bg-emerald-600 hover:bg-emerald-500 text-white disabled:opacity-40 transition-colors"
-          >
-            <Plus size={14} /> Add
-          </button>
-        </div>
-      </div>
-
-      <div className="card space-y-4">
         <h2 className="text-[13px] font-semibold flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
-          <Key size={14} style={{ color: 'var(--text-muted)' }} /> Exchange API Keys
+          <Key size={14} className="text-muted" /> Exchange API Keys
         </h2>
         <div className="rounded-lg p-3 text-xs text-slate-400 leading-relaxed" style={{ backgroundColor: 'rgba(59,130,246,0.06)', border: '1px solid rgba(59,130,246,0.15)' }}>
-          API keys are configured via the <code className="text-blue-400 bg-blue-500/10 px-1 rounded">.env</code> file in the <code className="text-blue-400 bg-blue-500/10 px-1 rounded">backend/</code> directory.
-          Copy <code className="text-blue-400 bg-blue-500/10 px-1 rounded">.env.example</code> to <code className="text-blue-400 bg-blue-500/10 px-1 rounded">.env</code> and fill in your exchange API credentials.
-          Only enable live trading after thoroughly testing in paper mode.
-        </div>
-        <div className="text-xs text-slate-500 space-y-1">
-          <div>• Supported exchanges: Binance, Coinbase, Kraken, OKX, Bybit, and 100+ via CCXT</div>
-          <div>• Set <code className="text-slate-400">EXCHANGE_NAME</code>, <code className="text-slate-400">API_KEY</code>, <code className="text-slate-400">API_SECRET</code> in .env</div>
-          <div>• Restart the backend after updating .env</div>
+          Paper trading needs none. For real trading, set <Code>EXCHANGE_NAME</Code>, <Code>API_KEY</Code>, <Code>API_SECRET</Code> and{' '}
+          <Code>PAPER_TRADING=false</Code> in the file <Code>backend/.env</Code> on the server, and restart the backend. Binance is the
+          default and the only exchange used in testing. Other exchanges come from the CCXT library and may behave differently.
         </div>
       </div>
 
-      {hotReloadResult && hotReloadResult.needs_restart?.length > 0 && (
-        <div className="rounded-xl border p-4 flex items-start gap-3" style={{ backgroundColor: 'rgba(245,158,11,0.06)', borderColor: 'rgba(245,158,11,0.25)' }}>
-          <AlertTriangle size={16} className="text-yellow-400 flex-shrink-0 mt-0.5" />
-          <div className="text-xs text-slate-300 leading-relaxed">
-            <strong className="text-yellow-400">Restart required.</strong> The following changes will take effect after you stop and restart the bot:{' '}
-            <span className="text-yellow-300 font-medium">{hotReloadResult.needs_restart.join(', ')}</span>.
-            {hotReloadResult.applied?.length > 0 && (
-              <span className="text-emerald-400"> Applied live: {hotReloadResult.applied.join(', ')}.</span>
-            )}
-          </div>
-        </div>
-      )}
-
-      {hotReloadResult && hotReloadResult.applied?.length > 0 && !hotReloadResult.needs_restart?.length && (
-        <div className="rounded-xl border p-4 flex items-start gap-3" style={{ backgroundColor: 'rgba(16,185,129,0.06)', borderColor: 'rgba(16,185,129,0.25)' }}>
-          <Zap size={16} className="text-emerald-400 flex-shrink-0 mt-0.5" />
-          <div className="text-xs text-slate-300 leading-relaxed">
-            <strong className="text-emerald-400">Hot-reloaded!</strong> Updated live:{' '}
-            <span className="text-emerald-300 font-medium">{hotReloadResult.applied.join(', ')}</span>. No restart needed.
-          </div>
-        </div>
-      )}
-
-      {!settings.paper_trading_enabled && (
-        <div className="rounded-xl border p-4 flex items-start gap-3" style={{ backgroundColor: 'rgba(239,68,68,0.05)', borderColor: 'rgba(239,68,68,0.2)' }}>
-          <AlertTriangle size={16} className="text-red-400 flex-shrink-0 mt-0.5" />
-          <div className="text-xs text-slate-400 leading-relaxed">
-            <strong className="text-red-400">Live Trading Enabled.</strong> Real funds will be used for all trades.
-            Ensure you have tested your strategies thoroughly in paper mode, set appropriate risk limits,
-            and understand that no automated system can guarantee profits. Losses can exceed expectations.
-          </div>
-        </div>
+      {!draft.paper_trading_enabled && (
+        <Notice tone="red">
+          <strong>Live trading uses real money.</strong> Only paper trading has been tested with the current strategies, and no automated
+          system can guarantee profits.
+        </Notice>
       )}
     </div>
   )

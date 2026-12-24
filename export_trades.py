@@ -21,8 +21,8 @@ import urllib3
 
 FIELDS = [
     "id", "symbol", "side", "strategy", "entry_price", "exit_price", "quantity",
-    "profit_loss", "profit_loss_percent", "stop_loss_price", "take_profit_price",
-    "status", "is_paper_trade", "opened_at", "closed_at", "exit_reason", "notes",
+    "profit_loss", "profit_loss_percent", "stop_loss_price",
+    "status", "is_paper_trade", "opened_at", "closed_at", "exit_reason",
 ]
 
 
@@ -32,8 +32,6 @@ def get_token(s, base, user, verify):
         return token
     password = os.getenv("BOT_PASSWORD") or getpass.getpass(f"Password for {user}: ")
     r = s.post(f"{base}/api/auth/login", json={"username": user, "password": password}, verify=verify, timeout=30)
-    if r.status_code == 404:  # auth router may be mounted without /api
-        r = s.post(f"{base}/auth/login", json={"username": user, "password": password}, verify=verify, timeout=30)
     r.raise_for_status()
     return r.json()["access_token"]
 
@@ -42,7 +40,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--base", default="https://86.50.20.202")
     ap.add_argument("--user", default="admin")
-    ap.add_argument("--status", help="OPEN / CLOSED filter (optional)")
+    ap.add_argument("--status", choices=["open", "closed"], help="only these trades")
     ap.add_argument("--out", default="trades")
     ap.add_argument("--cert", help="certificate file of a server with a self-signed certificate")
     ap.add_argument("--insecure", action="store_true", help="do not check the certificate")

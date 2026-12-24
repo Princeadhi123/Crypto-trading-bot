@@ -3,6 +3,7 @@
 Settings come from the environment, or from the file SNOWFLAKE_ENV_FILE points
 to, so the access token never has to be copied into this project.
 """
+import http.client
 import json
 import os
 import re
@@ -44,7 +45,7 @@ def _request(url: str, headers: dict, payload: Optional[dict], timeout: float) -
             return response.status, json.loads(response.read().decode("utf-8"))
     except urllib.error.HTTPError as exc:
         raise LLMError(f"Snowflake returned HTTP {exc.code}") from None
-    except (urllib.error.URLError, TimeoutError, ValueError) as exc:
+    except (OSError, http.client.HTTPException, ValueError) as exc:         # no connection, cut off, or not JSON
         raise LLMError(f"Snowflake request failed: {type(exc).__name__}") from None
 
 

@@ -2,6 +2,43 @@
 
 Newest first. Older entries describe strategies and features that have since been removed.
 
+## Dec 24, 2026 — Full audit (version 2.1)
+
+The whole bot was reviewed: trading, strategies, backtests, login, server setup and dashboard. The strategies' rules and published
+results are unchanged.
+
+**Trading**
+
+- Trades, cash, the drawdown limit and whether the bot is running are saved together, so a crash cannot leave one without the other. If the
+  database cannot be written, the bot keeps the trades, tries again and makes no new ones until they are saved.
+- A coin that you sell by hand, or that the emergency stop sells, is not bought again on the same day (UTC).
+  Before, a restart or a change of settings could buy it right back.
+- The drawdown limit remembers the account's highest value. Before, every restart started it afresh. New accounts start with a limit of 50%
+  instead of 10%.
+- If daily prices are missing, the bot waits for them. Before, it could trade on an incomplete list of coins. The dashboard shows the reason.
+- Pausing every strategy sells all coins within a minute, because no rule would watch them any more.
+- With real money, an order whose answer got lost is looked up and never sent twice. Real trading remains untested.
+
+**Dashboard**
+
+- It asks the bot for news every second and says clearly when it gets no answer. Before, old numbers could stay on the screen without a sign.
+- It also asks before it stops the bot or changes strategies while the bot runs, and says what will happen. Failed actions are shown.
+- New: recent trades, why each coin was sold, where the money is, and "Sell all" in one step.
+- Amounts have two decimals, small prices show enough digits, and grey text is easier to read. The profit chart starts at zero.
+- An expired session leads to the login page with an explanation.
+
+**Setup and server**
+
+- `npm run dev` works right after the installation. Before, it looked for the bot at an address that a new installation does not use.
+- The database is now in `backend/data`. An existing `DATABASE_URL` in `backend/.env` stays in use.
+- With the new `deploy/cryptobot.service`, the bot can write only to `backend/data`, and a backtest that needs too much memory no longer ends the bot.
+- With the new `nginx.conf`, the dashboard loads in a third of the size, and browsers never show an old version after an update.
+- fail2ban counts wrong passwords also when the address of the request is written in an unusual way.
+
+**Removed, because nothing used them:** the WebSocket `/ws`, split orders (TWAP), the encryption option, the symbol list and the maximum
+number of positions, and the routes `/api/status`, `/api/portfolio`, `/api/positions` (list), `/api/market/prices`, `/api/signals/recent`
+and `/api/analytics/live-performance`. `/api/overview` and `/api/analytics/summary` replace them.
+
 ## Dec 24, 2026 — Trusted HTTPS certificate
 
 - The live dashboard has a certificate from Let's Encrypt for its IP address. Browsers no longer show a warning, and the address is the same.

@@ -1,7 +1,8 @@
 from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession, async_sessionmaker
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
-from sqlalchemy import event, String, Float, DateTime, Boolean, Integer, Text, TypeDecorator
-from datetime import datetime
+from sqlalchemy import event, String, Float, DateTime, Boolean, Integer, Text
+from datetime import datetime, timezone
+from pathlib import Path
 from typing import Optional
 import os
 from dotenv import load_dotenv
@@ -9,27 +10,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 
-class EncryptedText(TypeDecorator):
-    """SQLAlchemy column type that transparently encrypts/decrypts using Fernet.
-    Falls back to plain text when FIELD_ENCRYPTION_KEY is not configured.
-    Safe to add to an existing DB — existing unencrypted values are returned as-is.
-    """
-    impl = Text
-    cache_ok = True
-
-    def process_bind_param(self, value, dialect):
-        if value is None:
-            return None
-        from utils.encryption import encrypt_value
-        return encrypt_value(value)
-
-    def process_result_value(self, value, dialect):
-        if value is None:
-            return None
-        from utils.encryption import decrypt_value
-        return decrypt_value(value)
-
-DATABASE_URL = os.getenv("DATABASE_URL", "sqlite+aiosqlite:///./trading_bot.db")
+DATABASE_URL = os.getenv("DATABASE_URL", "sqlite+aiosqlite:///./data/trading_bot.db")
 
 engine = create_async_engine(DATABASE_URL, echo=False)
 LOCK_WAIT_MS = 30_000       # the default of 5 seconds was too short while many trades were saved
@@ -66,33 +47,31 @@ class TradeRecord(Base):
     profit_loss: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
     profit_loss_percent: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
     stop_loss_price: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
-    take_profit_price: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
     status: Mapped[str] = mapped_column(String(20), default="open")
     is_paper_trade: Mapped[bool] = mapped_column(Boolean, default=True)
-    opened_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    opened_at: Mapped[datetime] = mapped_column(DateTime)                      # all times are UTC
     closed_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
-    notes: Mapped[Optional[str]] = mapped_column(EncryptedText, nullable=True)
-    signal_features: Mapped[Optional[str]] = mapped_column(EncryptedText, nullable=True)
     exit_reason: Mapped[Optional[str]] = mapped_column(String(30), nullable=True)
 
 
 class BotSettings(Base):
+    """One row (id 1): the settings, and the free virtual cash."""
     __tablename__ = "bot_settings"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, default=1)
     is_running: Mapped[bool] = mapped_column(Boolean, default=False)
     paper_trading_enabled: Mapped[bool] = mapped_column(Boolean, default=True)
     paper_balance: Mapped[float] = mapped_column(Float, default=10000.0)
-    max_portfolio_risk_percent: Mapped[float] = mapped_column(Float, default=2.0)
-    max_drawdown_percent: Mapped[float] = mapped_column(Float, default=10.0)
-    default_stop_loss_percent: Mapped[float] = mapped_column(Float, default=2.0)
-    default_take_profit_percent: Mapped[float] = mapped_column(Float, default=4.0)
-    max_concurrent_positions: Mapped[int] = mapped_column(Integer, default=5)
+    max_drawdown_percent: Mapped[float] = mapped_column(Float, default=50.0)
     active_strategies: Mapped[str] = mapped_column(Text, default="btc_trend")
-    active_symbols: Mapped[str] = mapped_column(Text, default="BTC/USDT,ETH/USDT,BNB/USDT,SOL/USDT,XRP/USDT,DOGE/USDT")
-    # Legacy column from the removed HFT mode — kept so existing databases still load
+    # Without effect: settings of removed features. Existing databases need a value in these columns
+    max_portfolio_risk_percent: Mapped[float] = mapped_column(Float, default=0.0)
+    default_stop_loss_percent: Mapped[float] = mapped_column(Float, default=0.0)
+    default_take_profit_percent: Mapped[float] = mapped_column(Float, default=0.0)
+    max_concurrent_positions: Mapped[int] = mapped_column(Integer, default=0)
+    active_symbols: Mapped[str] = mapped_column(Text, default="")
     hft_mode: Mapped[bool] = mapped_column(Boolean, default=False)
-    updated_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=lambda: datetime.now(timezone.utc))
 
 
 class PausedStrategy(Base):
@@ -102,7 +81,28 @@ class PausedStrategy(Base):
     id: Mapped[str] = mapped_column(String(30), primary_key=True)
 
 
+class RiskState(Base):
+    """The highest account value so far, so a restart does not forget the drawdown limit."""
+    __tablename__ = "risk_state"
+
+    is_paper_trade: Mapped[bool] = mapped_column(Boolean, primary_key=True)
+    peak_portfolio_value: Mapped[float] = mapped_column(Float)
+    circuit_breaker_active: Mapped[bool] = mapped_column(Boolean, default=False)
+
+
+async def get_settings(session: AsyncSession) -> BotSettings:
+    """The settings, created with their default values the first time."""
+    settings = await session.get(BotSettings, 1)
+    if settings is None:
+        settings = BotSettings(id=1)
+        session.add(settings)
+        await session.commit()
+    return settings
+
+
 async def init_database():
+    if engine.dialect.name == "sqlite":
+        Path(engine.url.database).parent.mkdir(exist_ok=True)
     async with engine.begin() as connection:
         await connection.run_sync(Base.metadata.create_all)
 

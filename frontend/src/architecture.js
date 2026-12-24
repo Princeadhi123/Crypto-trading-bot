@@ -32,7 +32,7 @@ export const PARTS = {
   },
   daily: {
     title: 'Daily prices', sub: 'only finished days', wide: [234, 166, 240, 70], tall: [144, 132, 168, 56],
-    text: 'The open, high, low and closing price of each day. All strategies decide on finished days only. If more than a fifth of the coins are missing, the bot waits and tries again a minute later.',
+    text: 'The open, high, low and closing price of each day. All strategies decide on finished days only. If prices are missing, the bot waits and asks again every minute. After 15 minutes it goes on without a few missing coins, but never without many.',
     tech: 'CCXT, pandas',
   },
   btc_trend: {

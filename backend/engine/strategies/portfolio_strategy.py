@@ -1,19 +1,19 @@
 """
-Base class for strategies that decide a target weight for every coin at once.
+Base class of all strategies. Each one decides a target weight for every coin at once.
 
-A PortfolioStrategy turns a panel of closed daily candles into one row of
-target weights per day. Weights are long-only, sum to at most MAX_GROSS (no
-leverage), and row t may only use candles up to and including day t. The live
-engine, the app backtester and the research scripts all call the same code.
+A strategy turns a panel of closed daily candles into one row of target weights per
+day. Weights are long-only, sum to at most MAX_GROSS (no leverage), and row t may
+only use candles up to and including day t. The live engine, the Backtesting Lab and
+the research scripts all call the same code.
 """
 import os
-from abc import abstractmethod
+from abc import ABC, abstractmethod
 from typing import Optional
 
 import numpy as np
 import pandas as pd
 
-from .base_strategy import BaseStrategy, TradingSignal
+from engine.candles import LIVE_SYMBOLS
 
 DAYS_PER_YEAR = 365
 MAX_GROSS = 0.98            # the rest stays in USDT to pay fees
@@ -64,16 +64,13 @@ def size_positions(score: pd.DataFrame, panel: Panel, mask: pd.DataFrame, risk_s
     return raw.mul((MAX_GROSS / gross.where(gross > MAX_GROSS)).fillna(1.0), axis=0)
 
 
-class PortfolioStrategy(BaseStrategy):
-    is_portfolio = True
-    timeframe = "1d"
-    timeframe_seconds = 24 * 60 * 60
-    rebalance_threshold = 0.20   # ignore weight drift smaller than 20% of the target
-    emergency_stop_percent = 25.0
-    top_n = 20
+class PortfolioStrategy(ABC):
+    symbols: tuple[str, ...] = LIVE_SYMBOLS     # the coins it may hold
+    top_n: Optional[int] = 20                   # it picks that many of them, by trading volume. None: always the same coins
 
     def __init__(self, name: str, risk_scale: Optional[float] = None):
-        super().__init__(name)
+        self.name = name
+        self.enabled = True                     # False while it is paused on the Strategies page
         if risk_scale is None:
             try:
                 risk_scale = float(os.getenv("PORTFOLIO_RISK_SCALE", "3.0"))
@@ -98,12 +95,3 @@ class PortfolioStrategy(BaseStrategy):
         panel = panel_from_frames(frames)
         self.prepare_live(panel)
         return {s: float(w) for s, w in self.weights_history(panel).iloc[-1].items()}
-
-    def requires_minimum_candles(self) -> int:
-        return MIN_HISTORY_DAYS
-
-    def reset_state(self):
-        """Stateless: weights are always recomputed from candles."""
-
-    def compute_signal(self, symbol: str, ohlcv_dataframe: pd.DataFrame) -> Optional[TradingSignal]:
-        return None   # portfolio strategies trade through target_weights

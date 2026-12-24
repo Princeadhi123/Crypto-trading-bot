@@ -7,8 +7,9 @@ For Bitcoin and Ethereum separately (half of the account each):
     below its 50-day average                -> cash
 
 The 50-day rule gets back in sooner after a fall, but alone it had much larger
-drops: 40% over 5 years, against 30% for the mix. Tests and limits: research/trend_mix.py and research/README.md. The rule
-was chosen after seeing these same years, so the backtest may flatter it.
+drops: 40% over 5 years, against 30% for the mix. Tests and limits:
+research/trend_mix.py and research/README.md. The rule was chosen after seeing
+these same years, so the backtest may flatter it.
 """
 import pandas as pd
 
@@ -20,10 +21,10 @@ FAST_DAYS = 50
 
 class TrendMixStrategy(PortfolioStrategy):
     top_n = None                 # always the same two coins, no monthly pick
+    symbols = DEFAULT_SYMBOLS
 
     def __init__(self, fast_days: int = FAST_DAYS):
         super().__init__("BTC+ETH Trend Mix")
-        self.symbols = tuple(DEFAULT_SYMBOLS.split(","))
         self.halves = (BtcTrendStrategy(symbols=self.symbols),
                        BtcTrendStrategy(sma_periods=(fast_days,), symbols=self.symbols))
 

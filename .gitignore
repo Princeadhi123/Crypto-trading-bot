@@ -95,7 +95,8 @@ api_keys.json
 
 # ─── Trading bot specific ─────────────────────────────────────────────────────
 # Never commit live trading credentials or real trade history
-backend/data/
+backend/data/*
+!backend/data/.gitkeep
 *.duckdb
 *.duckdb.wal
 trade_history_export*.csv
