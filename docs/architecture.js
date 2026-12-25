@@ -36,27 +36,27 @@ export const PARTS = {
     tech: 'CCXT, pandas',
   },
   btc_trend: {
-    title: 'BTC+ETH|Trend', sub: '2 coins', wide: [234, 312, 116, 76], tall: [86, 254, 216, 36], strategy: true,
+    title: 'BTC+ETH|Trend', sub: '2 coins', when: 'every night', wide: [234, 307, 116, 87], tall: [86, 254, 216, 36], strategy: true,
     text: 'Holds Bitcoin and Ethereum only while each is above its 50, 100 and 200-day averages. The simplest strategy, and the default.',
     tech: 'Plain rules, btc_trend_strategy.py',
   },
   trend_mix: {
-    title: 'BTC+ETH|Trend Mix', sub: '2 coins', wide: [358, 312, 116, 76], tall: [86, 295, 216, 36], strategy: true,
+    title: 'BTC+ETH|Trend Mix', sub: '2 coins', when: 'every night', wide: [358, 307, 116, 87], tall: [86, 295, 216, 36], strategy: true,
     text: 'Half of its money follows BTC+ETH Trend, the other half the faster 50-day rule.',
     tech: 'Plain rules, trend_mix_strategy.py',
   },
   donchian: {
-    title: 'Donchian|Ensemble', sub: '20 coins', wide: [482, 312, 116, 76], tall: [86, 336, 216, 36], strategy: true,
+    title: 'Donchian|Ensemble', sub: '20 coins', when: 'every night', wide: [482, 307, 116, 87], tall: [86, 336, 216, 36], strategy: true,
     text: 'Nine breakout rules, from 5 to 360 days, vote on each of the 20 most traded coins. Calmer coins get larger positions.',
     tech: 'Plain rules, donchian_strategy.py',
   },
   encoder: {
-    title: 'Encoder|Filter', sub: '20 coins, AI', wide: [606, 312, 116, 76], tall: [86, 377, 216, 36], strategy: true,
+    title: 'Encoder|Filter', sub: '20 coins, AI', when: 'every night', wide: [606, 307, 116, 87], tall: [86, 377, 216, 36], strategy: true,
     text: 'The Donchian rules, with each position made smaller or larger by a small AI model. The model decides again every night. It runs on the server itself and is trained once for each year, on earlier years only.',
     tech: 'Transformer encoder, trained in PyTorch, runs in NumPy',
   },
   llm: {
-    title: 'LLM|Overseer', sub: '10 coins, AI', wide: [730, 312, 116, 76], tall: [86, 418, 216, 36], strategy: true,
+    title: 'LLM|Overseer', sub: '10 coins, AI', wide: [730, 307, 116, 87], tall: [86, 418, 216, 36], strategy: true,
     text: 'The Donchian rules on 10 coins, applied every night. Once a week, five AI models vote on the size of each position, and that vote counts until the next one. If fewer than three answer, the plain rules run without them.',
     tech: 'Five open-weight LLMs, llm_strategy.py',
   },
@@ -96,7 +96,7 @@ export const PARTS = {
 const LINKS = {
   live: { wide: { path: [[114, 92], [114, 166]], badge: [114, 118] }, tall: { path: [[40, 66], [40, 132]], badge: [40, 84] } },
   daily: { wide: { path: [[354, 92], [354, 166]], badge: [354, 118] }, tall: { path: [[160, 66], [160, 132]], badge: [160, 84] } },
-  ask: { label: 'once a week', both: true, wide: { path: [[788, 92], [788, 312]], badge: [788, 118], label: [771, 122, 'end'] }, tall: { path: [[336, 66], [336, 436], [302, 436]], badge: [336, 84], label: [322, 88, 'end'] } },
+  ask: { label: 'once a week', both: true, wide: { path: [[788, 92], [788, 307]], badge: [788, 118], label: [771, 122, 'end'] }, tall: { path: [[336, 66], [336, 436], [302, 436]], badge: [336, 84], label: [322, 88, 'end'] } },
   open: { label: 'after login', both: true, wide: { path: [[966, 92], [966, 166]], badge: [966, 118], label: [983, 122] }, tall: { path: [[180, 924], [180, 984]], badge: [180, 959], label: [196, 963] } },
   read: { label: 'the same prices for all', wide: { path: [[354, 236], [354, 276]], badge: [354, 253], label: [371, 258] }, tall: { path: [[228, 188], [228, 224]], badge: [228, 204] } },
   watch: { label: 'latest price', wide: { path: [[114, 236], [114, 550]], badge: [114, 393], label: [131, 397] }, tall: { path: [[40, 188], [40, 592]], badge: [40, 390] } },
@@ -161,13 +161,14 @@ function box(id, layout, active, interactive) {
   const titles = layout === 'wide' ? part.title.split('|') : [part.flat || part.title.replace('|', ' ')]
   let words
   if (part.strategy && layout === 'tall') {
-    words = text(x + 12, cy + 5, titles[0], { size: 13.5, weight: 600, fill: 'ink' }) + text(x + w - 12, cy + 4, part.sub, { size: 12, anchor: 'end' })
+    words = text(x + 9, cy + 5, titles[0], { size: 13, weight: 600, fill: 'ink' }) + text(x + w - 8, cy + (part.when ? -3 : 4), part.sub, { size: 11, anchor: 'end' }) + (part.when ? text(x + w - 8, cy + 11, part.when, { size: 11, anchor: 'end' }) : '')
   } else {
-    const top = cy - (titles.length - 1) * 9 - 3
+    const top = cy - (titles.length - 1) * 9 - (part.strategy ? 11 : 3)
     words = titles.map((line, i) => text(cx, top + i * 18, line, { size: layout === 'wide' ? 15 : 14, weight: 600, fill: 'ink', anchor: 'middle' })).join('') +
-      text(cx, top + titles.length * 18 + 1, (layout === 'tall' && part.short) || part.sub, { size: layout === 'wide' ? 12.5 : 12, anchor: 'middle' })
+      text(cx, top + titles.length * 18 + 1, (layout === 'tall' && part.short) || part.sub, { size: layout === 'wide' ? 12.5 : 12, anchor: 'middle' }) +
+      (part.when ? text(cx, top + titles.length * 18 + 17, part.when, { anchor: 'middle' }) : '')
   }
-  const button = interactive ? ` data-part="${id}" role="button" tabindex="0" aria-label="${titles.join(' ')}: ${part.sub}"` : ''
+  const button = interactive ? ` data-part="${id}" role="button" tabindex="0" aria-label="${titles.join(' ')}: ${part.sub}${part.when ? `, ${part.when}` : ''}"` : ''
   return `<g${button} opacity="${active ? 1 : 0.65}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="9" fill="var(--arch-box)" stroke="var(--arch-${active ? 'flow' : 'line'})" stroke-width="${active ? 1.6 : 1.2}"/>${words}</g>`
 }
 
@@ -196,7 +197,7 @@ export function diagram(layout, flowId, interactive = true) {
     frame(SERVER[layout], 'zone', 'stroke-dasharray="5 5"') +
     (wide ? text(630, 197, 'The server', { size: 15, weight: 600, fill: 'ink', anchor: 'middle' }) + text(630, 216, 'works day and night', { anchor: 'middle' })
       : text(248, 123, 'The server', { size: 13, weight: 600, fill: 'ink', anchor: 'middle' })) +
-    `<g opacity="${busy ? 1 : 0.65}">${frame(GROUP[layout], 'group')}${wide ? text(238, 299, 'Every night, five strategies each choose coins or cash for a fifth of the money', { size: 13, fill: 'ink' }) : text(88, 244, 'Every night: coins or cash?', { size: 12.5, fill: 'ink' })}</g>` +
+    `<g opacity="${busy ? 1 : 0.65}">${frame(GROUP[layout], 'group')}${wide ? text(238, 299, 'Five strategies, each with a fifth of the money, for coins or cash', { size: 13, fill: 'ink' }) : text(88, 244, 'Five strategies: coins or cash', { size: 12.5, fill: 'ink' })}</g>` +
     Object.keys(PARTS).map(id => box(id, layout, flow.parts.includes(id), interactive)).join('') +
     Object.keys(LINKS).sort((a, b) => (steps[a] || 0) - (steps[b] || 0)).map(id => link(id, layout, steps[id])).join('') + '</svg>'
 }
