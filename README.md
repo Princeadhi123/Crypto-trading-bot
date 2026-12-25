@@ -45,7 +45,7 @@ A new installation runs only BTC+ETH Trend, the default. In backtests, that rule
   </picture>
 </a>
 
-The picture is [interactive on the results page](https://princeadhi123.github.io/Crypto-trading-bot/#architecture) and on the dashboard's **Architecture** page: select a box to read what it does. The numbers show the nightly round, where all planned trades come from. The same round also runs when the bot starts or the active strategies change.
+The picture is [interactive on the results page](https://princeadhi123.github.io/Crypto-trading-bot/#architecture) and on the dashboard's **Architecture** page: select a box to read what it does. The numbers show the nightly round, where all planned trades come from. The same round also runs when the bot starts or the active strategies change. Grey parts work too, but are not part of this round.
 
 1. Shortly after midnight UTC, the bot loads the finished daily prices of 39 coins.
 2. Each strategy says how much of each coin it wants. The AI model of Encoder Filter runs every night too. A strategy can also want nothing.
