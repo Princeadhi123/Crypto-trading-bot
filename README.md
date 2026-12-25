@@ -50,7 +50,7 @@ The picture is [interactive on the results page](https://princeadhi123.github.io
 1. Shortly after midnight UTC, the bot loads the finished daily prices of 39 coins.
 2. Each strategy says how much of each coin it wants. The AI model of Encoder Filter runs every night too. A strategy can also want nothing.
 3. Once a week, LLM Overseer also asks its five AI models. On the other nights it uses their last answer.
-4. The answers of all active strategies are averaged into one plan. The share of a strategy that wants nothing stays in cash.
+4. What each strategy wants is added up into one plan. A strategy that does not want a coin adds $0, and its money stays in cash.
 5. The bot trades only the difference between the plan and what it holds. Small differences are skipped.
 6. Every trade and the new cash amount are saved.
 

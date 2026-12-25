@@ -62,7 +62,7 @@ export const PARTS = {
   },
   plan: {
     title: 'One shared plan', sub: 'how much of each coin to hold', wide: [234, 440, 240, 70], tall: [76, 500, 236, 56],
-    text: 'The average of what the active strategies want. With five of them, each one always decides over a fifth of the money. A strategy that wants no coins keeps its fifth in cash, so the more strategies want a coin, the more of it the bot holds. The Strategies page shows the plan of today.',
+    text: 'What all active strategies want, added together. With five of them, each one decides over a fifth of the money. A strategy that does not want a coin adds $0, and its money stays in cash. So the more strategies want a coin, the more of it the bot holds. The Strategies page shows the plan of today.',
     tech: 'portfolio_execution.py',
   },
   lab: {
@@ -100,7 +100,7 @@ const LINKS = {
   open: { label: 'after login', both: true, wide: { path: [[966, 92], [966, 166]], badge: [966, 118], label: [983, 122] }, tall: { path: [[180, 924], [180, 984]], badge: [180, 959], label: [196, 963] } },
   read: { label: 'the same prices for all', wide: { path: [[354, 236], [354, 276]], badge: [354, 253], label: [371, 258] }, tall: { path: [[228, 188], [228, 224]], badge: [228, 204] } },
   watch: { label: 'latest price', wide: { path: [[114, 236], [114, 550]], badge: [114, 393], label: [131, 397] }, tall: { path: [[40, 188], [40, 592]], badge: [40, 390] } },
-  average: { label: 'averaged', wide: { path: [[354, 400], [354, 440]], badge: [354, 417], label: [371, 422] }, tall: { path: [[194, 464], [194, 500]], badge: [194, 480], label: [210, 485] } },
+  average: { label: 'parts added together', wide: { path: [[354, 400], [354, 440]], badge: [354, 417], label: [371, 422] }, tall: { path: [[194, 464], [194, 500]], badge: [194, 480], label: [210, 485] } },
   test: { label: 'same rules', wide: { path: [[726, 400], [726, 440]], badge: [726, 417], label: [743, 422] }, tall: { path: [[312, 456], [336, 456], [336, 804], [312, 804]], badge: [336, 660] } },
   trade: { label: 'only the difference', wide: { path: [[354, 510], [354, 550]], badge: [354, 527], label: [371, 532] }, tall: { path: [[228, 556], [228, 592]], badge: [228, 572], label: [212, 577, 'end'] } },
   sell: { wide: { path: [[194, 585], [234, 585]], badge: [211, 585] }, tall: { path: [[112, 620], [148, 620]], badge: [126, 620] } },
@@ -119,7 +119,7 @@ export const FLOWS = [
       ['daily', 'The bot loads the finished daily prices of 39 coins.'],
       ['read', 'Each strategy looks at the same prices and says how much of each coin it wants. The AI model of Encoder Filter runs every night too. A strategy can also want nothing.'],
       ['ask', 'Once a week, LLM Overseer also asks its five AI models. On the other nights it uses their last answer.'],
-      ['average', 'The answers of all active strategies are averaged into one plan. The share of a strategy that wants nothing stays in cash.'],
+      ['average', 'What each strategy wants is added up into one plan. A strategy that does not want a coin adds $0, and its money stays in cash.'],
       ['trade', 'The bot compares the plan with what it holds and trades only the difference. Small differences are skipped.'],
       ['save', 'Every trade and the new cash amount are saved.'],
     ],

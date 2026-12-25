@@ -5,7 +5,7 @@ Newest first. Older entries describe strategies and features that have since bee
 ## Dec 25, 2026 — Clearer architecture picture
 
 - It now says that all strategies decide every night, including the AI model of Encoder Filter. Only the AI vote of LLM Overseer is weekly.
-- The picture and its texts now say that a strategy can also choose cash. The bot itself is unchanged.
+- The picture and its texts now say that a strategy can also choose cash, and that the parts of all strategies are added together. The bot itself is unchanged.
 
 ## Dec 24, 2026 — Paper trades as strict as backtests
 
