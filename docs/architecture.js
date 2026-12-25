@@ -26,12 +26,12 @@ export const PARTS = {
     tech: 'React, Vite, Tailwind CSS, Recharts',
   },
   live: {
-    title: 'Live prices', sub: 'new every second', wide: [34, 166, 160, 70], tall: [12, 132, 118, 56],
+    title: 'Live prices', sub: 'always the newest', wide: [34, 166, 160, 70], tall: [12, 132, 118, 56],
     text: 'Keeps the newest price of every coin, for the safety check and the dashboard. If the stream breaks, it asks for the prices every few seconds until the stream is back.',
     tech: 'WebSocket stream, price_feed.py',
   },
   daily: {
-    title: 'Daily prices', sub: 'finished days, once a night', short: 'past days, once a night', wide: [234, 166, 240, 70], tall: [144, 132, 168, 56],
+    title: 'Daily prices', sub: 'only finished days', wide: [234, 166, 240, 70], tall: [144, 132, 168, 56],
     text: 'The open, high, low and closing price of each day. All strategies decide on finished days only. If prices are missing, the bot waits and asks again every minute. After 15 minutes it goes on without a few missing coins, but never without many.',
     tech: 'CCXT, pandas',
   },
@@ -94,8 +94,8 @@ export const PARTS = {
 
 // Arrows. `badge` is where the step number goes, `label` is [x, y, text-anchor]
 const LINKS = {
-  live: { wide: { path: [[114, 92], [114, 166]], badge: [114, 118] }, tall: { path: [[40, 66], [40, 132]], badge: [40, 84] } },
-  daily: { wide: { path: [[354, 92], [354, 166]], badge: [354, 118] }, tall: { path: [[160, 66], [160, 132]], badge: [160, 84] } },
+  live: { label: 'every second', wide: { path: [[114, 92], [114, 166]], badge: [114, 118], label: [131, 122] }, tall: { path: [[40, 66], [40, 132]], badge: [40, 84], label: [54, 88] } },
+  daily: { label: 'once a night', wide: { path: [[354, 92], [354, 166]], badge: [354, 118], label: [371, 122] }, tall: { path: [[160, 66], [160, 132]], badge: [160, 84], label: [174, 88] } },
   ask: { label: 'once a week', both: true, wide: { path: [[788, 92], [788, 307]], badge: [788, 118], label: [771, 122, 'end'] }, tall: { path: [[336, 66], [336, 436], [302, 436]], badge: [336, 84], label: [322, 88, 'end'] } },
   open: { label: 'after login', both: true, wide: { path: [[966, 92], [966, 166]], badge: [966, 118], label: [983, 122] }, tall: { path: [[180, 924], [180, 984]], badge: [180, 959], label: [196, 963] } },
   read: { label: 'the same prices for all', wide: { path: [[354, 236], [354, 276]], badge: [354, 253], label: [371, 258] }, tall: { path: [[228, 188], [228, 224]], badge: [228, 204] } },
