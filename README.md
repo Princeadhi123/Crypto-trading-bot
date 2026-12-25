@@ -114,7 +114,7 @@ Growth up to 22 December 2026, with the largest drop on the way. x507 means $10,
 - **No other single trend rule won in every period.** Fifteen were tested. Six earned more over 13 years, and all six did worse in the last five.
 - **One-minute trading, machine-learning filters and 4-hour trend following** were tried earlier and removed.
 
-### Would trading every hour do better?
+### Would trading Bitcoin and Ethereum every hour do better?
 
 No. Eight common kinds of rules were tested on hourly prices, in 308 versions. Their settings were chosen on 2019-2022 and judged on 2023-2026, years they had not seen, after 0.15% for each buy or sell:
 
@@ -127,7 +127,7 @@ No. Eight common kinds of rules were tested on hourly prices, in 308 versions. T
 | Follow the morning's direction, sell the same day | -23% | -45% | 241 |
 | Buy and sell at the same hours every day | -96% | -97% | 1,453 |
 
-91% of the versions lost money, mostly to fees, and none beat BTC+ETH Trend. Betting on falling prices as well made most of them worse. All eight kinds are in the [research README](backend/research/README.md#would-trading-every-hour-do-better).
+91% of the versions lost money, mostly to fees, and none beat BTC+ETH Trend. Betting on falling prices as well made most of them worse. All eight kinds are in the [research README](backend/research/README.md#would-trading-bitcoin-and-ethereum-every-hour-do-better).
 
 Everything that was tried is on the dashboard's **Research Notes** page, on the [results page](https://princeadhi123.github.io/Crypto-trading-bot/) and in the [research README](backend/research/README.md), with the method and its limits.
 

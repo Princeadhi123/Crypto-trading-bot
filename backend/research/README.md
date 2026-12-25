@@ -232,7 +232,7 @@ Measured in December 2026, before the strategies above existed. The code is in G
 | Fear & Greed index, funding rates | Only served one-minute trading. Removed with it |
 | Market regime detection | Never influenced a trade |
 
-## Would trading every hour do better?
+## Would trading Bitcoin and Ethereum every hour do better?
 
 No. Eight common kinds of rules were tested on hourly Binance prices (`hourly.py`), in 308 versions: buying only and also selling
 short, on BTC+ETH and on ten coins that were large in early 2019. The settings of each kind were chosen on 2019-2022 by Sharpe and

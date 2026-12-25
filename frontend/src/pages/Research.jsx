@@ -352,7 +352,7 @@ export default function Research() {
         </Note>
       </Section>
 
-      <Section title="Would trading every hour do better?"
+      <Section title="Would trading Bitcoin and Ethereum every hour do better?"
         intro={`No. Eight common kinds of rules were tested on hourly prices, in ${hourly.counts.versions} versions. The settings of each rule were chosen on 2019–2022 and then judged on 2023–2026, years they had not seen. Half of the money went to Bitcoin and half to Ethereum, with the usual 0.15% cost for every buy or sell.`}>
         <div className="-mx-4 md:mx-0 overflow-x-auto">
           <table className="data-table stacked">
