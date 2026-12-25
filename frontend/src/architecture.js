@@ -62,7 +62,7 @@ export const PARTS = {
   },
   plan: {
     title: 'One shared plan', sub: 'how much of each coin to hold', wide: [234, 440, 240, 70], tall: [76, 500, 236, 56],
-    text: 'What all active strategies want, added together. With five of them, each one decides over a fifth of the money. A strategy that does not want a coin adds $0, and its money stays in cash. So the more strategies want a coin, the more of it the bot holds. The Strategies page shows the plan of today.',
+    text: 'What all active strategies want, added together. The money is split equally: with five strategies, each one decides over a fifth of it. A strategy that does not want a coin adds $0, and its money stays in cash. So the more strategies want a coin, the more of it the bot holds. The Strategies page shows the plan of today.',
     tech: 'portfolio_execution.py',
   },
   lab: {
@@ -197,7 +197,7 @@ export function diagram(layout, flowId, interactive = true) {
     frame(SERVER[layout], 'zone', 'stroke-dasharray="5 5"') +
     (wide ? text(630, 197, 'The server', { size: 15, weight: 600, fill: 'ink', anchor: 'middle' }) + text(630, 216, 'works day and night', { anchor: 'middle' })
       : text(248, 123, 'The server', { size: 13, weight: 600, fill: 'ink', anchor: 'middle' })) +
-    `<g opacity="${busy ? 1 : 0.65}">${frame(GROUP[layout], 'group')}${wide ? text(238, 299, 'Five strategies, each with a fifth of the money, for coins or cash', { size: 13, fill: 'ink' }) : text(88, 244, 'Five strategies: coins or cash', { size: 12.5, fill: 'ink' })}</g>` +
+    `<g opacity="${busy ? 1 : 0.65}">${frame(GROUP[layout], 'group')}${wide ? text(238, 299, 'Each strategy decides: buy coins or keep cash', { size: 13, fill: 'ink' }) : text(88, 244, 'Each decides: coins or cash', { size: 12.5, fill: 'ink' })}</g>` +
     Object.keys(PARTS).map(id => box(id, layout, flow.parts.includes(id), interactive)).join('') +
     Object.keys(LINKS).sort((a, b) => (steps[a] || 0) - (steps[b] || 0)).map(id => link(id, layout, steps[id])).join('') + '</svg>'
 }
