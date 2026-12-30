@@ -196,7 +196,6 @@ npm run dev
 This step is optional on your own computer and required on a server. Run `python generate-password-hash.py` from the project folder and put the result in `backend/.env`:
 
 ```env
-ADMIN_USERNAME=admin
 ADMIN_PASSWORD_HASH=<hash from the script>
 JWT_SECRET=<python -c "import secrets; print(secrets.token_hex(32))">
 ```

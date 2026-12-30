@@ -28,7 +28,7 @@ export const errorText = (error, fallback = 'The bot does not answer. Please try
 
 /** Every function returns the answer's content, and throws if the request failed. */
 export const botApi = {
-  login: (username, password) => axios.post('/api/auth/login', { username, password }, { timeout: 20_000 }),
+  login: (password) => axios.post('/api/auth/login', { password }, { timeout: 20_000 }),
   authStatus: () => client.get('/auth/status'),
   getOverview: () => client.get('/overview', { timeout: 5_000 }),
   startBot: () => client.post('/bot/start', null, SLOW),

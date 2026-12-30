@@ -25,7 +25,6 @@ def client(monkeypatch):
     async def idle():
         await asyncio.sleep(3600)
     monkeypatch.setattr(main, "_keep_prices_current", idle)
-    monkeypatch.setattr(auth, "_ADMIN_USERNAME", "admin")
     monkeypatch.setattr(auth, "_ADMIN_PASSWORD_HASH", bcrypt.hashpw(PASSWORD.encode(), bcrypt.gensalt(4)).decode())
     auth.limiter._buckets.clear()
     asyncio.run(new_account())
@@ -68,7 +67,7 @@ def test_every_api_route_needs_a_login(client):
 
 
 def test_login_gives_a_token_that_works(client):
-    answer = client.post("/api/auth/login", json={"username": "admin", "password": PASSWORD}).json()
+    answer = client.post("/api/auth/login", json={"password": PASSWORD}).json()
     assert client.get("/api/overview", headers={"Authorization": f"Bearer {answer['access_token']}"}).status_code == 200
     assert client.get("/api/auth/status").json() == {"auth_required": True}
 
@@ -82,12 +81,12 @@ def test_only_genuine_tokens_are_accepted(client):
 
 
 def test_password_guessing_is_stopped(client):
-    guess = {"username": "admin", "password": "wrong"}
+    guess = {"password": "wrong"}
     assert [client.post("/api/auth/login", json=guess).status_code for _ in range(6)] == [401] * 5 + [429]
     for _ in range(auth.MAX_FAILED_LOGINS):
         auth.record_failed_login("203.0.113.9")
     auth.limiter._buckets.pop("203.0.113.9:/api/auth/login")
-    right = client.post("/api/auth/login", json={"username": "admin", "password": PASSWORD})
+    right = client.post("/api/auth/login", json={"password": PASSWORD})
     assert right.status_code == 429                                    # locked out, even with the right password
 
 
@@ -124,7 +123,7 @@ def test_large_and_malformed_requests_are_refused(user, monkeypatch):
 def test_values_that_json_cannot_express_are_refused_and_never_repeated(user, value):
     """The error message once contained the value, and answering failed."""
     for method, url, body in (
-            ("POST", "/api/auth/login", '{"username": %s, "password": "my-secret"}'),
+            ("POST", "/api/auth/login", '{"password": [%s, "my-secret"]}'),
             ("PUT", "/api/settings", '{"paper_trading_enabled": true, "active_strategies": ["donchian"], "max_drawdown_percent": %s}'),
             ("PUT", "/api/settings", '{"paper_trading_enabled": true, "active_strategies": [%s], "max_drawdown_percent": 20}'),
             ("POST", "/api/backtest/run", '{"strategies": ["donchian"], "initial_balance": %s}')):

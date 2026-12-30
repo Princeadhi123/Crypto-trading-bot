@@ -1,8 +1,7 @@
 """
-Authentication endpoints — login with username/password, returns a JWT.
+Authentication endpoints — login with the password, returns a JWT.
 
 Configure in backend/.env:
-    ADMIN_USERNAME=admin
     ADMIN_PASSWORD_HASH=<bcrypt hash>    ← generate with: python generate-password-hash.py
     JWT_SECRET=<random hex>             ← generate with: python -c "import secrets; print(secrets.token_hex(32))"
 
@@ -14,13 +13,12 @@ from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from api.auth import (TOKEN_HOURS, check_login_allowed, create_access_token, login_configured, rate_limit,
-                      record_failed_login, verify_login)
+                      record_failed_login, verify_password)
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 
 class LoginRequest(BaseModel):
-    username: str = Field(max_length=100)
     password: str = Field(max_length=200)
 
 
@@ -28,7 +26,7 @@ class LoginRequest(BaseModel):
     "/login",
     responses={
         503: {"description": "Login system disabled"},
-        401: {"description": "Invalid username or password"},
+        401: {"description": "Wrong password"},
         429: {"description": "Too many attempts"},
     },
 )
@@ -41,9 +39,9 @@ async def login(request: Request, body: LoginRequest):
             status_code=503,
             detail="Login system not configured. Set ADMIN_PASSWORD_HASH in backend/.env",
         )
-    if not await asyncio.to_thread(verify_login, body.username, body.password):
+    if not await asyncio.to_thread(verify_password, body.password):
         record_failed_login(ip)
-        raise HTTPException(status_code=401, detail="Invalid username or password")
+        raise HTTPException(status_code=401, detail="Wrong password")
     return {
         "access_token": create_access_token(),
         "token_type": "bearer",

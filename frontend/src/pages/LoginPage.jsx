@@ -1,10 +1,9 @@
 import React, { useState } from 'react'
-import { Zap, Lock, User, Eye, EyeOff, AlertCircle } from 'lucide-react'
+import { Zap, Lock, Eye, EyeOff, AlertCircle } from 'lucide-react'
 import { botApi, errorText } from '../api'
 import { setAuthToken } from '../auth'
 
 export default function LoginPage({ onLogin, notice }) {
-  const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [loading, setLoading] = useState(false)
@@ -13,20 +12,20 @@ export default function LoginPage({ onLogin, notice }) {
   const handleSubmit = async (e) => {
     e.preventDefault()
     setError('')
-    if (!username.trim() || !password) {
-      setError('Username and password are required.')
+    if (!password) {
+      setError('Enter your password.')
       return
     }
     setLoading(true)
     try {
-      const res = await botApi.login(username.trim(), password)
+      const res = await botApi.login(password)
       setAuthToken(res.data.access_token)
       onLogin()
     } catch (err) {
       if (err?.response?.status === 503) {
         setError('Login system is not configured. Set ADMIN_PASSWORD_HASH in backend/.env.')
       } else if (err?.response?.status === 401) {
-        setError('Invalid username or password.')
+        setError('Wrong password.')
       } else if (err?.response?.status === 429) {
         setError('Too many attempts. Please wait 15 minutes, then try again.')
       } else {
@@ -65,32 +64,6 @@ export default function LoginPage({ onLogin, notice }) {
         {/* Card */}
         <div className="card" style={{ padding: '28px 24px' }}>
           <form onSubmit={handleSubmit} className="space-y-4">
-            {/* Username */}
-            <div>
-              <label htmlFor="username" className="block text-[11px] font-semibold mb-1.5 text-muted">
-                USERNAME
-              </label>
-              <div className="relative">
-                <User
-                  size={13}
-                  className="absolute left-3 top-1/2 -translate-y-1/2"
-                  style={{ color: 'var(--text-muted)' }}
-                />
-                <input
-                  id="username"
-                  type="text"
-                  value={username}
-                  onChange={e => setUsername(e.target.value)}
-                  placeholder="username"
-                  autoComplete="username"
-                  autoFocus
-                  className="input-field w-full"
-                  style={{ paddingLeft: 34 }}
-                  disabled={loading}
-                />
-              </div>
-            </div>
-
             {/* Password */}
             <div>
               <label htmlFor="password" className="block text-[11px] font-semibold mb-1.5 text-muted">
@@ -109,6 +82,7 @@ export default function LoginPage({ onLogin, notice }) {
                   onChange={e => setPassword(e.target.value)}
                   placeholder="••••••••"
                   autoComplete="current-password"
+                  autoFocus
                   className="input-field w-full"
                   style={{ paddingLeft: 34, paddingRight: 36 }}
                   disabled={loading}

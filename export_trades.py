@@ -2,7 +2,7 @@
 Export all trades from a running CryptoBot Pro server to CSV (and JSON).
 
 Usage:
-    python export_trades.py --base https://86.50.20.202 --user admin
+    python export_trades.py --base https://86.50.20.202
     (password is prompted; or set BOT_PASSWORD / BOT_TOKEN env vars)
 
 The server's certificate is checked, because your password is sent to it. For a
@@ -26,12 +26,12 @@ FIELDS = [
 ]
 
 
-def get_token(s, base, user, verify):
+def get_token(s, base, verify):
     token = os.getenv("BOT_TOKEN")
     if token:
         return token
-    password = os.getenv("BOT_PASSWORD") or getpass.getpass(f"Password for {user}: ")
-    r = s.post(f"{base}/api/auth/login", json={"username": user, "password": password}, verify=verify, timeout=30)
+    password = os.getenv("BOT_PASSWORD") or getpass.getpass("Password: ")
+    r = s.post(f"{base}/api/auth/login", json={"password": password}, verify=verify, timeout=30)
     r.raise_for_status()
     return r.json()["access_token"]
 
@@ -39,7 +39,6 @@ def get_token(s, base, user, verify):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--base", default="https://86.50.20.202")
-    ap.add_argument("--user", default="admin")
     ap.add_argument("--status", choices=["open", "closed"], help="only these trades")
     ap.add_argument("--out", default="trades")
     ap.add_argument("--cert", help="certificate file of a server with a self-signed certificate")
@@ -51,7 +50,7 @@ def main():
         urllib3.disable_warnings()
 
     s = requests.Session()
-    s.headers["Authorization"] = f"Bearer {get_token(s, base, a.user, verify)}"
+    s.headers["Authorization"] = f"Bearer {get_token(s, base, verify)}"
 
     trades, offset = [], 0
     while True:

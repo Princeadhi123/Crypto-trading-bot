@@ -26,7 +26,6 @@ logger = logging.getLogger(__name__)
 # ---------------------------------------------------------------------------
 # Login tokens
 # ---------------------------------------------------------------------------
-_ADMIN_USERNAME: str = os.getenv("ADMIN_USERNAME", "admin").strip()
 _ADMIN_PASSWORD_HASH: str = os.getenv("ADMIN_PASSWORD_HASH", "").strip()
 _JWT_SECRET: str = os.getenv("JWT_SECRET", "").strip()
 if len(_JWT_SECRET) < 32:
@@ -34,30 +33,27 @@ if len(_JWT_SECRET) < 32:
         logger.warning("JWT_SECRET is shorter than 32 characters and is ignored")
     _JWT_SECRET = secrets.token_hex(32)      # new on every start: users must log in again after a restart
 _JWT_ALGORITHM = "HS256"
+_JWT_SUBJECT = "admin"                       # there is one user, who logs in with a password only
 TOKEN_HOURS = 24
 
 LOCAL_HOSTS = frozenset({"127.0.0.1", "::1", "localhost"})
-# Checked when the username is wrong, so both answers take equally long
-_DUMMY_HASH = bcrypt.hashpw(secrets.token_bytes(16), bcrypt.gensalt(12)).decode()
 
 
 def login_configured() -> bool:
     return bool(_ADMIN_PASSWORD_HASH)
 
 
-def verify_login(username: str, password: str) -> bool:
+def verify_password(password: str) -> bool:
     """Slow by design (bcrypt): call it in a thread."""
-    known = secrets.compare_digest(username.encode(), _ADMIN_USERNAME.encode())
     try:
-        matches = bcrypt.checkpw(password.encode(), (_ADMIN_PASSWORD_HASH if known else _DUMMY_HASH).encode())
+        return bcrypt.checkpw(password.encode(), _ADMIN_PASSWORD_HASH.encode())
     except ValueError:                       # over 72 bytes, or a malformed hash in .env
         return False
-    return known and matches
 
 
 def create_access_token() -> str:
     now = datetime.now(timezone.utc)
-    return jwt.encode({"sub": _ADMIN_USERNAME, "iat": now, "exp": now + timedelta(hours=TOKEN_HOURS)},
+    return jwt.encode({"sub": _JWT_SUBJECT, "iat": now, "exp": now + timedelta(hours=TOKEN_HOURS)},
                       _JWT_SECRET, algorithm=_JWT_ALGORITHM)
 
 
@@ -68,7 +64,7 @@ def token_expiry(token: Optional[str]) -> Optional[float]:
                             options={"require": ["exp", "sub"]})
     except jwt.InvalidTokenError:
         return None
-    return float(claims["exp"]) if claims["sub"] == _ADMIN_USERNAME else None
+    return float(claims["exp"]) if claims["sub"] == _JWT_SUBJECT else None
 
 
 def is_local_request(connection: Request) -> bool:

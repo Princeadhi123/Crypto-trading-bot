@@ -2,6 +2,12 @@
 
 Newest first. Older entries describe strategies and features that have since been removed.
 
+## Dec 30, 2026 — Login with a password only
+
+- The login page no longer asks for a username. `ADMIN_USERNAME` in `backend/.env` is no longer used and can be deleted. The limits against
+  password guessing are unchanged.
+- `export_trades.py` no longer has the `--user` option.
+
 ## Dec 25, 2026 — Clearer architecture picture
 
 - It now says that all strategies decide every night, including the AI model of Encoder Filter. Only the AI vote of LLM Overseer is weekly.
